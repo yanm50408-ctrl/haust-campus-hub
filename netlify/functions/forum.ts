@@ -1,6 +1,32 @@
 import { getStore } from '@netlify/blobs';
 import { FORUM_SEED_POSTS } from '../../src/data/forumSeed.ts';
-import type { ForumComment, ForumPost } from '../../src/types/campus.ts';
+import type {
+  ForumComment,
+  ForumPost,
+  LoginRecord,
+  SiteAnnouncement,
+  SiteUsageSummary,
+} from '../../src/types/campus.ts';
+
+const envProcess = (
+  globalThis as { process?: { env?: Record<string, string | undefined> } }
+).process;
+const ADMIN_ACCESS_CODE = envProcess?.env?.ADMIN_ACCESS_CODE || '042214';
+
+interface PersistedDailyBucket {
+  pv: number;
+  uvIds: string[];
+}
+
+interface PersistedSiteStats {
+  totalVisits: number;
+  uniqueVisitorIds: string[];
+  dailyStats: Record<string, PersistedDailyBucket>;
+  deviceCounts: Record<string, number>;
+  totalDownloads: number;
+  itemDownloads: Record<string, number>;
+  updatedAt: string;
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -8,6 +34,43 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isValidLoggedInUserId(value: unknown): value is string {
+  if (!isNonEmptyString(value)) return false;
+  const normalized = value.trim().toLowerCase();
+  return normalized !== 'guest' && !normalized.startsWith('guest_');
+}
+
+function isAdminAuthorized(code: unknown): boolean {
+  return typeof code === 'string' && code.trim() === ADMIN_ACCESS_CODE;
+}
+
+function isUnsafeObjectKey(key: string): boolean {
+  return key === '__proto__' || key === 'constructor' || key === 'prototype';
+}
+
+function getSafeCount(record: Record<string, number>, key: string): number {
+  if (isUnsafeObjectKey(key) || !Object.hasOwn(record, key)) {
+    return 0;
+  }
+  const val = record[key];
+  return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+}
+
+function setSafeCount(record: Record<string, number>, key: string, value: number): void {
+  if (isUnsafeObjectKey(key) || !Number.isFinite(value)) return;
+  Object.defineProperty(record, key, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
+}
+
+function incrementSafeCount(record: Record<string, number>, key: string): void {
+  if (isUnsafeObjectKey(key)) return;
+  setSafeCount(record, key, getSafeCount(record, key) + 1);
 }
 
 function cloneSeedPosts(): ForumPost[] {
@@ -33,8 +96,96 @@ function formatBeijingTime(date: Date = new Date()): string {
   return `${get('year')}-${get('month')}-${get('day')} ${hour}:${get('minute')}`;
 }
 
+function formatBeijingDate(date: Date = new Date()): string {
+  return formatBeijingTime(date).slice(0, 10);
+}
+
+function createEmptyStats(): PersistedSiteStats {
+  return {
+    totalVisits: 0,
+    uniqueVisitorIds: [],
+    dailyStats: {},
+    deviceCounts: {},
+    totalDownloads: 0,
+    itemDownloads: {},
+    updatedAt: formatBeijingTime(),
+  };
+}
+
+function normalizeStats(raw: unknown): PersistedSiteStats {
+  if (!isPlainObject(raw)) return createEmptyStats();
+  const dailyStats: Record<string, PersistedDailyBucket> = {};
+  if (isPlainObject(raw.dailyStats)) {
+    for (const [dateKey, bucket] of Object.entries(raw.dailyStats)) {
+      if (!isUnsafeObjectKey(dateKey) && isPlainObject(bucket)) {
+        Object.defineProperty(dailyStats, dateKey, {
+          value: {
+            pv: typeof bucket.pv === 'number' && Number.isFinite(bucket.pv) ? bucket.pv : 0,
+            uvIds: Array.isArray(bucket.uvIds)
+              ? bucket.uvIds.filter((v): v is string => isNonEmptyString(v))
+              : [],
+          },
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+      }
+    }
+  }
+  const deviceCounts: Record<string, number> = {};
+  if (isPlainObject(raw.deviceCounts)) {
+    for (const [k, v] of Object.entries(raw.deviceCounts)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        setSafeCount(deviceCounts, k, v);
+      }
+    }
+  }
+  const itemDownloads: Record<string, number> = {};
+  if (isPlainObject(raw.itemDownloads)) {
+    for (const [k, v] of Object.entries(raw.itemDownloads)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        setSafeCount(itemDownloads, k, v);
+      }
+    }
+  }
+  return {
+    totalVisits:
+      typeof raw.totalVisits === 'number' && Number.isFinite(raw.totalVisits)
+        ? raw.totalVisits
+        : 0,
+    uniqueVisitorIds: Array.isArray(raw.uniqueVisitorIds)
+      ? raw.uniqueVisitorIds.filter((v): v is string => isNonEmptyString(v))
+      : [],
+    dailyStats,
+    deviceCounts,
+    totalDownloads:
+      typeof raw.totalDownloads === 'number' && Number.isFinite(raw.totalDownloads)
+        ? raw.totalDownloads
+        : 0,
+    itemDownloads,
+    updatedAt: isNonEmptyString(raw.updatedAt) ? raw.updatedAt : formatBeijingTime(),
+  };
+}
+
+function normalizeAnnouncement(raw: unknown): SiteAnnouncement | null {
+  if (!isPlainObject(raw)) return null;
+  if (!isNonEmptyString(raw.content)) return null;
+  return {
+    id: isNonEmptyString(raw.id) ? raw.id : 'site-announcement',
+    title: isNonEmptyString(raw.title) ? raw.title.trim() : '站主公告',
+    content: raw.content.trim(),
+    isActive: Boolean(raw.isActive),
+    publishedAt: isNonEmptyString(raw.publishedAt) ? raw.publishedAt : formatBeijingTime(),
+    updatedAt: isNonEmptyString(raw.updatedAt) ? raw.updatedAt : formatBeijingTime(),
+    authorName: isNonEmptyString(raw.authorName) ? raw.authorName.trim() : '站主',
+  };
+}
+
 // 内存回退缓存（仅用于无 Netlify Blobs 环境下的本地函数运行）
 let inMemoryPosts: ForumPost[] = cloneSeedPosts();
+let inMemoryAnnouncement: SiteAnnouncement | null = null;
+let inMemoryStats: PersistedSiteStats = createEmptyStats();
+let inMemoryLoginRecords: LoginRecord[] = [];
 
 const SEED_VERSION = 'v3_real_campus_posts';
 
@@ -93,6 +244,162 @@ async function saveLivePosts(posts: ForumPost[]): Promise<'blobs' | 'memory'> {
   }
 }
 
+async function getSiteAnnouncement(): Promise<{
+  announcement: SiteAnnouncement | null;
+  source: 'blobs' | 'memory';
+}> {
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    const saved = await store.get('site_announcement', { type: 'json' });
+    const normalized = normalizeAnnouncement(saved);
+    inMemoryAnnouncement = normalized;
+    return { announcement: normalized, source: 'blobs' };
+  } catch (err) {
+    console.warn('Failed to read site_announcement from Blobs:', err);
+    return { announcement: inMemoryAnnouncement, source: 'memory' };
+  }
+}
+
+async function saveSiteAnnouncement(
+  announcement: SiteAnnouncement | null
+): Promise<'blobs' | 'memory'> {
+  inMemoryAnnouncement = announcement;
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    if (announcement === null) {
+      await store.setJSON('site_announcement', { isActive: false, content: '' });
+    } else {
+      await store.setJSON('site_announcement', announcement);
+    }
+    return 'blobs';
+  } catch (err) {
+    console.warn('Failed to save site_announcement to Blobs:', err);
+    return 'memory';
+  }
+}
+
+async function getSiteStats(): Promise<{
+  stats: PersistedSiteStats;
+  source: 'blobs' | 'memory';
+}> {
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    const saved = await store.get('site_stats', { type: 'json' });
+    if (saved) {
+      const normalized = normalizeStats(saved);
+      inMemoryStats = normalized;
+      return { stats: normalized, source: 'blobs' };
+    }
+    return { stats: inMemoryStats, source: 'blobs' };
+  } catch (err) {
+    console.warn('Failed to read site_stats from Blobs:', err);
+    return { stats: inMemoryStats, source: 'memory' };
+  }
+}
+
+async function saveSiteStats(stats: PersistedSiteStats): Promise<'blobs' | 'memory'> {
+  inMemoryStats = stats;
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    await store.setJSON('site_stats', stats);
+    return 'blobs';
+  } catch (err) {
+    console.warn('Failed to save site_stats to Blobs:', err);
+    return 'memory';
+  }
+}
+
+async function getLoginRecords(): Promise<{
+  records: LoginRecord[];
+  source: 'blobs' | 'memory';
+}> {
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    const saved = await store.get('login_records', { type: 'json' });
+    if (Array.isArray(saved)) {
+      inMemoryLoginRecords = saved as LoginRecord[];
+      return { records: inMemoryLoginRecords, source: 'blobs' };
+    }
+    return { records: inMemoryLoginRecords, source: 'blobs' };
+  } catch (err) {
+    console.warn('Failed to read login_records from Blobs:', err);
+    return { records: inMemoryLoginRecords, source: 'memory' };
+  }
+}
+
+async function saveLoginRecords(records: LoginRecord[]): Promise<'blobs' | 'memory'> {
+  inMemoryLoginRecords = records;
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    await store.setJSON('login_records', records);
+    return 'blobs';
+  } catch (err) {
+    console.warn('Failed to save login_records to Blobs:', err);
+    return 'memory';
+  }
+}
+
+function buildUsageSummary(
+  stats: PersistedSiteStats,
+  loginRecords: LoginRecord[],
+  posts: ForumPost[],
+  source: 'blobs' | 'memory'
+): SiteUsageSummary {
+  const todayDate = formatBeijingDate();
+  const todayBucket = Object.hasOwn(stats.dailyStats, todayDate)
+    ? stats.dailyStats[todayDate]
+    : undefined;
+  const studentRecords = loginRecords.filter((r) => r.role !== 'admin');
+
+  const collegeMap = new Map<string, number>();
+  for (const rec of studentRecords) {
+    collegeMap.set(rec.college, (collegeMap.get(rec.college) || 0) + 1);
+  }
+  const collegeBreakdown = Array.from(collegeMap.entries())
+    .map(([college, count]) => ({ college, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const deviceBreakdown = Object.entries(stats.deviceCounts)
+    .filter(
+      ([label, count]) =>
+        !isUnsafeObjectKey(label) && typeof count === 'number' && Number.isFinite(count)
+    )
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const dailyHistory = Object.entries(stats.dailyStats)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-7)
+    .map(([date, bucket]) => ({
+      date,
+      uv: bucket.uvIds.length,
+      pv: bucket.pv,
+    }));
+
+  const totalForumComments = posts.reduce(
+    (sum, p) => sum + (Array.isArray(p.comments) ? p.comments.length : 0),
+    0
+  );
+
+  return {
+    totalUniqueVisitors: stats.uniqueVisitorIds.length,
+    totalPageViews: stats.totalVisits,
+    todayUniqueVisitors: todayBucket ? todayBucket.uvIds.length : 0,
+    todayPageViews: todayBucket ? todayBucket.pv : 0,
+    todayDate,
+    registeredUsersCount: studentRecords.length,
+    totalDownloads: stats.totalDownloads,
+    totalForumPosts: posts.length,
+    totalForumComments,
+    collegeCount: collegeMap.size,
+    deviceBreakdown,
+    collegeBreakdown,
+    dailyHistory,
+    source,
+    updatedAt: stats.updatedAt,
+  };
+}
+
 export default async (req: Request) => {
   const responseHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -108,13 +415,26 @@ export default async (req: Request) => {
 
   try {
     if (req.method === 'GET') {
-      const { posts, source } = await getLivePosts();
+      const [{ posts, source }, { announcement }, { stats }] = await Promise.all([
+        getLivePosts(),
+        getSiteAnnouncement(),
+        getSiteStats(),
+      ]);
+      const publicAnnouncement =
+        announcement && announcement.isActive && announcement.content.trim().length > 0
+          ? announcement
+          : null;
       return new Response(
         JSON.stringify({
           success: true,
           count: posts.length,
           data: posts,
           posts,
+          announcement: publicAnnouncement,
+          publicStats: {
+            totalDownloads: stats.totalDownloads,
+            itemDownloads: stats.itemDownloads,
+          },
           source,
         }),
         { status: 200, headers: responseHeaders }
@@ -124,10 +444,18 @@ export default async (req: Request) => {
     if (req.method === 'DELETE') {
       const url = new URL(req.url);
       let postId = (url.searchParams.get('postId') || '').trim();
-      if (!postId) {
-        const rawDeleteBody = await req.json().catch(() => null);
-        if (isPlainObject(rawDeleteBody) && isNonEmptyString(rawDeleteBody.postId)) {
+      let adminCode = (url.searchParams.get('adminCode') || '').trim();
+      let authorId = (url.searchParams.get('authorId') || '').trim();
+      const rawDeleteBody = await req.json().catch(() => null);
+      if (isPlainObject(rawDeleteBody)) {
+        if (!postId && isNonEmptyString(rawDeleteBody.postId)) {
           postId = rawDeleteBody.postId.trim();
+        }
+        if (!adminCode && isNonEmptyString(rawDeleteBody.adminCode)) {
+          adminCode = rawDeleteBody.adminCode.trim();
+        }
+        if (!authorId && isNonEmptyString(rawDeleteBody.authorId)) {
+          authorId = rawDeleteBody.authorId.trim();
         }
       }
       if (!postId) {
@@ -137,6 +465,16 @@ export default async (req: Request) => {
         );
       }
       const { posts } = await getLivePosts();
+      const targetPost = posts.find((p) => p.id === postId);
+      const isAdmin = isAdminAuthorized(adminCode);
+      const isOwner =
+        isValidLoggedInUserId(authorId) && Boolean(targetPost && targetPost.authorId === authorId);
+      if (!isAdmin && !isOwner) {
+        return new Response(
+          JSON.stringify({ success: false, error: '无权删除该帖子', message: '无权删除该帖子' }),
+          { status: 403, headers: responseHeaders }
+        );
+      }
       const filtered = posts.filter((p) => p.id !== postId);
       const source = await saveLivePosts(filtered);
       return new Response(
@@ -164,6 +502,241 @@ export default async (req: Request) => {
 
       const body = rawBody;
       const action = typeof body.action === 'string' ? body.action.trim() : '';
+
+      if (action === 'visit') {
+        if (!isNonEmptyString(body.visitorId)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '缺少 visitorId 参数' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        const visitorId = body.visitorId.trim();
+        const device = isNonEmptyString(body.device) ? body.device.trim() : 'Web 浏览器';
+        const today = formatBeijingDate();
+        const { stats } = await getSiteStats();
+
+        stats.totalVisits += 1;
+        const isNewVisitor = !stats.uniqueVisitorIds.includes(visitorId);
+        if (isNewVisitor) {
+          stats.uniqueVisitorIds.push(visitorId);
+          incrementSafeCount(stats.deviceCounts, device);
+        } else if (Object.keys(stats.deviceCounts).length === 0) {
+          setSafeCount(stats.deviceCounts, device, 1);
+        }
+
+        const bucket = Object.hasOwn(stats.dailyStats, today)
+          ? stats.dailyStats[today]
+          : { pv: 0, uvIds: [] };
+        bucket.pv += 1;
+        if (!bucket.uvIds.includes(visitorId)) {
+          bucket.uvIds.push(visitorId);
+        }
+        stats.dailyStats[today] = bucket;
+
+        // 保留最近 60 天按日数据避免体积膨胀
+        const dateKeys = Object.keys(stats.dailyStats).sort();
+        if (dateKeys.length > 60) {
+          for (const oldKey of dateKeys.slice(0, dateKeys.length - 60)) {
+            delete stats.dailyStats[oldKey];
+          }
+        }
+        stats.updatedAt = formatBeijingTime();
+        const source = await saveSiteStats(stats);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            todayDate: today,
+            totalUniqueVisitors: stats.uniqueVisitorIds.length,
+            totalPageViews: stats.totalVisits,
+            source,
+          }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'login_record') {
+        const userId = isValidLoggedInUserId(body.userId) ? body.userId.trim() : '';
+        if (!userId || !isNonEmptyString(body.name) || !isNonEmptyString(body.college)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '登录档案参数不完整' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        const name = body.name.trim();
+        const college = body.college.trim();
+        const role = body.role === 'admin' ? 'admin' : 'student';
+        if (role === 'admin' && !isAdminAuthorized(body.adminCode)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '管理员口令错误，无权同步管理员登录记录' }),
+            { status: 403, headers: responseHeaders }
+          );
+        }
+        const device = isNonEmptyString(body.device) ? body.device.trim() : 'Web 浏览器';
+        const avatarText = isNonEmptyString(body.avatarText)
+          ? body.avatarText.trim()
+          : name.slice(0, 1) || '同';
+
+        const { records } = await getLoginRecords();
+        const record: LoginRecord = {
+          id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          userId,
+          name,
+          college,
+          role,
+          loginTime: formatBeijingTime(),
+          device,
+          avatarText,
+        };
+        const filtered = records.filter(
+          (r) =>
+            !(
+              (r.userId && r.userId === userId) ||
+              (r.name === name && r.college === college && r.role === role)
+            )
+        );
+        const updated = [record, ...filtered];
+        const source = await saveLoginRecords(updated);
+        return new Response(
+          JSON.stringify({ success: true, record, totalRecords: updated.length, source }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'download') {
+        if (!isValidLoggedInUserId(body.userId)) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: '请先登录后再下载学习资料',
+              message: '请先登录后再下载学习资料',
+            }),
+            { status: 401, headers: responseHeaders }
+          );
+        }
+        if (!isNonEmptyString(body.itemId)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '缺少 itemId 参数' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        const itemId = body.itemId.trim();
+        const { stats } = await getSiteStats();
+        stats.totalDownloads += 1;
+        incrementSafeCount(stats.itemDownloads, itemId);
+        stats.updatedAt = formatBeijingTime();
+        const source = await saveSiteStats(stats);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            totalDownloads: stats.totalDownloads,
+            itemDownloads: stats.itemDownloads,
+            source,
+          }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'admin_summary') {
+        if (!isAdminAuthorized(body.adminCode)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '管理员口令错误，无权查看网站汇总数据' }),
+            { status: 403, headers: responseHeaders }
+          );
+        }
+        const [{ stats, source }, { records }, { posts }, { announcement }] = await Promise.all([
+          getSiteStats(),
+          getLoginRecords(),
+          getLivePosts(),
+          getSiteAnnouncement(),
+        ]);
+        const summary = buildUsageSummary(stats, records, posts, source);
+        const activeAnnouncement =
+          announcement && announcement.isActive && announcement.content.trim().length > 0
+            ? announcement
+            : null;
+        return new Response(
+          JSON.stringify({
+            success: true,
+            summary,
+            loginRecords: records,
+            announcement: activeAnnouncement,
+            source,
+          }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'set_announcement') {
+        if (!isAdminAuthorized(body.adminCode)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '管理员口令错误，无权管理站主公告' }),
+            { status: 403, headers: responseHeaders }
+          );
+        }
+        const input = body.announcement;
+        const now = formatBeijingTime();
+        if (input === null || input === undefined) {
+          const source = await saveSiteAnnouncement(null);
+          return new Response(
+            JSON.stringify({ success: true, announcement: null, source }),
+            { status: 200, headers: responseHeaders }
+          );
+        }
+        if (!isPlainObject(input)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '公告参数格式错误' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        const isActive = Boolean(input.isActive);
+        const content = isNonEmptyString(input.content) ? input.content.trim() : '';
+        if (!isActive || !content) {
+          const source = await saveSiteAnnouncement(null);
+          return new Response(
+            JSON.stringify({ success: true, announcement: null, source }),
+            { status: 200, headers: responseHeaders }
+          );
+        }
+        const { announcement: existing } = await getSiteAnnouncement();
+        const nextAnnouncement: SiteAnnouncement = {
+          id: existing?.id || `ann-${Date.now()}`,
+          title: isNonEmptyString(input.title) ? input.title.trim() : '站主公告',
+          content,
+          isActive: true,
+          publishedAt: existing?.isActive ? existing.publishedAt : now,
+          updatedAt: now,
+          authorName: isNonEmptyString(input.authorName) ? input.authorName.trim() : '站主',
+        };
+        const source = await saveSiteAnnouncement(nextAnnouncement);
+        return new Response(
+          JSON.stringify({ success: true, announcement: nextAnnouncement, source }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'delete_login_record') {
+        if (!isAdminAuthorized(body.adminCode)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '管理员口令错误，无权删除登录记录' }),
+            { status: 403, headers: responseHeaders }
+          );
+        }
+        if (!isNonEmptyString(body.id)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '缺少记录 id 参数' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        const targetId = body.id.trim();
+        const { records } = await getLoginRecords();
+        const updated = records.filter((r) => r.id !== targetId);
+        const source = await saveLoginRecords(updated);
+        return new Response(
+          JSON.stringify({ success: true, loginRecords: updated, source }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
       const { posts } = await getLivePosts();
 
       if (action === 'create') {
@@ -172,6 +745,16 @@ export default async (req: Request) => {
           return new Response(
             JSON.stringify({ success: false, error: '帖子参数格式错误', message: '帖子参数格式错误' }),
             { status: 400, headers: responseHeaders }
+          );
+        }
+        if (!isValidLoggedInUserId(postInput.authorId)) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: '请先登录后再发布帖子',
+              message: '请先登录后再发布帖子',
+            }),
+            { status: 401, headers: responseHeaders }
           );
         }
         if (!isNonEmptyString(postInput.title) || !isNonEmptyString(postInput.content)) {
@@ -219,12 +802,10 @@ export default async (req: Request) => {
         const campus = isNonEmptyString(postInput.campus)
           ? (postInput.campus.trim() as ForumPost['campus'])
           : '全部校区';
-        const authorId = isNonEmptyString(postInput.authorId)
-          ? postInput.authorId.trim()
-          : 'guest';
+        const authorId = postInput.authorId.trim();
         const authorName = isNonEmptyString(postInput.authorName)
           ? postInput.authorName.trim()
-          : '热心同学';
+          : '实名同学';
         const college = isNonEmptyString(postInput.college)
           ? postInput.college.trim()
           : '河南科技大学';
@@ -277,7 +858,23 @@ export default async (req: Request) => {
             { status: 400, headers: responseHeaders }
           );
         }
-        if (!isPlainObject(commentInput) || !isNonEmptyString(commentInput.content)) {
+        if (!isPlainObject(commentInput)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '评论参数格式错误', message: '评论参数格式错误' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        if (!isValidLoggedInUserId(commentInput.authorId)) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: '请先登录后再发表评论',
+              message: '请先登录后再发表评论',
+            }),
+            { status: 401, headers: responseHeaders }
+          );
+        }
+        if (!isNonEmptyString(commentInput.content)) {
           return new Response(
             JSON.stringify({ success: false, error: '评论内容不能为空', message: '评论内容不能为空' }),
             { status: 400, headers: responseHeaders }
@@ -303,12 +900,10 @@ export default async (req: Request) => {
 
         const authorName = isNonEmptyString(commentInput.authorName)
           ? commentInput.authorName.trim()
-          : '热心同学';
+          : '实名同学';
         const newComment: ForumComment = {
           id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          authorId: isNonEmptyString(commentInput.authorId)
-            ? commentInput.authorId.trim()
-            : 'guest',
+          authorId: commentInput.authorId.trim(),
           authorName,
           college: isNonEmptyString(commentInput.college)
             ? commentInput.college.trim()
@@ -405,6 +1000,17 @@ export default async (req: Request) => {
           );
         }
         const postId = rawPostId.trim();
+        const targetPost = posts.find((p) => p.id === postId);
+        const isAdmin = isAdminAuthorized(body.adminCode);
+        const isOwner =
+          isValidLoggedInUserId(body.authorId) &&
+          Boolean(targetPost && targetPost.authorId === body.authorId.trim());
+        if (!isAdmin && !isOwner) {
+          return new Response(
+            JSON.stringify({ success: false, error: '无权删除该帖子', message: '无权删除该帖子' }),
+            { status: 403, headers: responseHeaders }
+          );
+        }
         const filtered = posts.filter((p) => p.id !== postId);
         const source = await saveLivePosts(filtered);
         return new Response(

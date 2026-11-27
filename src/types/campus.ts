@@ -149,3 +149,48 @@ export interface ForumPost {
   tags: string[];
   comments: ForumComment[];
 }
+
+export interface SiteAnnouncement {
+  id: string;
+  title: string;
+  content: string;
+  isActive: boolean;
+  publishedAt: string;
+  updatedAt: string;
+  authorName: string;
+}
+
+export interface SavedLoginProfile {
+  userId: string;
+  studentId?: string;
+  name: string;
+  college: string;
+  role: UserRole;
+  avatarText: string;
+  lastLoginAt: string;
+  device: string;
+}
+
+export interface SiteDailyStat {
+  date: string;
+  uv: number;
+  pv: number;
+}
+
+export interface SiteUsageSummary {
+  totalUniqueVisitors: number;
+  totalPageViews: number;
+  todayUniqueVisitors: number;
+  todayPageViews: number;
+  todayDate: string;
+  registeredUsersCount: number;
+  totalDownloads: number;
+  totalForumPosts: number;
+  totalForumComments: number;
+  collegeCount: number;
+  deviceBreakdown: { label: string; count: number }[];
+  collegeBreakdown: { college: string; count: number }[];
+  dailyHistory: SiteDailyStat[];
+  source?: 'blobs' | 'memory' | 'local';
+  updatedAt: string;
+}

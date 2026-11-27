@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import type {
   CampusItem,
   CategoryConfig,
@@ -6,7 +6,10 @@ import type {
   ForumPost,
   LoginRecord,
   ReportItem,
+  SavedLoginProfile,
   SectionType,
+  SiteAnnouncement,
+  SiteUsageSummary,
   UserAccount,
   VerifyStatus,
 } from '../types/campus';
@@ -22,7 +25,7 @@ import { forumApi } from '../services/forumApi';
 
 export const ACTIVE_SECTIONS: SectionType[] = ['study', 'official'];
 
-export const ADMIN_ACCESS_CODE = 'haust2026admin';
+export const ADMIN_ACCESS_CODE = '042214';
 
 const STORAGE_KEYS = {
   items: 'haust_hub_items_v8_detailed_notes',
@@ -32,7 +35,109 @@ const STORAGE_KEYS = {
   user: 'haust_hub_user_v5_clean',
   forum: 'haust_hub_forum_v3_real_campus_posts',
   loginRecords: 'haust_hub_login_records_v1',
+  savedAccounts: 'haust_hub_saved_accounts_v1',
+  announcement: 'haust_hub_announcement_v1',
+  localSiteStats: 'haust_hub_site_stats_v1',
+  visitorId: 'haust_hub_visitor_id_v1',
 };
+
+const USER_COOKIE_NAME = 'haust_user_backup';
+const ADMIN_SESSION_KEY = 'haust_hub_admin_code_session';
+const VISIT_SESSION_KEY = 'haust_hub_visit_reported_session';
+
+let visitReportedInRuntime = false;
+
+interface LocalSiteStats {
+  totalVisits: number;
+  uniqueVisitorIds: string[];
+  dailyStats: Record<string, { pv: number; uvIds: string[] }>;
+  deviceCounts: Record<string, number>;
+  totalDownloads: number;
+  itemDownloads: Record<string, number>;
+  updatedAt: string;
+}
+
+function getBeijingTimeString(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || '00';
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return `${get('year')}-${get('month')}-${get('day')} ${hour}:${get('minute')}`;
+}
+
+function getBeijingDateString(date: Date = new Date()): string {
+  return getBeijingTimeString(date).slice(0, 10);
+}
+
+function createEmptyLocalStats(): LocalSiteStats {
+  return {
+    totalVisits: 0,
+    uniqueVisitorIds: [],
+    dailyStats: {},
+    deviceCounts: {},
+    totalDownloads: 0,
+    itemDownloads: {},
+    updatedAt: getBeijingTimeString(),
+  };
+}
+
+function writeUserCookie(user: UserAccount | null): void {
+  if (typeof document === 'undefined') return;
+  try {
+    if (user) {
+      const encoded = encodeURIComponent(JSON.stringify(user));
+      document.cookie = `${USER_COOKIE_NAME}=${encoded}; Max-Age=15552000; SameSite=Lax; Path=/`;
+    } else {
+      document.cookie = `${USER_COOKIE_NAME}=; Max-Age=0; SameSite=Lax; Path=/`;
+    }
+  } catch {
+    // 忽略 Cookie 写入限制
+  }
+}
+
+function readUserCookie(): UserAccount | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const pairs = document.cookie.split(';');
+    for (const pair of pairs) {
+      const idx = pair.indexOf('=');
+      if (idx === -1) continue;
+      const key = pair.slice(0, idx).trim();
+      if (key === USER_COOKIE_NAME) {
+        const val = decodeURIComponent(pair.slice(idx + 1).trim());
+        const parsed = JSON.parse(val);
+        if (isUserAccount(parsed)) {
+          return parsed;
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getOrCreateVisitorId(): string {
+  if (typeof window === 'undefined') return 'vis-ssr';
+  try {
+    const existing = localStorage.getItem(STORAGE_KEYS.visitorId);
+    if (existing && existing.trim().length > 0) {
+      return existing.trim();
+    }
+    const created = `vis-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(STORAGE_KEYS.visitorId, created);
+    return created;
+  } catch {
+    return `vis-mem-${Date.now()}`;
+  }
+}
 
 export function getDaysRemaining(expiresAt: string): number {
   const today = new Date();
@@ -198,6 +303,48 @@ function isLoginRecord(value: unknown): value is LoginRecord {
   );
 }
 
+function isSavedLoginProfile(value: unknown): value is SavedLoginProfile {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.userId === 'string' &&
+    value.userId.length > 0 &&
+    typeof value.name === 'string' &&
+    value.name.length > 0 &&
+    typeof value.college === 'string' &&
+    (value.role === 'student' || value.role === 'admin') &&
+    typeof value.avatarText === 'string' &&
+    typeof value.lastLoginAt === 'string' &&
+    typeof value.device === 'string'
+  );
+}
+
+function isSiteAnnouncement(value: unknown): value is SiteAnnouncement {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.content === 'string' &&
+    typeof value.isActive === 'boolean' &&
+    typeof value.publishedAt === 'string' &&
+    typeof value.updatedAt === 'string' &&
+    typeof value.authorName === 'string'
+  );
+}
+
+function isLocalSiteStats(value: unknown): value is LocalSiteStats {
+  if (!isPlainObject(value)) return false;
+  return (
+    typeof value.totalVisits === 'number' &&
+    Number.isFinite(value.totalVisits) &&
+    Array.isArray(value.uniqueVisitorIds) &&
+    isPlainObject(value.dailyStats) &&
+    isPlainObject(value.deviceCounts) &&
+    typeof value.totalDownloads === 'number' &&
+    Number.isFinite(value.totalDownloads) &&
+    isPlainObject(value.itemDownloads)
+  );
+}
+
 function getClientDevice(): string {
   if (typeof window === 'undefined') return '网页端';
   const ua = navigator.userAgent;
@@ -206,6 +353,22 @@ function getClientDevice(): string {
   if (/Mac/i.test(ua)) return 'macOS 桌面端 (Chrome)';
   if (/Windows/i.test(ua)) return 'Windows 桌面端 (Edge/Chrome)';
   return 'Web 浏览器';
+}
+
+function mergeLoginRecords(cloud: LoginRecord[], local: LoginRecord[]): LoginRecord[] {
+  const seen = new Map<string, LoginRecord>();
+  const keyOf = (r: LoginRecord) =>
+    r.userId ? `uid:${r.userId}` : `name:${r.role}:${r.name}:${r.college}`;
+  for (const rec of [...cloud, ...local]) {
+    const k = keyOf(rec);
+    const existing = seen.get(k);
+    if (!existing || rec.loginTime.localeCompare(existing.loginTime) > 0) {
+      seen.set(k, rec);
+    }
+  }
+  return Array.from(seen.values()).sort((a, b) =>
+    b.loginTime.localeCompare(a.loginTime)
+  );
 }
 
 export function useCampusStore() {
@@ -285,11 +448,75 @@ export function useCampusStore() {
           return parsed;
         }
       }
+      // localStorage 丢失或被清理时尝试从持久化 Cookie 自动恢复会话
+      const fromCookie = readUserCookie();
+      if (fromCookie) {
+        return fromCookie;
+      }
+      return null;
+    } catch {
+      return readUserCookie();
+    }
+  });
+
+  const [verifiedAdminCode, setVerifiedAdminCode] = useState<string>(() => {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        return sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+      }
+      return '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [savedAccounts, setSavedAccounts] = useState<SavedLoginProfile[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.savedAccounts);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.every(isSavedLoginProfile)) {
+          return parsed.filter((a) => a.role === 'student');
+        }
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [siteAnnouncement, setSiteAnnouncement] = useState<SiteAnnouncement | null>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.announcement);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (isSiteAnnouncement(parsed) && parsed.isActive && parsed.content.trim().length > 0) {
+          return parsed;
+        }
+      }
       return null;
     } catch {
       return null;
     }
   });
+
+  const [localSiteStats, setLocalSiteStats] = useState<LocalSiteStats>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.localSiteStats);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (isLocalSiteStats(parsed)) {
+          return parsed;
+        }
+      }
+      return createEmptyLocalStats();
+    } catch {
+      return createEmptyLocalStats();
+    }
+  });
+
+  const [remoteSummary, setRemoteSummary] = useState<SiteUsageSummary | null>(null);
+  const [isLoadingSummary, setIsLoadingSummary] = useState(false);
 
   const [forumPosts, setForumPosts] = useState<ForumPost[]>(() => {
     try {
@@ -313,14 +540,34 @@ export function useCampusStore() {
   const [isRemoteForum, setIsRemoteForum] = useState(false);
   const [isSyncingForum, setIsSyncingForum] = useState(false);
 
-  // 页面挂载、标签页激活与定时同步真实论坛后端
+  // 页面挂载、标签页激活与定时同步真实论坛后端 + 站主公告 + 公开下载统计
   const refreshForumPosts = useCallback(async () => {
     setIsSyncingForum(true);
     try {
-      const { posts, isRemote } = await forumApi.getPosts();
+      const { posts, announcement, publicStats, isRemote } = await forumApi.getPosts();
       setIsRemoteForum(isRemote);
-      if (isRemote && Array.isArray(posts) && posts.every(isForumPost)) {
-        setForumPosts(posts);
+      if (isRemote) {
+        if (Array.isArray(posts) && posts.every(isForumPost)) {
+          setForumPosts(posts);
+        }
+        setSiteAnnouncement(announcement);
+        if (publicStats) {
+          setLocalSiteStats((prev) => ({
+            ...prev,
+            totalDownloads: Math.max(prev.totalDownloads, publicStats.totalDownloads),
+            itemDownloads: { ...prev.itemDownloads, ...publicStats.itemDownloads },
+          }));
+          setItems((prev) =>
+            prev.map((it) => {
+              if (!it.study) return it;
+              const remoteDl = publicStats.itemDownloads[it.id];
+              if (typeof remoteDl === 'number' && remoteDl > it.study.downloads) {
+                return { ...it, study: { ...it.study, downloads: remoteDl } };
+              }
+              return it;
+            })
+          );
+        }
       }
     } catch (err) {
       console.warn('获取论坛数据失败:', err);
@@ -355,6 +602,66 @@ export function useCampusStore() {
     };
   }, [refreshForumPosts]);
 
+  // 上报页面访问（每个浏览器会话上报一次 PV，并使用持久化 visitorId 去重计 UV）
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (visitReportedInRuntime) return;
+      try {
+        if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(VISIT_SESSION_KEY)) {
+          visitReportedInRuntime = true;
+          return;
+        }
+        visitReportedInRuntime = true;
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(VISIT_SESSION_KEY, '1');
+        }
+      } catch {
+        visitReportedInRuntime = true;
+      }
+
+      const visitorId = getOrCreateVisitorId();
+      const device = getClientDevice();
+      const today = getBeijingDateString();
+      const nowTime = getBeijingTimeString();
+
+      setLocalSiteStats((prev) => {
+        const isNewVisitor = !prev.uniqueVisitorIds.includes(visitorId);
+        const nextUniqueIds = isNewVisitor
+          ? [...prev.uniqueVisitorIds, visitorId]
+          : prev.uniqueVisitorIds;
+        const nextDeviceCounts = { ...prev.deviceCounts };
+        if (isNewVisitor || Object.keys(nextDeviceCounts).length === 0) {
+          const prevDeviceCount = Object.hasOwn(nextDeviceCounts, device)
+            ? nextDeviceCounts[device]
+            : 0;
+          nextDeviceCounts[device] = prevDeviceCount + 1;
+        }
+        const prevBucket = prev.dailyStats[today] || { pv: 0, uvIds: [] };
+        const nextUvIds = prevBucket.uvIds.includes(visitorId)
+          ? prevBucket.uvIds
+          : [...prevBucket.uvIds, visitorId];
+        return {
+          ...prev,
+          totalVisits: prev.totalVisits + 1,
+          uniqueVisitorIds: nextUniqueIds,
+          deviceCounts: nextDeviceCounts,
+          dailyStats: {
+            ...prev.dailyStats,
+            [today]: {
+              pv: prevBucket.pv + 1,
+              uvIds: nextUvIds,
+            },
+          },
+          updatedAt: nowTime,
+        };
+      });
+
+      void forumApi.reportVisit(visitorId, device);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.items, JSON.stringify(items));
   }, [items]);
@@ -375,6 +682,22 @@ export function useCampusStore() {
     localStorage.setItem(STORAGE_KEYS.forum, JSON.stringify(forumPosts));
   }, [forumPosts]);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.savedAccounts, JSON.stringify(savedAccounts));
+  }, [savedAccounts]);
+
+  useEffect(() => {
+    if (siteAnnouncement && siteAnnouncement.isActive && siteAnnouncement.content.trim()) {
+      localStorage.setItem(STORAGE_KEYS.announcement, JSON.stringify(siteAnnouncement));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.announcement);
+    }
+  }, [siteAnnouncement]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.localSiteStats, JSON.stringify(localSiteStats));
+  }, [localSiteStats]);
+
   const [loginRecords, setLoginRecords] = useState<LoginRecord[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.loginRecords);
@@ -394,33 +717,75 @@ export function useCampusStore() {
     localStorage.setItem(STORAGE_KEYS.loginRecords, JSON.stringify(loginRecords));
   }, [loginRecords]);
 
-  const recordLogin = useCallback((user: UserAccount) => {
-    const now = new Date();
-    const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const device = getClientDevice();
-    const newRecord: LoginRecord = {
-      id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  const upsertSavedAccount = useCallback((user: UserAccount, device: string, timeStr: string) => {
+    if (user.role !== 'student') return;
+    const profile: SavedLoginProfile = {
       userId: user.id,
+      studentId: user.studentId,
       name: user.name,
       college: user.college,
       role: user.role,
-      loginTime: timeStr,
-      device,
       avatarText: user.avatarText,
+      lastLoginAt: timeStr,
+      device,
     };
-    setLoginRecords((prev) => {
+    setSavedAccounts((prev) => {
       const filtered = prev.filter(
-        (r) => !(r.name === user.name && r.college === user.college && r.role === user.role)
+        (p) => !(p.userId === user.id || (p.name === user.name && p.college === user.college))
       );
-      return [newRecord, ...filtered];
+      return [profile, ...filtered].slice(0, 8);
     });
   }, []);
+
+  const recordLogin = useCallback(
+    (user: UserAccount, explicitAdminCode?: string) => {
+      const timeStr = getBeijingTimeString();
+      const device = getClientDevice();
+      const newRecord: LoginRecord = {
+        id: `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        userId: user.id,
+        name: user.name,
+        college: user.college,
+        role: user.role,
+        loginTime: timeStr,
+        device,
+        avatarText: user.avatarText,
+      };
+      setLoginRecords((prev) => {
+        const filtered = prev.filter(
+          (r) =>
+            !(
+              (r.userId && r.userId === user.id) ||
+              (r.name === user.name && r.college === user.college && r.role === user.role)
+            )
+        );
+        return [newRecord, ...filtered];
+      });
+      upsertSavedAccount(user, device, timeStr);
+      const adminCodeToSend =
+        user.role === 'admin'
+          ? explicitAdminCode || verifiedAdminCode || ADMIN_ACCESS_CODE
+          : undefined;
+      void forumApi.syncLoginRecord({
+        userId: user.id,
+        name: user.name,
+        college: user.college,
+        role: user.role,
+        device,
+        avatarText: user.avatarText,
+        ...(adminCodeToSend ? { adminCode: adminCodeToSend } : {}),
+      });
+    },
+    [upsertSavedAccount, verifiedAdminCode]
+  );
 
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
+      writeUserCookie(currentUser);
     } else {
       localStorage.removeItem(STORAGE_KEYS.user);
+      writeUserCookie(null);
     }
   }, [currentUser]);
 
@@ -436,18 +801,37 @@ export function useCampusStore() {
     );
   }, []);
 
-  const incrementDownload = useCallback((id: string) => {
-    setItems((prev) =>
-      prev.map((it) =>
-        it.id === id && it.study
-          ? {
-              ...it,
-              study: { ...it.study, downloads: it.study.downloads + 1 },
-            }
-          : it
-      )
-    );
-  }, []);
+  const incrementDownload = useCallback(
+    (id: string) => {
+      if (!currentUser) return;
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === id && it.study
+            ? {
+                ...it,
+                study: { ...it.study, downloads: it.study.downloads + 1 },
+              }
+            : it
+        )
+      );
+      setLocalSiteStats((prev) => {
+        const prevItemDownloads = Object.hasOwn(prev.itemDownloads, id)
+          ? prev.itemDownloads[id]
+          : 0;
+        return {
+          ...prev,
+          totalDownloads: prev.totalDownloads + 1,
+          itemDownloads: {
+            ...prev.itemDownloads,
+            [id]: prevItemDownloads + 1,
+          },
+          updatedAt: getBeijingTimeString(),
+        };
+      });
+      void forumApi.recordDownload(id, currentUser.id, currentUser.name);
+    },
+    [currentUser]
+  );
 
   const addItem = useCallback((newItem: CampusItem) => {
     setItems((prev) => [newItem, ...prev]);
@@ -520,50 +904,216 @@ export function useCampusStore() {
     []
   );
 
-  const loginAsDemo = useCallback((role: 'student') => {
-    const found = DEMO_USERS.find((u) => u.role === role);
-    if (found) {
-      setCurrentUser(found);
-      recordLogin(found);
-    }
-  }, [recordLogin]);
+  const loginAsDemo = useCallback(
+    (role: 'student') => {
+      const found = DEMO_USERS.find((u) => u.role === role);
+      if (found) {
+        setCurrentUser(found);
+        recordLogin(found);
+      }
+    },
+    [recordLogin]
+  );
 
-  const loginAdminWithCode = useCallback((code: string): boolean => {
-    if (code.trim() !== ADMIN_ACCESS_CODE) return false;
-    const admin = DEMO_USERS.find((u) => u.role === 'admin');
-    if (admin) {
-      setCurrentUser(admin);
-      recordLogin(admin);
-    }
-    return true;
-  }, [recordLogin]);
+  const refreshAdminSummary = useCallback(
+    async (explicitCode?: string) => {
+      const fallbackCode = currentUser?.role === 'admin' ? ADMIN_ACCESS_CODE : '';
+      const codeToUse = (explicitCode ?? (verifiedAdminCode || fallbackCode)).trim();
+      if (!codeToUse) return;
+      setIsLoadingSummary(true);
+      try {
+        const res = await forumApi.getAdminSummary(codeToUse);
+        if (res.isRemote && !res.unauthorized) {
+          if (res.summary) {
+            setRemoteSummary(res.summary);
+          }
+          if (Array.isArray(res.loginRecords)) {
+            setLoginRecords((prev) => mergeLoginRecords(res.loginRecords!, prev));
+          }
+          setSiteAnnouncement(res.announcement);
+        }
+      } finally {
+        setIsLoadingSummary(false);
+      }
+    },
+    [currentUser?.role, verifiedAdminCode]
+  );
 
-  const registerStudent = useCallback((name: string, college: string) => {
-    const user: UserAccount = {
-      id: `stu_${Date.now()}`,
-      name,
-      college,
-      role: 'student',
-      avatarText: name.slice(0, 1) || '同',
-    };
-    setCurrentUser(user);
-    recordLogin(user);
-  }, [recordLogin]);
+  useEffect(() => {
+    if (currentUser?.role === 'admin') {
+      const codeToUse = verifiedAdminCode || ADMIN_ACCESS_CODE;
+      const timer = window.setTimeout(() => {
+        void refreshAdminSummary(codeToUse);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [currentUser?.role, verifiedAdminCode, refreshAdminSummary]);
+
+  const loginAdminWithCode = useCallback(
+    (code: string): boolean => {
+      const trimmed = code.trim();
+      if (trimmed !== ADMIN_ACCESS_CODE) return false;
+      setVerifiedAdminCode(trimmed);
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, trimmed);
+        }
+      } catch {
+        // 忽略 sessionStorage 限制
+      }
+      const admin = DEMO_USERS.find((u) => u.role === 'admin');
+      if (admin) {
+        setCurrentUser(admin);
+        recordLogin(admin, trimmed);
+      }
+      void refreshAdminSummary(trimmed);
+      return true;
+    },
+    [recordLogin, refreshAdminSummary]
+  );
+
+  const registerStudent = useCallback(
+    (name: string, college: string) => {
+      const trimmedName = name.trim();
+      const trimmedCollege = college.trim();
+      if (!trimmedName) return;
+
+      // 优先复用同一姓名+学院的已有 userId，保障历史发帖/归属不丢失
+      const matchedSaved = savedAccounts.find(
+        (p) => p.role === 'student' && p.name === trimmedName && p.college === trimmedCollege
+      );
+      const matchedRecord = loginRecords.find(
+        (r) =>
+          r.role === 'student' &&
+          r.name === trimmedName &&
+          r.college === trimmedCollege &&
+          Boolean(r.userId)
+      );
+      const stableId = matchedSaved?.userId || matchedRecord?.userId || `stu_${Date.now()}`;
+
+      const user: UserAccount = {
+        id: stableId,
+        studentId: matchedSaved?.studentId,
+        name: trimmedName,
+        college: trimmedCollege,
+        role: 'student',
+        avatarText: trimmedName.slice(0, 1) || '同',
+      };
+      setCurrentUser(user);
+      recordLogin(user);
+    },
+    [loginRecords, recordLogin, savedAccounts]
+  );
+
+  const loginWithSavedAccount = useCallback(
+    (profile: SavedLoginProfile) => {
+      const user: UserAccount = {
+        id: profile.userId,
+        studentId: profile.studentId,
+        name: profile.name,
+        college: profile.college,
+        role: profile.role,
+        avatarText: profile.avatarText,
+      };
+      setCurrentUser(user);
+      recordLogin(user);
+    },
+    [recordLogin]
+  );
+
+  const removeSavedAccount = useCallback((userId: string) => {
+    setSavedAccounts((prev) => prev.filter((p) => p.userId !== userId));
+  }, []);
 
   const logout = useCallback(() => {
     setCurrentUser(null);
+    setVerifiedAdminCode('');
+    setRemoteSummary(null);
+    writeUserCookie(null);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.user);
+    } catch {
+      // ignore
+    }
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      }
+    } catch {
+      // ignore
+    }
   }, []);
+
+  const publishAnnouncement = useCallback(
+    async (title: string, content: string): Promise<{ ok: boolean; error?: string }> => {
+      const trimmedContent = content.trim();
+      if (!trimmedContent) {
+        return { ok: false, error: '公告正文不能为空' };
+      }
+      const trimmedTitle = title.trim() || '站主公告';
+      const now = getBeijingTimeString();
+      const codeToUse = verifiedAdminCode || (currentUser?.role === 'admin' ? ADMIN_ACCESS_CODE : '');
+      if (!codeToUse) {
+        return { ok: false, error: '请重新验证管理员口令后再发布公告' };
+      }
+
+      const nextLocal: SiteAnnouncement = {
+        id: siteAnnouncement?.id || `ann-${Date.now()}`,
+        title: trimmedTitle,
+        content: trimmedContent,
+        isActive: true,
+        publishedAt: siteAnnouncement?.isActive ? siteAnnouncement.publishedAt : now,
+        updatedAt: now,
+        authorName: currentUser?.name || '站主',
+      };
+
+      const res = await forumApi.setAnnouncement(codeToUse, {
+        title: trimmedTitle,
+        content: trimmedContent,
+        isActive: true,
+        authorName: currentUser?.name || '站主',
+      });
+
+      if (res.isRemote && res.unauthorized) {
+        return { ok: false, error: '管理员口令校验失败，无权发布公告' };
+      }
+
+      setSiteAnnouncement(res.isRemote ? res.announcement || nextLocal : nextLocal);
+      return { ok: true };
+    },
+    [currentUser, siteAnnouncement, verifiedAdminCode]
+  );
+
+  const withdrawAnnouncement = useCallback(async (): Promise<{
+    ok: boolean;
+    error?: string;
+  }> => {
+    const codeToUse = verifiedAdminCode || (currentUser?.role === 'admin' ? ADMIN_ACCESS_CODE : '');
+    if (!codeToUse) {
+      return { ok: false, error: '请重新验证管理员口令后再撤回公告' };
+    }
+    const res = await forumApi.setAnnouncement(codeToUse, null);
+    if (res.isRemote && res.unauthorized) {
+      return { ok: false, error: '管理员口令校验失败，无权撤回公告' };
+    }
+    setSiteAnnouncement(null);
+    return { ok: true };
+  }, [currentUser, verifiedAdminCode]);
 
   const addForumPost = useCallback(
     async (
       postData: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>
     ): Promise<boolean> => {
+      if (!currentUser) {
+        return false;
+      }
       // 乐观即时写入视图
-      const now = new Date();
-      const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const timeStr = getBeijingTimeString();
       const tempId = `post-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const newPost: ForumPost = {
         ...postData,
+        authorId: currentUser.id,
         id: tempId,
         createdAt: timeStr,
         views: 1,
@@ -574,20 +1124,27 @@ export function useCampusStore() {
 
       // 同步提交到后端云数据库
       try {
-        const { post, isRemote } = await forumApi.createPost(postData);
+        const { post, isRemote } = await forumApi.createPost({
+          ...postData,
+          authorId: currentUser.id,
+        });
         if (isRemote) {
-          setForumPosts((prev) => prev.map((p) => (p.id === tempId ? post : p)));
-          setIsRemoteForum(true);
-          return true;
+          if (post) {
+            setForumPosts((prev) => prev.map((p) => (p.id === tempId ? post : p)));
+            setIsRemoteForum(true);
+            return true;
+          }
+          setForumPosts((prev) => prev.filter((p) => p.id !== tempId));
+          return false;
         }
         setIsRemoteForum(false);
-        return false;
+        return true;
       } catch (e) {
         console.warn('后端发帖同步失败，保存在本地:', e);
-        return false;
+        return true;
       }
     },
-    []
+    [currentUser]
   );
 
   const likeForumPost = useCallback((postId: string) => {
@@ -609,11 +1166,14 @@ export function useCampusStore() {
       postId: string,
       commentData: Omit<ForumComment, 'id' | 'createdAt' | 'likes'>
     ): Promise<boolean> => {
-      const now = new Date();
-      const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (!currentUser) {
+        return false;
+      }
+      const timeStr = getBeijingTimeString();
       const tempCommentId = `comm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const newComment: ForumComment = {
         ...commentData,
+        authorId: currentUser.id,
         id: tempCommentId,
         createdAt: timeStr,
         likes: 0,
@@ -628,40 +1188,160 @@ export function useCampusStore() {
 
       // 同步到后端
       try {
-        const { comment, isRemote } = await forumApi.addComment(postId, commentData);
+        const { comment, isRemote } = await forumApi.addComment(postId, {
+          ...commentData,
+          authorId: currentUser.id,
+        });
         if (isRemote) {
+          if (comment) {
+            setForumPosts((prev) =>
+              prev.map((p) =>
+                p.id === postId
+                  ? {
+                      ...p,
+                      comments: (p.comments || []).map((c) =>
+                        c.id === tempCommentId ? comment : c
+                      ),
+                    }
+                  : p
+              )
+            );
+            setIsRemoteForum(true);
+            return true;
+          }
           setForumPosts((prev) =>
             prev.map((p) =>
               p.id === postId
                 ? {
                     ...p,
-                    comments: (p.comments || []).map((c) =>
-                      c.id === tempCommentId ? comment : c
-                    ),
+                    comments: (p.comments || []).filter((c) => c.id !== tempCommentId),
                   }
                 : p
             )
           );
-          setIsRemoteForum(true);
-          return true;
+          return false;
         }
-        return false;
+        return true;
       } catch (e) {
         console.warn('后端评论同步异常:', e);
-        return false;
+        return true;
       }
     },
-    []
+    [currentUser]
   );
 
-  const deleteForumPost = useCallback((postId: string) => {
-    setForumPosts((prev) => prev.filter((p) => p.id !== postId));
-    forumApi.deletePost(postId).catch(() => {});
-  }, []);
+  const deleteForumPost = useCallback(
+    (postId: string) => {
+      setForumPosts((prev) => prev.filter((p) => p.id !== postId));
+      const codeToUse =
+        verifiedAdminCode || (currentUser?.role === 'admin' ? ADMIN_ACCESS_CODE : undefined);
+      forumApi
+        .deletePost(postId, {
+          authorId: currentUser?.id,
+          adminCode: codeToUse,
+        })
+        .catch(() => {});
+    },
+    [currentUser, verifiedAdminCode]
+  );
 
-  const deleteLoginRecord = useCallback((id: string) => {
-    setLoginRecords((prev) => prev.filter((r) => r.id !== id));
-  }, []);
+  const deleteLoginRecord = useCallback(
+    (id: string) => {
+      setLoginRecords((prev) => prev.filter((r) => r.id !== id));
+      const codeToUse =
+        verifiedAdminCode || (currentUser?.role === 'admin' ? ADMIN_ACCESS_CODE : '');
+      if (codeToUse) {
+        void forumApi.deleteLoginRecord(codeToUse, id);
+      }
+    },
+    [currentUser, verifiedAdminCode]
+  );
+
+  const localSummary = useMemo<SiteUsageSummary>(() => {
+    const todayDate = getBeijingDateString();
+    const todayBucket = localSiteStats.dailyStats[todayDate];
+    const studentRecords = loginRecords.filter((r) => r.role !== 'admin');
+
+    const collegeMap = new Map<string, number>();
+    for (const rec of studentRecords) {
+      collegeMap.set(rec.college, (collegeMap.get(rec.college) || 0) + 1);
+    }
+    const collegeBreakdown = Array.from(collegeMap.entries())
+      .map(([college, count]) => ({ college, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const deviceBreakdown = Object.entries(localSiteStats.deviceCounts)
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const dailyHistory = Object.entries(localSiteStats.dailyStats)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-7)
+      .map(([date, bucket]) => ({
+        date,
+        uv: bucket.uvIds.length,
+        pv: bucket.pv,
+      }));
+
+    const itemStudyDownloads = items.reduce((sum, it) => sum + (it.study?.downloads || 0), 0);
+    const totalForumComments = forumPosts.reduce(
+      (sum, p) => sum + (Array.isArray(p.comments) ? p.comments.length : 0),
+      0
+    );
+
+    return {
+      totalUniqueVisitors: Math.max(localSiteStats.uniqueVisitorIds.length, 1),
+      totalPageViews: Math.max(localSiteStats.totalVisits, 1),
+      todayUniqueVisitors: todayBucket ? todayBucket.uvIds.length : 1,
+      todayPageViews: todayBucket ? todayBucket.pv : 1,
+      todayDate,
+      registeredUsersCount: studentRecords.length,
+      totalDownloads: Math.max(localSiteStats.totalDownloads, itemStudyDownloads),
+      totalForumPosts: forumPosts.length,
+      totalForumComments,
+      collegeCount: collegeMap.size,
+      deviceBreakdown,
+      collegeBreakdown,
+      dailyHistory,
+      source: 'local',
+      updatedAt: localSiteStats.updatedAt,
+    };
+  }, [forumPosts, items, localSiteStats, loginRecords]);
+
+  const siteSummary = useMemo<SiteUsageSummary>(() => {
+    if (!remoteSummary) return localSummary;
+    return {
+      ...remoteSummary,
+      totalUniqueVisitors: Math.max(
+        remoteSummary.totalUniqueVisitors,
+        localSummary.totalUniqueVisitors
+      ),
+      totalPageViews: Math.max(remoteSummary.totalPageViews, localSummary.totalPageViews),
+      todayUniqueVisitors: Math.max(
+        remoteSummary.todayUniqueVisitors,
+        localSummary.todayUniqueVisitors
+      ),
+      todayPageViews: Math.max(remoteSummary.todayPageViews, localSummary.todayPageViews),
+      registeredUsersCount: Math.max(
+        remoteSummary.registeredUsersCount,
+        localSummary.registeredUsersCount
+      ),
+      totalDownloads: Math.max(remoteSummary.totalDownloads, localSummary.totalDownloads),
+      collegeCount: Math.max(remoteSummary.collegeCount, localSummary.collegeCount),
+      collegeBreakdown:
+        remoteSummary.collegeBreakdown.length > 0
+          ? remoteSummary.collegeBreakdown
+          : localSummary.collegeBreakdown,
+      deviceBreakdown:
+        remoteSummary.deviceBreakdown.length > 0
+          ? remoteSummary.deviceBreakdown
+          : localSummary.deviceBreakdown,
+      dailyHistory:
+        remoteSummary.dailyHistory.length > 0
+          ? remoteSummary.dailyHistory
+          : localSummary.dailyHistory,
+    };
+  }, [localSummary, remoteSummary]);
 
   const resetDemoData = useCallback(() => {
     setItems(INITIAL_CAMPUS_ITEMS);
@@ -678,11 +1358,18 @@ export function useCampusStore() {
     favorites,
     categories,
     currentUser,
+    savedAccounts,
+    siteAnnouncement,
+    siteSummary,
+    isLoadingSummary,
     forumPosts,
     loginRecords,
     isRemoteForum,
     isSyncingForum,
     refreshForumPosts,
+    refreshAdminSummary,
+    publishAnnouncement,
+    withdrawAnnouncement,
     toggleFavorite,
     incrementView,
     incrementDownload,
@@ -697,6 +1384,8 @@ export function useCampusStore() {
     loginAsDemo,
     loginAdminWithCode,
     registerStudent,
+    loginWithSavedAccount,
+    removeSavedAccount,
     logout,
     resetDemoData,
     addForumPost,

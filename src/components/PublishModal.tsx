@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { X, Send, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { X, Send, ShieldCheck, Lock } from 'lucide-react';
 import type {
   CampusItem,
   CategoryConfig,
@@ -15,6 +15,7 @@ interface PublishModalProps {
   currentUser: UserAccount | null;
   onClose: () => void;
   onPublish: (item: CampusItem) => void;
+  onRequireLogin?: (reason: string) => void;
 }
 
 export function PublishModal({
@@ -24,6 +25,7 @@ export function PublishModal({
   currentUser,
   onClose,
   onPublish,
+  onRequireLogin,
 }: PublishModalProps) {
   const [section, setSection] = useState<SectionType>(defaultSection);
   const [title, setTitle] = useState('');
@@ -79,14 +81,55 @@ export function PublishModal({
   const [officialDocNo, setOfficialDocNo] = useState('');
   const [officialNoticeUrl, setOfficialNoticeUrl] = useState('https://www.haust.edu.cn/');
 
-  useEffect(() => {
-    setSection(defaultSection);
-  }, [defaultSection, isOpen]);
-
   if (!isOpen) return null;
+
+  if (!currentUser) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-xs"
+        onClick={onClose}
+      >
+        <div
+          className="animate-fade-in w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h2 className="mt-4 text-base font-bold text-zinc-950">请先登录后再投稿</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+            为保障校内信息真实性与作者归属，发布学习资料、竞赛组队或通知前需先完成校园账号登录。
+          </p>
+          <div className="mt-5 flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              稍后再说
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onRequireLogin?.('请先完成校园账号登录后再投稿发布信息');
+              }}
+              className="flex-1 rounded-xl bg-zinc-950 py-2.5 text-xs font-semibold text-white hover:bg-blue-600"
+            >
+              立即去登录
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      onRequireLogin?.('请先完成校园账号登录后再投稿发布信息');
+      return;
+    }
     if (!title.trim() || !summary.trim()) return;
 
     const today = new Date().toISOString().slice(0, 10);
@@ -102,8 +145,8 @@ export function PublishModal({
       title: title.trim(),
       summary: summary.trim(),
       content: content.trim() || summary.trim(),
-      authorId: currentUser?.id || 'guest',
-      authorName: currentUser?.name || '匿名同学',
+      authorId: currentUser.id,
+      authorName: currentUser.name,
       source: source.trim() || '学生自主投稿',
       publishedAt: today,
       expiresAt,

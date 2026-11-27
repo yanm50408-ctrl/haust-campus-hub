@@ -14,12 +14,19 @@ import {
   Search,
   Laptop,
   Smartphone,
+  Megaphone,
+  RefreshCw,
+  EyeOff,
+  Send,
+  TrendingUp,
 } from 'lucide-react';
 import type {
   CampusItem,
   CategoryConfig,
   LoginRecord,
   ReportItem,
+  SiteAnnouncement,
+  SiteUsageSummary,
   UserAccount,
   VerifyStatus,
 } from '../types/campus';
@@ -53,6 +60,15 @@ interface AdminDashboardViewProps {
   reports: ReportItem[];
   categories: CategoryConfig;
   loginRecords?: LoginRecord[];
+  siteSummary: SiteUsageSummary;
+  siteAnnouncement: SiteAnnouncement | null;
+  isLoadingSummary?: boolean;
+  onRefreshSummary?: () => void;
+  onPublishAnnouncement: (
+    title: string,
+    content: string
+  ) => Promise<{ ok: boolean; error?: string }> | void;
+  onWithdrawAnnouncement: () => Promise<{ ok: boolean; error?: string }> | void;
   onDeleteLoginRecord?: (id: string) => void;
   onLoginAdminWithCode: (code: string) => boolean;
   onUpdateStatus: (id: string, status: VerifyStatus) => void;
@@ -75,6 +91,12 @@ export function AdminDashboardView({
   reports,
   categories,
   loginRecords = [],
+  siteSummary,
+  siteAnnouncement,
+  isLoadingSummary = false,
+  onRefreshSummary,
+  onPublishAnnouncement,
+  onWithdrawAnnouncement,
   onDeleteLoginRecord,
   onLoginAdminWithCode,
   onUpdateStatus,
@@ -86,7 +108,9 @@ export function AdminDashboardView({
   onResetDemo,
   onSelectItem,
 }: AdminDashboardViewProps) {
-  const [adminTab, setAdminTab] = useState<'review' | 'all' | 'reports' | 'categories' | 'users'>('review');
+  const [adminTab, setAdminTab] = useState<
+    'review' | 'all' | 'reports' | 'categories' | 'users' | 'announcement'
+  >('review');
   const [newCatValue, setNewCatValue] = useState('');
   const [activeCatKey, setActiveCatKey] = useState<keyof CategoryConfig>('studyColleges');
   const [adminCode, setAdminCode] = useState('');
@@ -94,6 +118,13 @@ export function AdminDashboardView({
   const [userQuery, setUserQuery] = useState('');
   const [userCollegeFilter, setUserCollegeFilter] = useState('全部学院');
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'student' | 'admin'>('all');
+  const [annTitleDraft, setAnnTitleDraft] = useState<string | null>(null);
+  const [annContentDraft, setAnnContentDraft] = useState<string | null>(null);
+  const [annSaving, setAnnSaving] = useState(false);
+  const [annFeedback, setAnnFeedback] = useState<string | null>(null);
+
+  const annTitle = annTitleDraft ?? (siteAnnouncement?.title || '站主公告');
+  const annContent = annContentDraft ?? (siteAnnouncement?.content || '');
 
   const studentLoginRecords = useMemo(
     () => loginRecords.filter((r) => r.role !== 'admin'),
@@ -170,13 +201,52 @@ export function AdminDashboardView({
   const verifiedItems = items.filter((i) => i.status === 'verified');
   const expiredItems = items.filter((i) => i.status === 'expired');
   const pendingReports = reports.filter((r) => r.status === 'pending');
-  const totalViews = items.reduce((sum, it) => sum + it.views, 0);
+  const isAnnouncementActive = Boolean(
+    siteAnnouncement && siteAnnouncement.isActive && siteAnnouncement.content.trim().length > 0
+  );
 
   const handleAddCat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCatValue.trim()) return;
     onAddCategory(activeCatKey, newCatValue);
     setNewCatValue('');
+  };
+
+  const handlePublishAnn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!annContent.trim() || annSaving) return;
+    setAnnSaving(true);
+    setAnnFeedback(null);
+    try {
+      const res = await onPublishAnnouncement(annTitle.trim() || '站主公告', annContent.trim());
+      if (res && !res.ok) {
+        setAnnFeedback(res.error || '发布公告失败');
+      } else {
+        setAnnTitleDraft(null);
+        setAnnContentDraft(null);
+        setAnnFeedback('公告已发布，首页已立即展示');
+      }
+    } finally {
+      setAnnSaving(false);
+    }
+  };
+
+  const handleWithdrawAnn = async () => {
+    if (annSaving) return;
+    setAnnSaving(true);
+    setAnnFeedback(null);
+    try {
+      const res = await onWithdrawAnnouncement();
+      if (res && !res.ok) {
+        setAnnFeedback(res.error || '撤回公告失败');
+      } else {
+        setAnnTitleDraft(null);
+        setAnnContentDraft(null);
+        setAnnFeedback('公告已撤回，首页已隐藏');
+      }
+    } finally {
+      setAnnSaving(false);
+    }
   };
 
   return (
@@ -188,20 +258,193 @@ export function AdminDashboardView({
             <ShieldCheck className="h-4 w-4" />
             河科汇 · 校园信息管理后台
           </div>
-          <h1 className="mt-1 text-xl font-bold">内容审核、有效期与运营数据中心</h1>
+          <h1 className="mt-1 text-xl font-bold">内容审核、使用人数汇总与公告中心</h1>
         </div>
-        <button
-          type="button"
-          onClick={onResetDemo}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          恢复初始演示数据
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAdminTab('announcement')}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+          >
+            <Megaphone className="h-3.5 w-3.5" />
+            {isAnnouncementActive ? '管理站主公告' : '发布站主公告'}
+          </button>
+          <button
+            type="button"
+            onClick={onResetDemo}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            恢复初始演示数据
+          </button>
+        </div>
       </div>
 
+      {/* 网站使用人数数据汇总（管理员专属） */}
+      <section
+        aria-label="网站使用人数数据汇总"
+        className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+          <div>
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-blue-600" />
+              <h2 className="text-sm font-bold text-zinc-950 md:text-base">
+                网站使用人数数据汇总
+              </h2>
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                {siteSummary.source === 'blobs' ? '云端实时汇总' : '本地+实时统计'}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              统计周期截至 {siteSummary.updatedAt || siteSummary.todayDate} · 独立访客 UV 去重统计与实名档案合并
+            </p>
+          </div>
+          {onRefreshSummary && (
+            <button
+              type="button"
+              onClick={onRefreshSummary}
+              disabled={isLoadingSummary}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoadingSummary ? 'animate-spin text-blue-600' : ''}`} />
+              {isLoadingSummary ? '刷新中...' : '刷新汇总数据'}
+            </button>
+          )}
+        </div>
+
+        {/* 核心人数与使用指标 */}
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="rounded-2xl bg-blue-50/70 p-3.5">
+            <div className="text-[11px] font-medium text-blue-700">累计使用人数 (UV)</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums text-zinc-950">
+              {siteSummary.totalUniqueVisitors}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">独立浏览器去重</div>
+          </div>
+          <div className="rounded-2xl bg-cyan-50/70 p-3.5">
+            <div className="text-[11px] font-medium text-cyan-700">今日活跃人数 (UV)</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums text-zinc-950">
+              {siteSummary.todayUniqueVisitors}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">
+              今日访问 {siteSummary.todayPageViews} 人次
+            </div>
+          </div>
+          <div className="rounded-2xl bg-slate-50 p-3.5">
+            <div className="text-[11px] font-medium text-slate-600">全站累计访问 (PV)</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums text-zinc-950">
+              {siteSummary.totalPageViews}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">会话级访问总量</div>
+          </div>
+          <div className="rounded-2xl bg-indigo-50/70 p-3.5">
+            <div className="text-[11px] font-medium text-indigo-700">实名登录学生数</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums text-indigo-700">
+              {siteSummary.registeredUsersCount}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">
+              覆盖 {siteSummary.collegeCount} 个学院
+            </div>
+          </div>
+          <div className="rounded-2xl bg-emerald-50/70 p-3.5">
+            <div className="text-[11px] font-medium text-emerald-700">资料下载总次</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
+              {siteSummary.totalDownloads}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">登录后强制下载</div>
+          </div>
+          <div className="rounded-2xl bg-violet-50/70 p-3.5">
+            <div className="text-[11px] font-medium text-violet-700">论坛互动总量</div>
+            <div className="mt-1 text-2xl font-bold tabular-nums text-violet-700">
+              {siteSummary.totalForumPosts}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-500">
+              含 {siteSummary.totalForumComments} 条评论
+            </div>
+          </div>
+        </div>
+
+        {/* 终端占比 + 学院分布 + 近 7 日趋势 */}
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5">
+            <div className="mb-2.5 text-xs font-bold text-zinc-900">访问终端分布</div>
+            {siteSummary.deviceBreakdown.length === 0 ? (
+              <div className="text-xs text-slate-400">暂无终端统计数据</div>
+            ) : (
+              <div className="space-y-2">
+                {siteSummary.deviceBreakdown.slice(0, 4).map((d) => {
+                  const total = siteSummary.deviceBreakdown.reduce((s, x) => s + x.count, 0) || 1;
+                  const pct = Math.round((d.count / total) * 100);
+                  return (
+                    <div key={d.label}>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="truncate font-medium text-zinc-800">{d.label}</span>
+                        <span className="shrink-0 tabular-nums text-slate-500">
+                          {d.count} 人 ({pct}%)
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div className="h-full rounded-full bg-blue-600" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5">
+            <div className="mb-2.5 text-xs font-bold text-zinc-900">实名用户学院分布（Top 5）</div>
+            {siteSummary.collegeBreakdown.length === 0 ? (
+              <div className="text-xs text-slate-400">暂无学院统计数据</div>
+            ) : (
+              <div className="space-y-2">
+                {siteSummary.collegeBreakdown.slice(0, 5).map((c) => {
+                  const maxCount = siteSummary.collegeBreakdown[0]?.count || 1;
+                  const pct = Math.round((c.count / maxCount) * 100);
+                  return (
+                    <div key={c.college}>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="truncate font-medium text-zinc-800">{c.college}</span>
+                        <span className="shrink-0 tabular-nums text-slate-500">{c.count} 人</span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5">
+            <div className="mb-2.5 text-xs font-bold text-zinc-900">近 7 日访问趋势</div>
+            {siteSummary.dailyHistory.length === 0 ? (
+              <div className="text-xs text-slate-400">暂无按日趋势记录</div>
+            ) : (
+              <div className="space-y-1.5">
+                {siteSummary.dailyHistory.map((day) => (
+                  <div
+                    key={day.date}
+                    className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px]"
+                  >
+                    <span className="font-mono text-slate-600">{day.date}</span>
+                    <span className="tabular-nums text-zinc-900">
+                      UV <strong className="text-blue-600">{day.uv}</strong> · PV{' '}
+                      <strong>{day.pv}</strong>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* 运营数据统计卡片 */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="text-xs text-slate-500">全站信息总量</div>
           <div className="mt-1 text-2xl font-bold text-zinc-950">{items.length}</div>
@@ -220,16 +463,17 @@ export function AdminDashboardView({
           <div className="mt-1 text-[11px] text-slate-500">累计反馈 {reports.length} 条</div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">实名登录学生</div>
-          <div className="mt-1 text-2xl font-bold text-indigo-600">{studentLoginRecords.length}</div>
-          <div className="mt-1 text-[11px] text-slate-500">
-            覆盖 {new Set(studentLoginRecords.map((r) => r.college)).size} 个学院/书院
+          <div className="text-xs text-slate-500">站主公告状态</div>
+          <div
+            className={`mt-1 text-lg font-bold ${
+              isAnnouncementActive ? 'text-emerald-600' : 'text-slate-400'
+            }`}
+          >
+            {isAnnouncementActive ? '首页展示中' : '未发布/已隐藏'}
           </div>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">全站累计访问量</div>
-          <div className="mt-1 text-2xl font-bold text-blue-600">{totalViews}</div>
-          <div className="mt-1 text-[11px] text-slate-500">多板块活跃浏览</div>
+          <div className="mt-1 text-[11px] text-slate-500">
+            仅在发布时对首页访客可见
+          </div>
         </div>
       </div>
 
@@ -274,6 +518,17 @@ export function AdminDashboardView({
         </button>
         <button
           type="button"
+          onClick={() => setAdminTab('announcement')}
+          className={`shrink-0 rounded-xl px-4 py-2 text-xs font-semibold ${
+            adminTab === 'announcement'
+              ? 'bg-zinc-950 text-white'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          站主公告管理 {isAnnouncementActive ? '· 展示中' : ''}
+        </button>
+        <button
+          type="button"
           onClick={() => setAdminTab('all')}
           className={`shrink-0 rounded-xl px-4 py-2 text-xs font-semibold ${
             adminTab === 'all' ? 'bg-zinc-950 text-white' : 'text-slate-600 hover:bg-slate-100'
@@ -313,6 +568,91 @@ export function AdminDashboardView({
           登录者与访客档案 ({loginRecords.length})
         </button>
       </div>
+
+      {/* 0. 站主公告管理 */}
+      {adminTab === 'announcement' && (
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-5 w-5 text-blue-600" />
+              <div>
+                <h2 className="text-base font-bold text-zinc-950">首页“站主公告”管理</h2>
+                <p className="text-xs text-slate-500">
+                  仅在站主发布公告后才会显示在首页顶部；未发布或撤回后首页完全隐藏，不占页面空间。
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                isAnnouncementActive
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-slate-100 text-slate-500'
+              }`}
+            >
+              {isAnnouncementActive ? '当前状态：首页展示中' : '当前状态：未发布 / 已隐藏'}
+            </span>
+          </div>
+
+          <form onSubmit={handlePublishAnn} className="mt-4 space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-800">
+                公告标题
+              </label>
+              <input
+                type="text"
+                value={annTitle}
+                onChange={(e) => setAnnTitleDraft(e.target.value)}
+                placeholder="例如：期末资料更新通知 / 网站维护说明"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-800">
+                公告正文 *
+              </label>
+              <textarea
+                rows={4}
+                required
+                value={annContent}
+                onChange={(e) => setAnnContentDraft(e.target.value)}
+                placeholder="输入希望所有访问首页的同学看到的站主公告内容..."
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {annFeedback && (
+              <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-medium text-blue-800">
+                {annFeedback}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => void handleWithdrawAnn()}
+                disabled={!isAnnouncementActive || annSaving}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                撤回 / 隐藏首页公告
+              </button>
+              <button
+                type="submit"
+                disabled={!annContent.trim() || annSaving}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {annSaving
+                  ? '同步发布中...'
+                  : isAnnouncementActive
+                    ? '更新并发布到首页'
+                    : '发布并显示到首页'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* 1. 投稿审核 */}
       {adminTab === 'review' && (

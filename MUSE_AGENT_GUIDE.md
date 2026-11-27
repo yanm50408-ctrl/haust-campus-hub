@@ -24,7 +24,7 @@
    - `src/components/Header.tsx` 中的普通用户导航栏内**不得**添加“管理后台”按钮。
    - 普通用户页面必须保持清爽、纯粹。
 2. **站长口令位置**：
-   - 站长口令定义在 `src/hooks/useCampusStore.ts` 中的 `ADMIN_SECRET_KEY = 'haust2026admin'`。
+   - 站长口令定义在 `src/hooks/useCampusStore.ts` 与 `netlify/functions/forum.ts` 中的 `ADMIN_ACCESS_CODE = '042214'`（支持环境变量 `ADMIN_ACCESS_CODE` 覆盖）。
    - 若站长要求修改口令，只允许在此处进行安全变更。
 3. **后台访问方式**：
    - 携带 URL 查询参数 `?admin`。

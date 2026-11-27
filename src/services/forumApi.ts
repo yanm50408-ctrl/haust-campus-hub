@@ -1,4 +1,10 @@
-import type { ForumComment, ForumPost } from '../types/campus';
+import type {
+  ForumComment,
+  ForumPost,
+  LoginRecord,
+  SiteAnnouncement,
+  SiteUsageSummary,
+} from '../types/campus';
 
 const API_BASE = '/api/forum';
 
@@ -22,6 +28,11 @@ function isJsonResponse(res: Response): boolean {
   return res.ok && ct.includes('application/json');
 }
 
+function hasJsonPayload(res: Response): boolean {
+  const ct = res.headers.get('content-type') || '';
+  return ct.includes('application/json');
+}
+
 function normalizePost(raw: ForumPost): ForumPost {
   return {
     ...raw,
@@ -32,11 +43,21 @@ function normalizePost(raw: ForumPost): ForumPost {
   };
 }
 
+export interface ForumBundleResult {
+  posts: ForumPost[] | null;
+  announcement: SiteAnnouncement | null;
+  publicStats: {
+    totalDownloads: number;
+    itemDownloads: Record<string, number>;
+  } | null;
+  isRemote: boolean;
+}
+
 export const forumApi = {
   /**
-   * 从后端拉取最新全局真实帖子；不可达或非 JSON 响应时返回 { posts: null, isRemote: false }，避免覆盖本地缓存
+   * 从后端拉取最新全局真实帖子、站主公告及公开下载统计；不可达或非 JSON 响应时返回 isRemote: false
    */
-  async getPosts(): Promise<{ posts: ForumPost[] | null; isRemote: boolean }> {
+  async getPosts(): Promise<ForumBundleResult> {
     try {
       const res = await fetch(API_BASE, {
         method: 'GET',
@@ -44,7 +65,7 @@ export const forumApi = {
         cache: 'no-store',
       });
       if (!isJsonResponse(res)) {
-        return { posts: null, isRemote: false };
+        return { posts: null, announcement: null, publicStats: null, isRemote: false };
       }
       const json = await res.json();
       const rawList = Array.isArray(json.posts)
@@ -53,12 +74,39 @@ export const forumApi = {
           ? json.data
           : null;
       if (rawList) {
-        return { posts: rawList.map(normalizePost), isRemote: true };
+        const announcement: SiteAnnouncement | null =
+          json.announcement &&
+          typeof json.announcement === 'object' &&
+          json.announcement.isActive &&
+          typeof json.announcement.content === 'string' &&
+          json.announcement.content.trim().length > 0
+            ? (json.announcement as SiteAnnouncement)
+            : null;
+        const publicStats =
+          json.publicStats && typeof json.publicStats === 'object'
+            ? {
+                totalDownloads:
+                  typeof json.publicStats.totalDownloads === 'number'
+                    ? json.publicStats.totalDownloads
+                    : 0,
+                itemDownloads:
+                  json.publicStats.itemDownloads &&
+                  typeof json.publicStats.itemDownloads === 'object'
+                    ? (json.publicStats.itemDownloads as Record<string, number>)
+                    : {},
+              }
+            : null;
+        return {
+          posts: rawList.map(normalizePost),
+          announcement,
+          publicStats,
+          isRemote: true,
+        };
       }
-      return { posts: null, isRemote: false };
+      return { posts: null, announcement: null, publicStats: null, isRemote: false };
     } catch (err) {
       console.warn('后端论坛服务不可达，保持本地缓存:', err);
-      return { posts: null, isRemote: false };
+      return { posts: null, announcement: null, publicStats: null, isRemote: false };
     }
   },
 
@@ -67,18 +115,23 @@ export const forumApi = {
    */
   async createPost(
     post: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>
-  ): Promise<{ post: ForumPost; isRemote: boolean }> {
+  ): Promise<{ post: ForumPost | null; isRemote: boolean; error?: string }> {
     try {
       const res = await fetch(API_BASE, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ action: 'create', post }),
       });
-      if (isJsonResponse(res)) {
+      if (hasJsonPayload(res)) {
         const json = await res.json();
-        if (json.success && json.post) {
+        if (res.ok && json.success && json.post) {
           return { post: normalizePost(json.post), isRemote: true };
         }
+        return {
+          post: null,
+          isRemote: true,
+          error: typeof json.error === 'string' ? json.error : '发帖失败，请先登录',
+        };
       }
     } catch (err) {
       console.warn('云端发帖失败，转本地保存:', err);
@@ -102,21 +155,26 @@ export const forumApi = {
   async addComment(
     postId: string,
     comment: Omit<ForumComment, 'id' | 'createdAt' | 'likes'>
-  ): Promise<{ comment: ForumComment; isRemote: boolean }> {
+  ): Promise<{ comment: ForumComment | null; isRemote: boolean; error?: string }> {
     try {
       const res = await fetch(API_BASE, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ action: 'comment', postId, comment }),
       });
-      if (isJsonResponse(res)) {
+      if (hasJsonPayload(res)) {
         const json = await res.json();
-        if (json.success && json.comment) {
+        if (res.ok && json.success && json.comment) {
           return {
             comment: { ...json.comment, likes: json.comment.likes ?? 0 },
             isRemote: true,
           };
         }
+        return {
+          comment: null,
+          isRemote: true,
+          error: typeof json.error === 'string' ? json.error : '评论失败，请先登录',
+        };
       }
     } catch (err) {
       console.warn('云端评论失败，转本地记录:', err);
@@ -168,13 +226,191 @@ export const forumApi = {
   },
 
   /**
-   * 删除帖子
+   * 删除帖子（支持发帖人本人或管理员鉴权）
    */
-  async deletePost(postId: string): Promise<boolean> {
+  async deletePost(
+    postId: string,
+    auth?: { authorId?: string; adminCode?: string }
+  ): Promise<boolean> {
     try {
       const res = await fetch(`${API_BASE}?postId=${encodeURIComponent(postId)}`, {
         method: 'DELETE',
-        headers: { Accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          postId,
+          authorId: auth?.authorId,
+          adminCode: auth?.adminCode,
+        }),
+      });
+      if (!isJsonResponse(res)) return false;
+      const json = await res.json();
+      return Boolean(json.success);
+    } catch {
+      return false;
+    }
+  },
+
+  /**
+   * 上报匿名访客访问（用于网站使用人数 PV/UV 汇总）
+   */
+  async reportVisit(visitorId: string, device: string): Promise<boolean> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'visit', visitorId, device }),
+      });
+      if (!isJsonResponse(res)) return false;
+      const json = await res.json();
+      return Boolean(json.success);
+    } catch {
+      return false;
+    }
+  },
+
+  /**
+   * 同步实名/管理员登录记录至云端
+   */
+  async syncLoginRecord(record: {
+    userId: string;
+    name: string;
+    college: string;
+    role: string;
+    device: string;
+    avatarText: string;
+    adminCode?: string;
+  }): Promise<boolean> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'login_record', ...record }),
+      });
+      if (!isJsonResponse(res)) return false;
+      const json = await res.json();
+      return Boolean(json.success);
+    } catch {
+      return false;
+    }
+  },
+
+  /**
+   * 上报资料下载记录（后端强校验已登录 userId）
+   */
+  async recordDownload(
+    itemId: string,
+    userId: string,
+    userName: string
+  ): Promise<{ isRemote: boolean; authorized: boolean }> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'download', itemId, userId, userName }),
+      });
+      if (hasJsonPayload(res)) {
+        const json = await res.json();
+        return { isRemote: true, authorized: Boolean(res.ok && json.success) };
+      }
+      return { isRemote: false, authorized: true };
+    } catch {
+      return { isRemote: false, authorized: true };
+    }
+  },
+
+  /**
+   * 管理员拉取网站使用人数汇总与云端登录档案
+   */
+  async getAdminSummary(adminCode: string): Promise<{
+    isRemote: boolean;
+    unauthorized?: boolean;
+    summary: SiteUsageSummary | null;
+    loginRecords: LoginRecord[] | null;
+    announcement: SiteAnnouncement | null;
+  }> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'admin_summary', adminCode }),
+      });
+      if (hasJsonPayload(res)) {
+        const json = await res.json();
+        if (res.status === 403) {
+          return {
+            isRemote: true,
+            unauthorized: true,
+            summary: null,
+            loginRecords: null,
+            announcement: null,
+          };
+        }
+        if (res.ok && json.success) {
+          return {
+            isRemote: true,
+            summary: (json.summary as SiteUsageSummary) || null,
+            loginRecords: Array.isArray(json.loginRecords)
+              ? (json.loginRecords as LoginRecord[])
+              : null,
+            announcement: (json.announcement as SiteAnnouncement | null) || null,
+          };
+        }
+      }
+    } catch {
+      // 忽略网络错误走本地汇总
+    }
+    return { isRemote: false, summary: null, loginRecords: null, announcement: null };
+  },
+
+  /**
+   * 管理员发布、更新或撤回首页“站主公告”
+   */
+  async setAnnouncement(
+    adminCode: string,
+    announcement: {
+      title: string;
+      content: string;
+      isActive: boolean;
+      authorName?: string;
+    } | null
+  ): Promise<{
+    isRemote: boolean;
+    unauthorized?: boolean;
+    announcement: SiteAnnouncement | null;
+  }> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'set_announcement', adminCode, announcement }),
+      });
+      if (hasJsonPayload(res)) {
+        const json = await res.json();
+        if (res.status === 403) {
+          return { isRemote: true, unauthorized: true, announcement: null };
+        }
+        if (res.ok && json.success) {
+          return {
+            isRemote: true,
+            announcement: (json.announcement as SiteAnnouncement | null) || null,
+          };
+        }
+      }
+    } catch {
+      // 本地降级
+    }
+    return { isRemote: false, announcement: null };
+  },
+
+  /**
+   * 管理员删除云端登录记录
+   */
+  async deleteLoginRecord(adminCode: string, id: string): Promise<boolean> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'delete_login_record', adminCode, id }),
       });
       if (!isJsonResponse(res)) return false;
       const json = await res.json();

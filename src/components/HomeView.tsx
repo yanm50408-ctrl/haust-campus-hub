@@ -9,12 +9,13 @@ import {
   Download,
   X,
 } from 'lucide-react';
-import type { CampusItem, SectionType } from '../types/campus';
+import type { CampusItem, SectionType, SiteAnnouncement } from '../types/campus';
 import { ACTIVE_SECTIONS, getDaysRemaining } from '../hooks/useCampusStore';
 import { ItemCard } from './ItemCard';
 
 interface HomeViewProps {
   items: CampusItem[];
+  announcement?: SiteAnnouncement | null;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onNavigateSection: (section: SectionType | 'forum') => void;
@@ -63,6 +64,7 @@ const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 export function HomeView({
   items,
+  announcement = null,
   searchQuery,
   onSearchChange,
   onNavigateSection,
@@ -121,6 +123,10 @@ export function HomeView({
   const now = new Date();
   const dateLabel = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · 星期${WEEKDAYS[now.getDay()]}`;
   const hotKeywords = ['高等数学', '数据结构', '大学物理', '考研英语', '期末考试'];
+
+  const showAnnouncement = Boolean(
+    announcement && announcement.isActive && announcement.content.trim().length > 0
+  );
 
   return (
     <div className="space-y-6 pb-6 md:space-y-8">
@@ -198,6 +204,36 @@ export function HomeView({
           ))}
         </div>
       </section>
+
+      {/* 站主公告：仅在站主发布且处于启用状态时显示 */}
+      {showAnnouncement && announcement && (
+        <section
+          aria-label="站主公告"
+          className="rounded-3xl border border-blue-200/80 bg-gradient-to-r from-blue-50/90 via-cyan-50/70 to-white p-4 shadow-xs md:p-5"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm shadow-blue-600/20">
+              <Megaphone className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                  站主公告
+                </span>
+                <h2 className="text-sm font-bold text-zinc-950 md:text-base">
+                  {announcement.title || '站主公告'}
+                </h2>
+                <span className="text-[11px] text-slate-400">
+                  {announcement.updatedAt || announcement.publishedAt} · {announcement.authorName}
+                </span>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-zinc-800 md:text-sm">
+                {announcement.content}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {normalizedQuery ? (
         /* 全站搜索结果 */

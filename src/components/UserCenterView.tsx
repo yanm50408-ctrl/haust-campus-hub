@@ -9,8 +9,18 @@ import {
   Shield,
   Plus,
   Sparkles,
+  AlertCircle,
+  History,
+  UserCheck,
+  X,
 } from 'lucide-react';
-import type { CampusItem, ReportItem, UserAccount, VerifyStatus } from '../types/campus';
+import type {
+  CampusItem,
+  ReportItem,
+  SavedLoginProfile,
+  UserAccount,
+  VerifyStatus,
+} from '../types/campus';
 import { ItemCard } from './ItemCard';
 import { StatusBadge } from './StatusBadge';
 
@@ -20,6 +30,11 @@ interface UserCenterViewProps {
   favorites: string[];
   reports: ReportItem[];
   colleges: string[];
+  authNotice?: string | null;
+  onDismissAuthNotice?: () => void;
+  savedAccounts?: SavedLoginProfile[];
+  onLoginSavedAccount?: (profile: SavedLoginProfile) => void;
+  onRemoveSavedAccount?: (userId: string) => void;
   onLoginDemo: (role: 'student') => void;
   onRegisterStudent: (name: string, college: string) => void;
   onLogout: () => void;
@@ -37,6 +52,11 @@ export function UserCenterView({
   favorites,
   reports,
   colleges,
+  authNotice = null,
+  onDismissAuthNotice,
+  savedAccounts = [],
+  onLoginSavedAccount,
+  onRemoveSavedAccount,
   onLoginDemo,
   onRegisterStudent,
   onLogout,
@@ -66,10 +86,92 @@ export function UserCenterView({
   if (!currentUser) {
     return (
       <div className="mx-auto max-w-md space-y-5 py-6">
+        {authNotice && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 shadow-xs"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <div>
+                <div className="font-bold">需要登录校园账号</div>
+                <p className="mt-0.5 text-amber-800">{authNotice}</p>
+              </div>
+            </div>
+            {onDismissAuthNotice && (
+              <button
+                type="button"
+                aria-label="关闭提示"
+                onClick={onDismissAuthNotice}
+                className="rounded-lg p-1 text-amber-600 hover:bg-amber-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {savedAccounts.length > 0 && onLoginSavedAccount && (
+          <div className="rounded-3xl border border-blue-200/80 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-950">
+                <History className="h-4 w-4 text-blue-600" />
+                已保留的登录记录（点击一键免输登录）
+              </div>
+              <span className="text-[11px] text-slate-400">
+                已保存 {savedAccounts.length} 个账号
+              </span>
+            </div>
+            <div className="mt-3 space-y-2">
+              {savedAccounts.map((profile) => (
+                <div
+                  key={profile.userId}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-2.5 transition hover:border-blue-300 hover:bg-blue-50/40"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onLoginSavedAccount(profile)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-xs font-bold text-white">
+                      {profile.avatarText}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-xs font-bold text-zinc-950">
+                          {profile.name}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          <UserCheck className="h-2.5 w-2.5" />
+                          快捷续登
+                        </span>
+                      </div>
+                      <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                        {profile.college} · 上次登录 {profile.lastLoginAt}
+                      </div>
+                    </div>
+                  </button>
+                  {onRemoveSavedAccount && (
+                    <button
+                      type="button"
+                      aria-label={`移除 ${profile.name} 的快捷登录记录`}
+                      onClick={() => onRemoveSavedAccount(profile.userId)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      title="移除此记录"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <h1 className="text-xl font-bold text-zinc-950">登录河科汇校园账号</h1>
           <p className="mt-1 text-xs text-slate-500">
-            填写真实姓名与所属学院即可实名登录，管理发布、收藏资料与提交反馈。
+            填写真实姓名与所属学院即可实名登录（登录后将自动保留记录，下次无需重新输入）。
           </p>
 
           <form onSubmit={handleRegister} className="mt-5 space-y-3">

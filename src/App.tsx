@@ -36,9 +36,21 @@ export function App() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishSection, setPublishSection] = useState<SectionType>('study');
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const setActiveTab = (tab: NavTab) => {
     setActiveTabRaw(tab);
+    if (tab !== 'user') {
+      setAuthNotice(null);
+    }
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  };
+
+  const requireLogin = (reason: string) => {
+    setSelectedItemId(null);
+    setPublishOpen(false);
+    setAuthNotice(reason);
+    setActiveTabRaw('user');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   };
 
@@ -50,6 +62,10 @@ export function App() {
   };
 
   const handleOpenPublish = (sec: SectionType = 'study') => {
+    if (!store.currentUser) {
+      requireLogin('请先完成校园账号登录后再投稿或发布信息');
+      return;
+    }
     setPublishSection(sec);
     setPublishOpen(true);
   };
@@ -90,9 +106,6 @@ export function App() {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight text-zinc-950">
                 河科汇
-                <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-                  HAUST
-                </span>
               </div>
               <div className="hidden truncate text-[11px] text-slate-500 lg:block">
                 河南科技大学校园综合信息平台
@@ -185,6 +198,7 @@ export function App() {
         {activeTab === 'home' && (
           <HomeView
             items={store.items}
+            announcement={store.siteAnnouncement}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onNavigateSection={(sec) => setActiveTab(sec)}
@@ -208,7 +222,9 @@ export function App() {
             onIncrementView={store.incrementForumView}
             onAddComment={store.addForumComment}
             onDeletePost={store.deleteForumPost}
-            onRequireLogin={() => setActiveTab('user')}
+            onRequireLogin={(reason) =>
+              requireLogin(reason || '请先完成校园账号登录后再发帖或参与讨论')
+            }
           />
         )}
 
@@ -232,8 +248,22 @@ export function App() {
             favorites={store.favorites}
             reports={store.reports}
             colleges={store.categories.studyColleges}
-            onLoginDemo={store.loginAsDemo}
-            onRegisterStudent={store.registerStudent}
+            authNotice={authNotice}
+            onDismissAuthNotice={() => setAuthNotice(null)}
+            savedAccounts={store.savedAccounts}
+            onLoginSavedAccount={(profile) => {
+              store.loginWithSavedAccount(profile);
+              setAuthNotice(null);
+            }}
+            onRemoveSavedAccount={store.removeSavedAccount}
+            onLoginDemo={(role) => {
+              store.loginAsDemo(role);
+              setAuthNotice(null);
+            }}
+            onRegisterStudent={(name, college) => {
+              store.registerStudent(name, college);
+              setAuthNotice(null);
+            }}
             onLogout={store.logout}
             onToggleFavorite={store.toggleFavorite}
             onSelectItem={handleSelectItem}
@@ -251,6 +281,12 @@ export function App() {
             reports={store.reports}
             categories={store.categories}
             loginRecords={store.loginRecords}
+            siteSummary={store.siteSummary}
+            siteAnnouncement={store.siteAnnouncement}
+            isLoadingSummary={store.isLoadingSummary}
+            onRefreshSummary={() => void store.refreshAdminSummary()}
+            onPublishAnnouncement={store.publishAnnouncement}
+            onWithdrawAnnouncement={store.withdrawAnnouncement}
             onDeleteLoginRecord={store.deleteLoginRecord}
             onLoginAdminWithCode={store.loginAdminWithCode}
             onUpdateStatus={store.updateItemStatus}
@@ -320,10 +356,12 @@ export function App() {
       <ItemDetailModal
         key={selectedItem?.id || 'none'}
         item={selectedItem}
+        currentUser={store.currentUser}
         isFavorite={selectedItem ? store.favorites.includes(selectedItem.id) : false}
         onClose={() => setSelectedItemId(null)}
         onToggleFavorite={store.toggleFavorite}
         onDownload={store.incrementDownload}
+        onRequireLogin={requireLogin}
         onSubmitReport={(item, reason, detail) =>
           store.addReport({
             itemId: item.id,
@@ -338,11 +376,13 @@ export function App() {
 
       {/* 投稿发布弹窗 */}
       <PublishModal
+        key={publishOpen ? `${publishSection}-open` : 'closed'}
         isOpen={publishOpen}
         defaultSection={publishSection}
         categories={store.categories}
         currentUser={store.currentUser}
         onClose={() => setPublishOpen(false)}
+        onRequireLogin={requireLogin}
         onPublish={(newItem) => {
           store.addItem(newItem);
           setActiveTab(newItem.section);

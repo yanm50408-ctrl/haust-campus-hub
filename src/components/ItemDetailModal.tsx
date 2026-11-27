@@ -14,8 +14,9 @@ import {
   Tag,
   Sparkles,
   BookOpen,
+  Lock,
 } from 'lucide-react';
-import type { CampusItem, ReportItem } from '../types/campus';
+import type { CampusItem, ReportItem, UserAccount } from '../types/campus';
 import { SECTION_META, getDaysRemaining } from '../hooks/useCampusStore';
 import { StatusBadge } from './StatusBadge';
 
@@ -82,10 +83,12 @@ function splitCodeBlocks(text: string): { type: 'text' | 'code'; lang?: string; 
 
 interface ItemDetailModalProps {
   item: CampusItem | null;
+  currentUser: UserAccount | null;
   isFavorite: boolean;
   onClose: () => void;
   onToggleFavorite: (id: string) => void;
   onDownload: (id: string) => void;
+  onRequireLogin: (reason: string) => void;
   onSubmitReport: (
     item: CampusItem,
     reason: ReportItem['reason'],
@@ -95,13 +98,16 @@ interface ItemDetailModalProps {
 
 export function ItemDetailModal({
   item,
+  currentUser,
   isFavorite,
   onClose,
   onToggleFavorite,
   onDownload,
+  onRequireLogin,
   onSubmitReport,
 }: ItemDetailModalProps) {
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [downloadedTip, setDownloadedTip] = useState(false);
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportReason, setReportReason] =
@@ -153,19 +159,48 @@ export function ItemDetailModal({
     }
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!item.study?.downloadUrl) return;
-    onDownload(item.id);
-    setDownloadedTip(true);
-    setTimeout(() => setDownloadedTip(false), 2200);
-    const link = document.createElement('a');
-    link.href = item.study.downloadUrl;
+    if (!currentUser) {
+      onRequireLogin('请先完成校园账号登录后再下载学习资料');
+      return;
+    }
+    if (downloading) return;
+
+    const downloadUrl = item.study.downloadUrl;
     const ext = (item.study.fileFormat || 'pdf').toLowerCase();
-    link.download = `${item.title}.${ext}`;
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const filename = `${item.title}.${ext}`;
+
+    setDownloading(true);
+    try {
+      const res = await fetch(downloadUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    } catch {
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } finally {
+      setDownloading(false);
+      onDownload(item.id);
+      setDownloadedTip(true);
+      window.setTimeout(() => setDownloadedTip(false), 2200);
+    }
   };
 
   const handleReportSubmit = (e: React.FormEvent) => {
@@ -336,14 +371,27 @@ export function ItemDetailModal({
                   {hasDownloadUrl && item.study && (
                     <button
                       type="button"
-                      onClick={handleDownload}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:from-blue-500 hover:to-indigo-500 active:scale-95"
+                      onClick={() => void handleDownload()}
+                      disabled={downloading}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-95 disabled:opacity-60 ${
+                        currentUser
+                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 shadow-blue-600/20 hover:from-blue-500 hover:to-indigo-500'
+                          : 'bg-zinc-950 hover:bg-blue-600'
+                      }`}
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      {currentUser ? (
+                        <Download className="h-3.5 w-3.5" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )}
                       <span>
-                        {downloadedTip
-                          ? '已开始下载母本 ✓'
-                          : `下载高清 PDF 母本 (${item.study.fileSize})`}
+                        {!currentUser
+                          ? `登录后下载 PDF (${item.study.fileSize})`
+                          : downloading
+                            ? '正在下载中...'
+                            : downloadedTip
+                              ? '已强制触发下载 ✓'
+                              : `下载高清 PDF 母本 (${item.study.fileSize})`}
                       </span>
                     </button>
                   )}
@@ -616,13 +664,26 @@ export function ItemDetailModal({
               {hasDownloadUrl ? (
                 <button
                   type="button"
-                  onClick={handleDownload}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:from-blue-500 hover:to-indigo-500 active:scale-95"
+                  onClick={() => void handleDownload()}
+                  disabled={downloading}
+                  className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition active:scale-95 disabled:opacity-60 ${
+                    currentUser
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 shadow-blue-600/25 hover:from-blue-500 hover:to-indigo-500'
+                      : 'bg-zinc-950 hover:bg-blue-600'
+                  }`}
                 >
-                  <Download className="h-4 w-4" />
-                  {downloadedTip
-                    ? '已开始下载高清 PDF 母本 ✓'
-                    : `下载高清 PDF 母本 (${item.study.fileFormat} · ${item.study.fileSize})`}
+                  {currentUser ? (
+                    <Download className="h-4 w-4" />
+                  ) : (
+                    <Lock className="h-4 w-4" />
+                  )}
+                  {!currentUser
+                    ? `登录后强制下载 (${item.study.fileFormat} · ${item.study.fileSize})`
+                    : downloading
+                      ? '正在下载文件...'
+                      : downloadedTip
+                        ? '已强制下载高清 PDF 母本 ✓'
+                        : `下载高清 PDF 母本 (${item.study.fileFormat} · ${item.study.fileSize})`}
                 </button>
               ) : (
                 <button
