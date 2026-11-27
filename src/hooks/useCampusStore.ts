@@ -26,7 +26,7 @@ const STORAGE_KEYS = {
   reports: 'haust_hub_reports_v4_clean',
   favorites: 'haust_hub_favorites_v4_clean',
   categories: 'haust_hub_categories_v5_all_colleges',
-  user: 'haust_hub_user_v4_clean',
+  user: 'haust_hub_user_v5_clean',
   forum: 'haust_hub_forum_v2_clean',
 };
 
@@ -77,10 +77,13 @@ export function useCampusStore() {
 
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
     try {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('haust_hub_user_v4_clean');
+      }
       const saved = localStorage.getItem(STORAGE_KEYS.user);
-      return saved ? JSON.parse(saved) : DEMO_USERS[0];
+      return saved ? JSON.parse(saved) : null;
     } catch {
-      return DEMO_USERS[0];
+      return null;
     }
   });
 
