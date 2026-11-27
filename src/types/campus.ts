@@ -15,6 +15,7 @@ export interface UserAccount {
 
 export interface LoginRecord {
   id: string;
+  userId?: string;
   name: string;
   college: string;
   role: UserRole;

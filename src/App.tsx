@@ -200,9 +200,9 @@ export function App() {
           <ForumView
             posts={store.forumPosts}
             currentUser={store.currentUser}
-            isRemote={store.isRemoteForum}
-            isSyncing={store.isSyncingForum}
-            onRefresh={store.refreshForumPosts}
+            isRemoteForum={store.isRemoteForum}
+            isSyncingForum={store.isSyncingForum}
+            onRefreshPosts={store.refreshForumPosts}
             onAddPost={store.addForumPost}
             onLikePost={store.likeForumPost}
             onIncrementView={store.incrementForumView}
@@ -318,6 +318,7 @@ export function App() {
 
       {/* 信息详情弹窗 */}
       <ItemDetailModal
+        key={selectedItem?.id || 'none'}
         item={selectedItem}
         isFavorite={selectedItem ? store.favorites.includes(selectedItem.id) : false}
         onClose={() => setSelectedItemId(null)}

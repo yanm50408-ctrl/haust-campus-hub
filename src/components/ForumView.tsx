@@ -20,10 +20,12 @@ import type { ForumCategory, ForumPost, UserAccount } from '../types/campus';
 interface ForumViewProps {
   posts: ForumPost[];
   currentUser: UserAccount | null;
-  isRemote?: boolean;
-  isSyncing?: boolean;
-  onRefresh?: () => void;
-  onAddPost: (post: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>) => void;
+  isRemoteForum?: boolean;
+  isSyncingForum?: boolean;
+  onRefreshPosts?: () => Promise<void> | void;
+  onAddPost: (
+    post: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>
+  ) => Promise<boolean> | void;
   onLikePost: (postId: string) => void;
   onIncrementView: (postId: string) => void;
   onAddComment: (
@@ -35,7 +37,7 @@ interface ForumViewProps {
       avatarText: string;
       content: string;
     }
-  ) => void;
+  ) => Promise<boolean> | void;
   onDeletePost?: (postId: string) => void;
   onRequireLogin: () => void;
 }
@@ -53,9 +55,9 @@ const CAMPUSES = ['全部校区', '开元校区', '西苑校区'] as const;
 export function ForumView({
   posts,
   currentUser,
-  isRemote = true,
-  isSyncing = false,
-  onRefresh,
+  isRemoteForum = false,
+  isSyncingForum = false,
+  onRefreshPosts,
   onAddPost,
   onLikePost,
   onIncrementView,
@@ -76,9 +78,11 @@ export function ForumView({
   const [newCampus, setNewCampus] = useState<'开元校区' | '西苑校区' | '全部校区'>('开元校区');
   const [newTagInput, setNewTagInput] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // 评论输入状态
   const [commentInput, setCommentInput] = useState('');
+  const [isCommentSubmitting, setIsCommentSubmitting] = useState(false);
 
   // 过滤后的帖子
   const filteredPosts = useMemo(() => {
@@ -88,9 +92,9 @@ export function ForumView({
         return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const inTitle = p.title.toLowerCase().includes(q);
-        const inContent = p.content.toLowerCase().includes(q);
-        const inTags = p.tags.some((t) => t.toLowerCase().includes(q));
+        const inTitle = (p.title || '').toLowerCase().includes(q);
+        const inContent = (p.content || '').toLowerCase().includes(q);
+        const inTags = (p.tags || []).some((t) => t.toLowerCase().includes(q));
         if (!inTitle && !inContent && !inTags) return false;
       }
       return true;
@@ -107,50 +111,60 @@ export function ForumView({
     setDetailPostId(post.id);
   };
 
-  const handleCreatePostSubmit = (e: React.FormEvent) => {
+  const handleCreatePostSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newContent.trim()) return;
+    if (isSubmitting || !newTitle.trim() || !newContent.trim()) return;
 
     const tags = newTagInput
       .split(/[,，\s]+/)
       .map((t) => t.trim().replace(/^#/, ''))
       .filter(Boolean);
 
-    onAddPost({
-      title: newTitle.trim(),
-      content: newContent.trim(),
-      category: newCategory,
-      campus: newCampus,
-      authorId: currentUser?.id || 'guest',
-      authorName: isAnonymous
-        ? '匿名河科校友'
-        : currentUser?.name || '热心同学',
-      college: isAnonymous ? '校园树洞' : currentUser?.college || '河南科技大学',
-      avatarText: isAnonymous ? '匿' : currentUser?.avatarText || '友',
-      isAnonymous,
-      tags: tags.length > 0 ? tags : [newCategory, newCampus],
-    });
+    setIsSubmitting(true);
+    try {
+      await onAddPost({
+        title: newTitle.trim(),
+        content: newContent.trim(),
+        category: newCategory,
+        campus: newCampus,
+        authorId: currentUser?.id || 'guest',
+        authorName: isAnonymous
+          ? '匿名河科校友'
+          : currentUser?.name || '热心同学',
+        college: isAnonymous ? '校园树洞' : currentUser?.college || '河南科技大学',
+        avatarText: isAnonymous ? '匿' : currentUser?.avatarText || '友',
+        isAnonymous,
+        tags: tags.length > 0 ? tags : [newCategory, newCampus],
+      });
 
-    setNewTitle('');
-    setNewContent('');
-    setNewTagInput('');
-    setIsAnonymous(false);
-    setCreateModalOpen(false);
+      setNewTitle('');
+      setNewContent('');
+      setNewTagInput('');
+      setIsAnonymous(false);
+      setCreateModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleAddCommentSubmit = (e: React.FormEvent) => {
+  const handleAddCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentInput.trim() || !activePost) return;
+    if (isCommentSubmitting || !commentInput.trim() || !activePost) return;
 
-    onAddComment(activePost.id, {
-      authorId: currentUser?.id || 'guest_' + Date.now(),
-      authorName: currentUser?.name || '热心同学',
-      college: currentUser?.college || '河南科技大学',
-      avatarText: currentUser?.avatarText || '同',
-      content: commentInput.trim(),
-    });
+    setIsCommentSubmitting(true);
+    try {
+      await onAddComment(activePost.id, {
+        authorId: currentUser?.id || `guest_${Date.now()}`,
+        authorName: currentUser?.name || '热心同学',
+        college: currentUser?.college || '河南科技大学',
+        avatarText: currentUser?.avatarText || '同',
+        content: commentInput.trim(),
+      });
 
-    setCommentInput('');
+      setCommentInput('');
+    } finally {
+      setIsCommentSubmitting(false);
+    }
   };
 
   return (
@@ -172,24 +186,40 @@ export function ForumView({
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs md:text-sm text-slate-500">
               <span>开元 · 西苑双校区同学的真实交流天地 ｜ 学习答疑 · 校园生活 · 组队打卡</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  isSyncingForum
+                    ? 'bg-violet-50 text-violet-700'
+                    : isRemoteForum
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-amber-50 text-amber-700'
+                }`}
+              >
                 <Globe className="h-3 w-3" />
-                {isRemote ? '已连通真实后端云数据库' : '本地安全模式'}
+                {isSyncingForum
+                  ? '云端同步中...'
+                  : isRemoteForum
+                    ? '云端实时互通'
+                    : '本地缓存模式'}
               </span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onRefresh && (
+            {onRefreshPosts && (
               <button
                 type="button"
-                onClick={onRefresh}
-                disabled={isSyncing}
+                onClick={() => void onRefreshPosts()}
+                disabled={isSyncingForum}
                 title="拉取其他同学最新动态"
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin text-violet-600' : 'text-slate-500'}`} />
-                <span>{isSyncing ? '同步中...' : '刷新动态'}</span>
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${
+                    isSyncingForum ? 'animate-spin text-violet-600' : 'text-slate-500'
+                  }`}
+                />
+                <span>{isSyncingForum ? '同步中...' : '刷新动态'}</span>
               </button>
             )}
 
@@ -364,7 +394,7 @@ export function ForumView({
 
                 {/* 话题标签 */}
                 <div className="mt-3 flex flex-wrap gap-1">
-                  {post.tags.map((tag) => (
+                  {(post.tags || []).map((tag) => (
                     <span
                       key={tag}
                       className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600"
@@ -395,7 +425,7 @@ export function ForumView({
 
                   <div className="inline-flex items-center gap-1 text-slate-500">
                     <MessageSquare className="h-3.5 w-3.5 text-blue-500" />
-                    <span className="tabular-nums font-semibold">{post.comments.length}</span>
+                    <span className="tabular-nums font-semibold">{(post.comments || []).length}</span>
                   </div>
                 </div>
               </div>
@@ -483,7 +513,7 @@ export function ForumView({
 
               {/* 标签 */}
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {activePost.tags.map((t) => (
+                {(activePost.tags || []).map((t) => (
                   <span
                     key={t}
                     className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600"
@@ -496,7 +526,7 @@ export function ForumView({
               {/* 点赞与热度 */}
               <div className="mt-6 flex items-center justify-between border-y border-slate-100 py-3">
                 <span className="text-xs text-slate-400">
-                  {activePost.views} 次浏览 · {activePost.comments.length} 条评论
+                  {activePost.views} 次浏览 · {(activePost.comments || []).length} 条评论
                 </span>
                 <button
                   type="button"
@@ -511,16 +541,16 @@ export function ForumView({
               {/* 评论列表 */}
               <div className="mt-5 space-y-4">
                 <h3 className="text-sm font-bold text-zinc-900">
-                  讨论回复 ({activePost.comments.length})
+                  讨论回复 ({(activePost.comments || []).length})
                 </h3>
 
-                {activePost.comments.length === 0 ? (
+                {(activePost.comments || []).length === 0 ? (
                   <div className="rounded-2xl bg-slate-50 p-6 text-center text-xs text-slate-400">
                     还没有同学回复，快留下第一条评论吧！
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {activePost.comments.map((comm) => (
+                    {(activePost.comments || []).map((comm) => (
                       <div
                         key={comm.id}
                         className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5"
@@ -541,7 +571,7 @@ export function ForumView({
                           </div>
                           <span className="text-[10px] text-slate-400">{comm.createdAt}</span>
                         </div>
-                        <p className="mt-2 text-xs leading-relaxed text-zinc-800">
+                        <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-zinc-800">
                           {comm.content}
                         </p>
                       </div>
@@ -570,11 +600,11 @@ export function ForumView({
                 />
                 <button
                   type="submit"
-                  disabled={!commentInput.trim()}
+                  disabled={!commentInput.trim() || isCommentSubmitting}
                   className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-700 disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  <span>回复</span>
+                  <span>{isCommentSubmitting ? '发送中...' : '回复'}</span>
                 </button>
               </div>
             </form>
@@ -705,15 +735,17 @@ export function ForumView({
                 <button
                   type="button"
                   onClick={() => setCreateModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  disabled={isSubmitting}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-violet-600 px-5 py-2 text-xs font-semibold text-white transition hover:bg-violet-700"
+                  disabled={isSubmitting || !newTitle.trim() || !newContent.trim()}
+                  className="rounded-xl bg-violet-600 px-5 py-2 text-xs font-semibold text-white transition hover:bg-violet-700 disabled:opacity-50"
                 >
-                  立即发布
+                  {isSubmitting ? '发布同步中...' : '立即发布'}
                 </button>
               </div>
             </form>

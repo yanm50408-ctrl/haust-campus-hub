@@ -115,6 +115,16 @@ export function UserCenterView({
             >
               演示账号快速登录
             </button>
+            <div className="mt-3 flex justify-center">
+              <button
+                type="button"
+                onClick={onGoAdmin}
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-400 transition hover:bg-slate-50 hover:text-zinc-700"
+              >
+                <Shield className="h-3 w-3" />
+                站长管理登录
+              </button>
+            </div>
           </div>
         </div>
       </div>

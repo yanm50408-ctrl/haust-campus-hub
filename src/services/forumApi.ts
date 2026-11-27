@@ -1,34 +1,64 @@
 import type { ForumComment, ForumPost } from '../types/campus';
-import { INITIAL_FORUM_POSTS } from '../data/mockData';
 
 const API_BASE = '/api/forum';
 
-export interface ForumApiResponse<T> {
-  success: boolean;
-  data?: T;
-  message?: string;
-  error?: string;
+function formatBeijingTime(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || '00';
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return `${get('year')}-${get('month')}-${get('day')} ${hour}:${get('minute')}`;
+}
+
+function isJsonResponse(res: Response): boolean {
+  const ct = res.headers.get('content-type') || '';
+  return res.ok && ct.includes('application/json');
+}
+
+function normalizePost(raw: ForumPost): ForumPost {
+  return {
+    ...raw,
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    comments: Array.isArray(raw.comments)
+      ? raw.comments.map((c) => ({ ...c, likes: c.likes ?? 0 }))
+      : [],
+  };
 }
 
 export const forumApi = {
   /**
-   * 从后端拉取最新的全局真实帖子
+   * 从后端拉取最新全局真实帖子；不可达或非 JSON 响应时返回 { posts: null, isRemote: false }，避免覆盖本地缓存
    */
-  async getPosts(): Promise<{ posts: ForumPost[]; isRemote: boolean }> {
+  async getPosts(): Promise<{ posts: ForumPost[] | null; isRemote: boolean }> {
     try {
       const res = await fetch(API_BASE, {
         method: 'GET',
         headers: { Accept: 'application/json' },
+        cache: 'no-store',
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-        return { posts: json.data, isRemote: true };
+      if (!isJsonResponse(res)) {
+        return { posts: null, isRemote: false };
       }
-      return { posts: INITIAL_FORUM_POSTS, isRemote: false };
+      const json = await res.json();
+      const rawList = Array.isArray(json.posts)
+        ? json.posts
+        : Array.isArray(json.data)
+          ? json.data
+          : null;
+      if (rawList) {
+        return { posts: rawList.map(normalizePost), isRemote: true };
+      }
+      return { posts: null, isRemote: false };
     } catch (err) {
-      console.warn('后端论坛服务不可达，使用本地/基线数据:', err);
-      return { posts: INITIAL_FORUM_POSTS, isRemote: false };
+      console.warn('后端论坛服务不可达，保持本地缓存:', err);
+      return { posts: null, isRemote: false };
     }
   },
 
@@ -37,27 +67,28 @@ export const forumApi = {
    */
   async createPost(
     post: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>
-  ): Promise<{ post: ForumPost | null; isRemote: boolean }> {
+  ): Promise<{ post: ForumPost; isRemote: boolean }> {
     try {
       const res = await fetch(API_BASE, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ action: 'create', post }),
       });
-      if (res.ok) {
+      if (isJsonResponse(res)) {
         const json = await res.json();
         if (json.success && json.post) {
-          return { post: json.post, isRemote: true };
+          return { post: normalizePost(json.post), isRemote: true };
         }
       }
     } catch (err) {
       console.warn('云端发帖失败，转本地保存:', err);
     }
-    // 降级本地生成
+
     const localPost: ForumPost = {
       ...post,
-      id: 'post-local-' + Date.now(),
-      createdAt: new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-').slice(0, 16),
+      tags: Array.isArray(post.tags) ? post.tags : [],
+      id: `post-local-${Date.now()}`,
+      createdAt: formatBeijingTime(),
       views: 1,
       likes: 0,
       comments: [],
@@ -75,22 +106,26 @@ export const forumApi = {
     try {
       const res = await fetch(API_BASE, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ action: 'comment', postId, comment }),
       });
-      if (res.ok) {
+      if (isJsonResponse(res)) {
         const json = await res.json();
         if (json.success && json.comment) {
-          return { comment: json.comment, isRemote: true };
+          return {
+            comment: { ...json.comment, likes: json.comment.likes ?? 0 },
+            isRemote: true,
+          };
         }
       }
     } catch (err) {
       console.warn('云端评论失败，转本地记录:', err);
     }
+
     const localComment: ForumComment = {
       ...comment,
-      id: 'c-local-' + Date.now(),
-      createdAt: new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-').slice(0, 16),
+      id: `c-local-${Date.now()}`,
+      createdAt: formatBeijingTime(),
       likes: 0,
     };
     return { comment: localComment, isRemote: false };
@@ -103,10 +138,30 @@ export const forumApi = {
     try {
       const res = await fetch(API_BASE, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ action: 'like', postId }),
       });
-      return res.ok;
+      if (!isJsonResponse(res)) return false;
+      const json = await res.json();
+      return Boolean(json.success);
+    } catch {
+      return false;
+    }
+  },
+
+  /**
+   * 累加帖子围观次数
+   */
+  async incrementView(postId: string): Promise<boolean> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'view', postId }),
+      });
+      if (!isJsonResponse(res)) return false;
+      const json = await res.json();
+      return Boolean(json.success);
     } catch {
       return false;
     }
@@ -117,12 +172,13 @@ export const forumApi = {
    */
   async deletePost(postId: string): Promise<boolean> {
     try {
-      const res = await fetch(API_BASE, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'delete', postId }),
+      const res = await fetch(`${API_BASE}?postId=${encodeURIComponent(postId)}`, {
+        method: 'DELETE',
+        headers: { Accept: 'application/json' },
       });
-      return res.ok;
+      if (!isJsonResponse(res)) return false;
+      const json = await res.json();
+      return Boolean(json.success);
     } catch {
       return false;
     }
