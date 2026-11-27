@@ -23,6 +23,7 @@ export interface StudyMeta {
   fileSize: string;
   downloads: number;
   licenseConfirmed: boolean;
+  downloadUrl?: string;
 }
 
 export interface CompetitionMeta {

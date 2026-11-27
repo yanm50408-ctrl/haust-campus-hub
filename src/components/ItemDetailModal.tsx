@@ -62,6 +62,15 @@ export function ItemDetailModal({
     onDownload(item.id);
     setDownloadedTip(true);
     setTimeout(() => setDownloadedTip(false), 2200);
+    if (item.study?.downloadUrl) {
+      const link = document.createElement('a');
+      link.href = item.study.downloadUrl;
+      link.download = `${item.title}.pdf`;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
   };
 
   const handleReportSubmit = (e: React.FormEvent) => {

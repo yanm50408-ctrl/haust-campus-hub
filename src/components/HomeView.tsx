@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  Trophy,
   Megaphone,
   Search,
   ArrowRight,
@@ -31,21 +30,14 @@ const SECTION_CARDS: {
   {
     key: 'study',
     title: '学习资料区',
-    subtitle: '期末真题 · 课程笔记 · 考研',
+    subtitle: '期末真题 · 核心公式 · 真实可下载',
     icon: BookOpen,
     gradient: 'from-blue-600 to-cyan-500',
   },
   {
-    key: 'competition',
-    title: '竞赛项目区',
-    subtitle: '双创赛事 · 科研 · 组队',
-    icon: Trophy,
-    gradient: 'from-indigo-600 to-violet-500',
-  },
-  {
     key: 'official',
     title: '官网信息发布',
-    subtitle: '教务通知 · 评奖评优 · 公告',
+    subtitle: '教务通知 · 考务安排 · 官网公告',
     icon: Megaphone,
     gradient: 'from-cyan-600 to-sky-500',
   },

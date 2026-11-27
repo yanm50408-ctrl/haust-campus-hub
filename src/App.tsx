@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Home,
   BookOpen,
-  Trophy,
   User,
   Shield,
   Plus,
@@ -48,7 +47,6 @@ export function App() {
   const navItems: { key: NavTab; label: string; icon: typeof Home }[] = [
     { key: 'home', label: '首页', icon: Home },
     { key: 'study', label: '学习资料', icon: BookOpen },
-    { key: 'competition', label: '竞赛项目', icon: Trophy },
     { key: 'official', label: '官网信息', icon: Megaphone },
   ];
 

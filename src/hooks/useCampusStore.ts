@@ -14,16 +14,16 @@ import {
   INITIAL_REPORTS,
 } from '../data/mockData';
 
-export const ACTIVE_SECTIONS: SectionType[] = ['study', 'competition', 'official'];
+export const ACTIVE_SECTIONS: SectionType[] = ['study', 'official'];
 
 export const ADMIN_ACCESS_CODE = 'haust2026admin';
 
 const STORAGE_KEYS = {
-  items: 'haust_hub_items_v3',
-  reports: 'haust_hub_reports_v3',
-  favorites: 'haust_hub_favorites_v3',
-  categories: 'haust_hub_categories_v3',
-  user: 'haust_hub_user_v3',
+  items: 'haust_hub_items_v4_clean',
+  reports: 'haust_hub_reports_v4_clean',
+  favorites: 'haust_hub_favorites_v4_clean',
+  categories: 'haust_hub_categories_v4_clean',
+  user: 'haust_hub_user_v4_clean',
 };
 
 export function getDaysRemaining(expiresAt: string): number {
