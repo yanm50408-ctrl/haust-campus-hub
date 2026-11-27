@@ -242,7 +242,7 @@ export function HomeView({
               const Icon = card.icon;
               const count =
                 card.key === 'forum'
-                  ? (forumCount ?? 4)
+                  ? (forumCount ?? 0)
                   : liveItems.filter((i) => i.section === card.key).length;
               return (
                 <button

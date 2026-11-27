@@ -27,7 +27,7 @@ const STORAGE_KEYS = {
   favorites: 'haust_hub_favorites_v4_clean',
   categories: 'haust_hub_categories_v5_all_colleges',
   user: 'haust_hub_user_v4_clean',
-  forum: 'haust_hub_forum_v1',
+  forum: 'haust_hub_forum_v2_clean',
 };
 
 export function getDaysRemaining(expiresAt: string): number {
@@ -86,8 +86,19 @@ export function useCampusStore() {
 
   const [forumPosts, setForumPosts] = useState<ForumPost[]>(() => {
     try {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('haust_hub_forum_v1');
+      }
       const saved = localStorage.getItem(STORAGE_KEYS.forum);
-      return saved ? JSON.parse(saved) : INITIAL_FORUM_POSTS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (p: ForumPost) => !['post-1', 'post-2', 'post-3', 'post-4'].includes(p.id)
+          );
+        }
+      }
+      return INITIAL_FORUM_POSTS;
     } catch {
       return INITIAL_FORUM_POSTS;
     }

@@ -250,19 +250,30 @@ export function ForumView({
 
       {/* 帖子列表 */}
       {filteredPosts.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
-          <MessageSquare className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2 text-sm font-semibold text-slate-600">暂无相关话题帖子</p>
-          <p className="mt-1 text-xs text-slate-400">快来发表第一条讨论吧！</p>
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white/80 py-16 px-4 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 shadow-xs">
+            <MessageSquare className="h-7 w-7" />
+          </div>
+          <p className="mt-4 text-base font-bold text-zinc-950">
+            {searchQuery || activeCategory !== '全部' || activeCampus !== '全部校区'
+              ? '未找到匹配的话题帖子'
+              : '论坛暂无动态'}
+          </p>
+          <p className="mt-1.5 max-w-sm text-xs text-slate-500 leading-relaxed">
+            {searchQuery || activeCategory !== '全部' || activeCampus !== '全部校区'
+              ? '尝试更换关键词或清除筛选条件查看更多内容。'
+              : '欢迎河科大同学在此畅所欲言，提问答疑、组队打卡、分享校园生活或发布失物互助。'}
+          </p>
           <button
             type="button"
             onClick={() => {
               if (!currentUser) onRequireLogin();
               else setCreateModalOpen(true);
             }}
-            className="mt-4 rounded-xl bg-zinc-950 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-600"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-violet-600/20 transition hover:bg-violet-500 active:scale-95"
           >
-            立即发帖
+            <Plus className="h-4 w-4" />
+            发布第一条动态
           </button>
         </div>
       ) : (
