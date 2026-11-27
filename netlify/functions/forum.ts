@@ -36,16 +36,44 @@ function formatBeijingTime(date: Date = new Date()): string {
 // 内存回退缓存（仅用于无 Netlify Blobs 环境下的本地函数运行）
 let inMemoryPosts: ForumPost[] = cloneSeedPosts();
 
+const SEED_VERSION = 'v3_real_campus_posts';
+
 async function getLivePosts(): Promise<{ posts: ForumPost[]; source: 'blobs' | 'memory' }> {
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     const saved = await store.get('posts', { type: 'json' });
     if (Array.isArray(saved)) {
+      const seedVersion = await store.get('seed_version', { type: 'text' });
+      if (seedVersion !== SEED_VERSION) {
+        const seedById = new Map(cloneSeedPosts().map((p) => [p.id, p]));
+        const migrated = (saved as ForumPost[]).map((existing) => {
+          const seedPost = seedById.get(existing.id);
+          if (!seedPost) {
+            return existing;
+          }
+          const existingComments = Array.isArray(existing.comments) ? existing.comments : [];
+          const seedCommentIds = new Set(seedPost.comments.map((c) => c.id));
+          const extraComments = existingComments
+            .filter((c) => !seedCommentIds.has(c.id))
+            .map((c) => ({ ...c, likes: typeof c.likes === 'number' ? c.likes : 0 }));
+          return {
+            ...seedPost,
+            views: Math.max(seedPost.views, existing.views || 0),
+            likes: Math.max(seedPost.likes, existing.likes || 0),
+            comments: [...seedPost.comments, ...extraComments],
+          };
+        });
+        await store.setJSON('posts', migrated);
+        await store.set('seed_version', SEED_VERSION);
+        inMemoryPosts = migrated;
+        return { posts: migrated, source: 'blobs' };
+      }
       return { posts: saved as ForumPost[], source: 'blobs' };
     }
     // 仅当 Blob 为 null / undefined（首次初始化）时写入种子帖
     const seed = cloneSeedPosts();
     await store.setJSON('posts', seed);
+    await store.set('seed_version', SEED_VERSION);
     return { posts: seed, source: 'blobs' };
   } catch (err) {
     console.warn('Netlify Blobs inaccessible, fallback to memory:', err);
