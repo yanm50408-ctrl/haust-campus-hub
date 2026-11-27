@@ -19,10 +19,10 @@ export const ACTIVE_SECTIONS: SectionType[] = ['study', 'official'];
 export const ADMIN_ACCESS_CODE = 'haust2026admin';
 
 const STORAGE_KEYS = {
-  items: 'haust_hub_items_v4_clean',
+  items: 'haust_hub_items_v5_clean',
   reports: 'haust_hub_reports_v4_clean',
   favorites: 'haust_hub_favorites_v4_clean',
-  categories: 'haust_hub_categories_v4_clean',
+  categories: 'haust_hub_categories_v5_all_colleges',
   user: 'haust_hub_user_v4_clean',
 };
 
