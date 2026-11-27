@@ -22,7 +22,7 @@ export const ACTIVE_SECTIONS: SectionType[] = ['study', 'official'];
 export const ADMIN_ACCESS_CODE = 'haust2026admin';
 
 const STORAGE_KEYS = {
-  items: 'haust_hub_items_v6_expanded',
+  items: 'haust_hub_items_v7_complete_engineering_notes',
   reports: 'haust_hub_reports_v4_clean',
   favorites: 'haust_hub_favorites_v4_clean',
   categories: 'haust_hub_categories_v5_all_colleges',
@@ -41,6 +41,9 @@ export function getDaysRemaining(expiresAt: string): number {
 export function useCampusStore() {
   const [items, setItems] = useState<CampusItem[]>(() => {
     try {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('haust_hub_items_v6_expanded');
+      }
       const saved = localStorage.getItem(STORAGE_KEYS.items);
       return saved ? JSON.parse(saved) : INITIAL_CAMPUS_ITEMS;
     } catch {
