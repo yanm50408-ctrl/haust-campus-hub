@@ -60,7 +60,7 @@ export interface MarketMeta {
 
 export interface OfficialMeta {
   department: string;
-  category: '教务通知' | '校园公告' | '评奖评优' | '校历安排' | '讲座活动';
+  category: '教务通知' | '校园公告' | '竞赛通知' | '评奖评优' | '校历安排' | '讲座活动';
   docNumber?: string;
   officialUrl: string;
   isPinned?: boolean;

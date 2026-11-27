@@ -43,7 +43,7 @@ export function SectionExplorer({
   const secondaryOptions = useMemo(() => {
     if (section === 'study') return ['全部', '期末复习', '历年试题', '课程笔记', '考研真题'];
     if (section === 'market') return ['全部', '出售', '求购'];
-    if (section === 'official') return ['全部', '教务通知', '校园公告', '评奖评优', '校历安排', '讲座活动'];
+    if (section === 'official') return ['全部', '教务通知', '校园公告', '竞赛通知', '评奖评优', '校历安排', '讲座活动'];
     return [];
   }, [section]);
 

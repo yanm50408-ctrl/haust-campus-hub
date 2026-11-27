@@ -452,7 +452,7 @@ export const INITIAL_CAMPUS_ITEMS: CampusItem[] = [
     tags: ['网络安全', '竞赛', 'CTF'],
     official: {
       department: '河南科技大学',
-      category: '校园公告',
+      category: '竞赛通知',
       officialUrl: 'https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=347341',
     },
   },
@@ -473,7 +473,7 @@ export const INITIAL_CAMPUS_ITEMS: CampusItem[] = [
     tags: ['电商', '竞赛', '农副产品'],
     official: {
       department: '河南科技大学',
-      category: '校园公告',
+      category: '竞赛通知',
       officialUrl: 'https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=346531',
     },
   },
@@ -494,7 +494,7 @@ export const INITIAL_CAMPUS_ITEMS: CampusItem[] = [
     tags: ['足球', '体育', '竞赛'],
     official: {
       department: '河南科技大学',
-      category: '校园公告',
+      category: '竞赛通知',
       officialUrl: 'https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=346351',
     },
   },
@@ -621,7 +621,7 @@ export const INITIAL_CAMPUS_ITEMS: CampusItem[] = [
     tags: ['短视频', '竞赛', '双一流'],
     official: {
       department: '河南科技大学',
-      category: '校园公告',
+      category: '竞赛通知',
       officialUrl: 'https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=347441',
     },
   },
@@ -663,7 +663,7 @@ export const INITIAL_CAMPUS_ITEMS: CampusItem[] = [
     tags: ['绿书签', '海报设计', '征集'],
     official: {
       department: '河南科技大学',
-      category: '校园公告',
+      category: '竞赛通知',
       officialUrl: 'https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=347211',
     },
   },
