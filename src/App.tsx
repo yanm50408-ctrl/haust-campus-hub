@@ -200,6 +200,9 @@ export function App() {
           <ForumView
             posts={store.forumPosts}
             currentUser={store.currentUser}
+            isRemote={store.isRemoteForum}
+            isSyncing={store.isSyncingForum}
+            onRefresh={store.refreshForumPosts}
             onAddPost={store.addForumPost}
             onLikePost={store.likeForumPost}
             onIncrementView={store.incrementForumView}
@@ -247,6 +250,8 @@ export function App() {
             items={store.items}
             reports={store.reports}
             categories={store.categories}
+            loginRecords={store.loginRecords}
+            onDeleteLoginRecord={store.deleteLoginRecord}
             onLoginAdminWithCode={store.loginAdminWithCode}
             onUpdateStatus={store.updateItemStatus}
             onUpdateExpiry={(id, expiresAt) => store.updateItem(id, { expiresAt })}

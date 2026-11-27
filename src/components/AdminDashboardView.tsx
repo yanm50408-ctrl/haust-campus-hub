@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   ShieldCheck,
   BarChart3,
@@ -10,10 +10,15 @@ import {
   Plus,
   X,
   RotateCcw,
+  Users,
+  Search,
+  Laptop,
+  Smartphone,
 } from 'lucide-react';
 import type {
   CampusItem,
   CategoryConfig,
+  LoginRecord,
   ReportItem,
   UserAccount,
   VerifyStatus,
@@ -26,6 +31,8 @@ interface AdminDashboardViewProps {
   items: CampusItem[];
   reports: ReportItem[];
   categories: CategoryConfig;
+  loginRecords?: LoginRecord[];
+  onDeleteLoginRecord?: (id: string) => void;
   onLoginAdminWithCode: (code: string) => boolean;
   onUpdateStatus: (id: string, status: VerifyStatus) => void;
   onUpdateExpiry: (id: string, expiresAt: string) => void;
@@ -46,6 +53,8 @@ export function AdminDashboardView({
   items,
   reports,
   categories,
+  loginRecords = [],
+  onDeleteLoginRecord,
   onLoginAdminWithCode,
   onUpdateStatus,
   onUpdateExpiry,
@@ -56,11 +65,26 @@ export function AdminDashboardView({
   onResetDemo,
   onSelectItem,
 }: AdminDashboardViewProps) {
-  const [adminTab, setAdminTab] = useState<'review' | 'all' | 'reports' | 'categories'>('review');
+  const [adminTab, setAdminTab] = useState<'review' | 'all' | 'reports' | 'categories' | 'users'>('review');
   const [newCatValue, setNewCatValue] = useState('');
   const [activeCatKey, setActiveCatKey] = useState<keyof CategoryConfig>('studyColleges');
   const [adminCode, setAdminCode] = useState('');
   const [authError, setAuthError] = useState(false);
+  const [userQuery, setUserQuery] = useState('');
+  const [userCollegeFilter, setUserCollegeFilter] = useState('全部学院');
+
+  const filteredUsers = useMemo(() => {
+    return loginRecords.filter((user) => {
+      const matchCollege =
+        userCollegeFilter === '全部学院' || user.college === userCollegeFilter;
+      const matchSearch =
+        !userQuery.trim() ||
+        user.name.toLowerCase().includes(userQuery.trim().toLowerCase()) ||
+        user.college.toLowerCase().includes(userQuery.trim().toLowerCase()) ||
+        user.device.toLowerCase().includes(userQuery.trim().toLowerCase());
+      return matchCollege && matchSearch;
+    });
+  }, [loginRecords, userCollegeFilter, userQuery]);
 
   const handleAdminAuth = (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,7 +173,7 @@ export function AdminDashboardView({
       </div>
 
       {/* 运营数据统计卡片 */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="text-xs text-slate-500">全站信息总量</div>
           <div className="mt-1 text-2xl font-bold text-zinc-950">{items.length}</div>
@@ -168,9 +192,16 @@ export function AdminDashboardView({
           <div className="mt-1 text-[11px] text-slate-500">累计反馈 {reports.length} 条</div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="text-xs text-slate-500">实名登录学生</div>
+          <div className="mt-1 text-2xl font-bold text-indigo-600">{loginRecords.length}</div>
+          <div className="mt-1 text-[11px] text-slate-500">
+            覆盖 {new Set(loginRecords.map((r) => r.college)).size} 个学院/书院
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="text-xs text-slate-500">全站累计访问量</div>
           <div className="mt-1 text-2xl font-bold text-blue-600">{totalViews}</div>
-          <div className="mt-1 text-[11px] text-slate-500">四大板块活跃浏览</div>
+          <div className="mt-1 text-[11px] text-slate-500">多板块活跃浏览</div>
         </div>
       </div>
 
@@ -241,6 +272,17 @@ export function AdminDashboardView({
           }`}
         >
           信息分类管理
+        </button>
+        <button
+          type="button"
+          onClick={() => setAdminTab('users')}
+          className={`shrink-0 rounded-xl px-4 py-2 text-xs font-semibold ${
+            adminTab === 'users'
+              ? 'bg-zinc-950 text-white'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          登录者与访客档案 ({loginRecords.length})
         </button>
       </div>
 
@@ -477,6 +519,134 @@ export function AdminDashboardView({
               添加分类
             </button>
           </form>
+        </div>
+      )}
+
+      {/* 5. 登录者与访客档案 */}
+      {adminTab === 'users' && (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-1 items-center gap-2">
+              <div className="relative flex-1 max-w-xs">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={userQuery}
+                  onChange={(e) => setUserQuery(e.target.value)}
+                  placeholder="搜索学生姓名、学院或访问设备..."
+                  className="w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-xs outline-none focus:border-blue-500"
+                />
+              </div>
+              <select
+                value={userCollegeFilter}
+                onChange={(e) => setUserCollegeFilter(e.target.value)}
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-blue-500 bg-white"
+              >
+                <option value="全部学院">全部学院</option>
+                {Array.from(new Set(loginRecords.map((r) => r.college))).map((col) => (
+                  <option key={col} value={col}>
+                    {col}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-slate-500">
+              <span>
+                共记录 <strong className="text-zinc-950">{loginRecords.length}</strong> 位登录学生
+              </span>
+              <span>•</span>
+              <span>
+                覆盖 <strong className="text-zinc-950">{new Set(loginRecords.map((r) => r.college)).size}</strong> 个学院
+              </span>
+            </div>
+          </div>
+
+          {filteredUsers.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-12 text-center">
+              <Users className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-2 text-sm font-semibold text-slate-600">未找到符合条件的学生登录记录</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredUsers.map((user) => {
+                const publishedCount = items.filter(
+                  (i) => i.authorId === user.id || i.authorName === user.name
+                ).length;
+                return (
+                  <div
+                    key={user.id}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-slate-300 hover:shadow-xs"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-bold text-white shadow-xs">
+                            {user.avatarText}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-sm text-zinc-950">{user.name}</span>
+                              <span
+                                className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  user.role === 'admin'
+                                    ? 'bg-purple-100 text-purple-700'
+                                    : 'bg-emerald-50 text-emerald-700'
+                                }`}
+                              >
+                                {user.role === 'admin' ? '站长' : '实名认证'}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-xs text-slate-500 truncate max-w-[180px]">
+                              {user.college}
+                            </div>
+                          </div>
+                        </div>
+
+                        {onDeleteLoginRecord && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`确认删除 ${user.name} 的登录记录吗？`)) {
+                                onDeleteLoginRecord(user.id);
+                              }
+                            }}
+                            className="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
+                            title="移除记录"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="mt-3.5 space-y-1.5 rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-600">
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-400">最近登录</span>
+                          <span className="font-medium text-zinc-700">{user.loginTime}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-400">访问设备</span>
+                          <span className="inline-flex items-center gap-1 font-medium text-zinc-700 truncate max-w-[150px]">
+                            {user.device.includes('移动') ? (
+                              <Smartphone className="h-3 w-3 text-slate-500" />
+                            ) : (
+                              <Laptop className="h-3 w-3 text-slate-500" />
+                            )}
+                            {user.device}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-400">站内投稿</span>
+                          <span className="font-semibold text-blue-600">
+                            {publishedCount > 0 ? `${publishedCount} 篇发布` : '暂无投稿'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

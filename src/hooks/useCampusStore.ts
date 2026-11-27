@@ -4,6 +4,7 @@ import type {
   CategoryConfig,
   ForumComment,
   ForumPost,
+  LoginRecord,
   ReportItem,
   SectionType,
   UserAccount,
@@ -14,20 +15,23 @@ import {
   DEMO_USERS,
   INITIAL_CAMPUS_ITEMS,
   INITIAL_FORUM_POSTS,
+  INITIAL_LOGIN_RECORDS,
   INITIAL_REPORTS,
 } from '../data/mockData';
+import { forumApi } from '../services/forumApi';
 
 export const ACTIVE_SECTIONS: SectionType[] = ['study', 'official'];
 
 export const ADMIN_ACCESS_CODE = 'haust2026admin';
 
 const STORAGE_KEYS = {
-  items: 'haust_hub_items_v7_complete_engineering_notes',
+  items: 'haust_hub_items_v8_detailed_notes',
   reports: 'haust_hub_reports_v4_clean',
   favorites: 'haust_hub_favorites_v4_clean',
   categories: 'haust_hub_categories_v5_all_colleges',
   user: 'haust_hub_user_v5_clean',
-  forum: 'haust_hub_forum_v2_clean',
+  forum: 'haust_hub_forum_v3_real_campus_posts',
+  loginRecords: 'haust_hub_login_records_v1',
 };
 
 export function getDaysRemaining(expiresAt: string): number {
@@ -36,6 +40,16 @@ export function getDaysRemaining(expiresAt: string): number {
   const target = new Date(expiresAt);
   target.setHours(0, 0, 0, 0);
   return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function getClientDevice(): string {
+  if (typeof window === 'undefined') return '网页端';
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return 'Android 移动端 (微信/浏览器)';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS 移动端 (Safari)';
+  if (/Mac/i.test(ua)) return 'macOS 桌面端 (Chrome)';
+  if (/Windows/i.test(ua)) return 'Windows 桌面端 (Edge/Chrome)';
+  return 'Web 浏览器';
 }
 
 export function useCampusStore() {
@@ -94,14 +108,13 @@ export function useCampusStore() {
     try {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('haust_hub_forum_v1');
+        localStorage.removeItem('haust_hub_forum_v2_clean');
       }
       const saved = localStorage.getItem(STORAGE_KEYS.forum);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter(
-            (p: ForumPost) => !['post-1', 'post-2', 'post-3', 'post-4'].includes(p.id)
-          );
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
         }
       }
       return INITIAL_FORUM_POSTS;
@@ -109,6 +122,29 @@ export function useCampusStore() {
       return INITIAL_FORUM_POSTS;
     }
   });
+
+  const [isRemoteForum, setIsRemoteForum] = useState(false);
+  const [isSyncingForum, setIsSyncingForum] = useState(false);
+
+  // 页面挂载时自动从真实后端拉取最新帖子
+  const refreshForumPosts = useCallback(async () => {
+    setIsSyncingForum(true);
+    try {
+      const { posts, isRemote } = await forumApi.getPosts();
+      if (posts && posts.length > 0) {
+        setForumPosts(posts);
+        setIsRemoteForum(isRemote);
+      }
+    } catch (err) {
+      console.warn('获取论坛数据失败:', err);
+    } finally {
+      setIsSyncingForum(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshForumPosts();
+  }, [refreshForumPosts]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.items, JSON.stringify(items));
@@ -129,6 +165,38 @@ export function useCampusStore() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.forum, JSON.stringify(forumPosts));
   }, [forumPosts]);
+
+  const [loginRecords, setLoginRecords] = useState<LoginRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.loginRecords);
+      return saved ? JSON.parse(saved) : INITIAL_LOGIN_RECORDS;
+    } catch {
+      return INITIAL_LOGIN_RECORDS;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.loginRecords, JSON.stringify(loginRecords));
+  }, [loginRecords]);
+
+  const recordLogin = useCallback((user: UserAccount) => {
+    const now = new Date();
+    const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const device = getClientDevice();
+    const newRecord: LoginRecord = {
+      id: user.id,
+      name: user.name,
+      college: user.college,
+      role: user.role,
+      loginTime: timeStr,
+      device,
+      avatarText: user.avatarText,
+    };
+    setLoginRecords((prev) => {
+      const filtered = prev.filter((r) => r.name !== user.name);
+      return [newRecord, ...filtered];
+    });
+  }, []);
 
   useEffect(() => {
     if (currentUser) {
@@ -236,15 +304,21 @@ export function useCampusStore() {
 
   const loginAsDemo = useCallback((role: 'student') => {
     const found = DEMO_USERS.find((u) => u.role === role);
-    if (found) setCurrentUser(found);
-  }, []);
+    if (found) {
+      setCurrentUser(found);
+      recordLogin(found);
+    }
+  }, [recordLogin]);
 
   const loginAdminWithCode = useCallback((code: string): boolean => {
     if (code.trim() !== ADMIN_ACCESS_CODE) return false;
     const admin = DEMO_USERS.find((u) => u.role === 'admin');
-    if (admin) setCurrentUser(admin);
+    if (admin) {
+      setCurrentUser(admin);
+      recordLogin(admin);
+    }
     return true;
-  }, []);
+  }, [recordLogin]);
 
   const registerStudent = useCallback((name: string, college: string) => {
     const user: UserAccount = {
@@ -255,25 +329,39 @@ export function useCampusStore() {
       avatarText: name.slice(0, 1) || '同',
     };
     setCurrentUser(user);
-  }, []);
+    recordLogin(user);
+  }, [recordLogin]);
 
   const logout = useCallback(() => {
     setCurrentUser(null);
   }, []);
 
   const addForumPost = useCallback(
-    (postData: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>) => {
+    async (postData: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>) => {
+      // 乐观即时写入视图
       const now = new Date();
       const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const tempId = `post-${Date.now()}`;
       const newPost: ForumPost = {
         ...postData,
-        id: `post-${Date.now()}`,
+        id: tempId,
         createdAt: timeStr,
         views: 1,
         likes: 0,
         comments: [],
       };
       setForumPosts((prev) => [newPost, ...prev]);
+
+      // 同步提交到后端云数据库
+      try {
+        const { post, isRemote } = await forumApi.createPost(postData);
+        if (post && isRemote) {
+          setForumPosts((prev) => prev.map((p) => (p.id === tempId ? post : p)));
+          setIsRemoteForum(true);
+        }
+      } catch (e) {
+        console.warn('后端发帖同步失败，保存在本地:', e);
+      }
     },
     []
   );
@@ -282,6 +370,7 @@ export function useCampusStore() {
     setForumPosts((prev) =>
       prev.map((p) => (p.id === postId ? { ...p, likes: p.likes + 1 } : p))
     );
+    forumApi.likePost(postId).catch(() => {});
   }, []);
 
   const incrementForumView = useCallback((postId: string) => {
@@ -291,26 +380,50 @@ export function useCampusStore() {
   }, []);
 
   const addForumComment = useCallback(
-    (postId: string, commentData: Omit<ForumComment, 'id' | 'createdAt' | 'likes'>) => {
+    async (postId: string, commentData: Omit<ForumComment, 'id' | 'createdAt' | 'likes'>) => {
       const now = new Date();
       const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const tempCommentId = `comm-${Date.now()}`;
       const newComment: ForumComment = {
         ...commentData,
-        id: `comm-${Date.now()}`,
+        id: tempCommentId,
         createdAt: timeStr,
-        likes: 0,
       };
       setForumPosts((prev) =>
         prev.map((p) =>
           p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p
         )
       );
+
+      // 同步到后端
+      try {
+        const { comment, isRemote } = await forumApi.addComment(postId, commentData);
+        if (comment && isRemote) {
+          setForumPosts((prev) =>
+            prev.map((p) =>
+              p.id === postId
+                ? {
+                    ...p,
+                    comments: p.comments.map((c) => (c.id === tempCommentId ? comment : c)),
+                  }
+                : p
+            )
+          );
+        }
+      } catch (e) {
+        console.warn('后端评论同步异常:', e);
+      }
     },
     []
   );
 
   const deleteForumPost = useCallback((postId: string) => {
     setForumPosts((prev) => prev.filter((p) => p.id !== postId));
+    forumApi.deletePost(postId).catch(() => {});
+  }, []);
+
+  const deleteLoginRecord = useCallback((id: string) => {
+    setLoginRecords((prev) => prev.filter((r) => r.id !== id));
   }, []);
 
   const resetDemoData = useCallback(() => {
@@ -319,6 +432,7 @@ export function useCampusStore() {
     setCategories(DEFAULT_CATEGORIES);
     setFavorites(['study-101', 'comp-201']);
     setForumPosts(INITIAL_FORUM_POSTS);
+    setLoginRecords(INITIAL_LOGIN_RECORDS);
   }, []);
 
   return {
@@ -328,6 +442,10 @@ export function useCampusStore() {
     categories,
     currentUser,
     forumPosts,
+    loginRecords,
+    isRemoteForum,
+    isSyncingForum,
+    refreshForumPosts,
     toggleFavorite,
     incrementView,
     incrementDownload,
@@ -349,6 +467,7 @@ export function useCampusStore() {
     incrementForumView,
     addForumComment,
     deleteForumPost,
+    deleteLoginRecord,
   };
 }
 

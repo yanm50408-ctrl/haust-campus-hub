@@ -200,12 +200,54 @@ export function ItemDetailModal({
             </div>
           )}
 
-          {/* 正文描述 */}
-          <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              详细信息说明
+          {/* 正文描述 / 学习资料在线核心考点讲义 */}
+          <div className="mt-5 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:p-5">
+            <div className="mb-2.5 flex items-center justify-between border-b border-slate-200/60 pb-2">
+              <div className="flex items-center gap-1.5">
+                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-blue-600 text-[11px] font-bold text-white">
+                  {item.section === 'study' ? '讲' : '详'}
+                </span>
+                <span className="text-xs font-bold text-zinc-900">
+                  {item.section === 'study' ? '在线核心考点精讲与备考指南' : '详细内容说明'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(item.content)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-2xs transition hover:bg-slate-50 hover:text-zinc-900"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3 w-3 text-emerald-600" />
+                    <span className="text-emerald-600">已复制考点</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    <span>复制考点要点</span>
+                  </>
+                )}
+              </button>
             </div>
-            <p className="text-sm leading-relaxed text-zinc-800">{item.content}</p>
+
+            {/* 讲义主体内容（保留换行与层级缩进） */}
+            <div className="max-h-[380px] overflow-y-auto rounded-xl bg-white p-3.5 sm:p-4 border border-slate-100 text-xs sm:text-[13px] leading-relaxed text-zinc-800 whitespace-pre-wrap font-sans selection:bg-blue-100 selection:text-blue-900">
+              {item.content}
+            </div>
+
+            {item.study?.downloadUrl && (
+              <div className="mt-3 flex items-center justify-between rounded-xl bg-blue-50/70 px-3.5 py-2 text-xs text-blue-700">
+                <span>提示：本门资料配有高清带排版 PDF 讲义与公式卡母本</span>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1 font-semibold text-white shadow-2xs hover:bg-blue-500"
+                >
+                  <Download className="h-3 w-3" />
+                  下载 PDF 备用
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 各板块专属结构化信息 */}

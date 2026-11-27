@@ -13,6 +13,16 @@ export interface UserAccount {
   avatarText: string;
 }
 
+export interface LoginRecord {
+  id: string;
+  name: string;
+  college: string;
+  role: UserRole;
+  loginTime: string;
+  device: string;
+  avatarText: string;
+}
+
 export interface StudyMeta {
   college: string;
   major: string;
@@ -118,7 +128,7 @@ export interface ForumComment {
   avatarText: string;
   content: string;
   createdAt: string;
-  likes: number;
+  likes?: number;
 }
 
 export interface ForumPost {

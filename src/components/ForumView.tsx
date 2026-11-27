@@ -12,12 +12,17 @@ import {
   ShieldAlert,
   UserCheck,
   Trash2,
+  RefreshCw,
+  Globe,
 } from 'lucide-react';
 import type { ForumCategory, ForumPost, UserAccount } from '../types/campus';
 
 interface ForumViewProps {
   posts: ForumPost[];
   currentUser: UserAccount | null;
+  isRemote?: boolean;
+  isSyncing?: boolean;
+  onRefresh?: () => void;
   onAddPost: (post: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>) => void;
   onLikePost: (postId: string) => void;
   onIncrementView: (postId: string) => void;
@@ -48,6 +53,9 @@ const CAMPUSES = ['全部校区', '开元校区', '西苑校区'] as const;
 export function ForumView({
   posts,
   currentUser,
+  isRemote = true,
+  isSyncing = false,
+  onRefresh,
   onAddPost,
   onLikePost,
   onIncrementView,
@@ -162,25 +170,44 @@ export function ForumView({
                 {posts.length} 条热帖
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500 md:text-sm">
-              开元 · 西苑双校区同学的真实交流天地 ｜ 学习答疑 · 校园生活 · 组队打卡 · 互助交流
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs md:text-sm text-slate-500">
+              <span>开元 · 西苑双校区同学的真实交流天地 ｜ 学习答疑 · 校园生活 · 组队打卡</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                <Globe className="h-3 w-3" />
+                {isRemote ? '已连通真实后端云数据库' : '本地安全模式'}
+              </span>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!currentUser) {
-                onRequireLogin();
-              } else {
-                setCreateModalOpen(true);
-              }
-            }}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-zinc-950 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-600 active:scale-95"
-          >
-            <Plus className="h-4 w-4" />
-            发布新话题
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={isSyncing}
+                title="拉取其他同学最新动态"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin text-violet-600' : 'text-slate-500'}`} />
+                <span>{isSyncing ? '同步中...' : '刷新动态'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!currentUser) {
+                  onRequireLogin();
+                } else {
+                  setCreateModalOpen(true);
+                }
+              }}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-zinc-950 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-600 active:scale-95"
+            >
+              <Plus className="h-4 w-4" />
+              发布新话题
+            </button>
+          </div>
         </div>
 
         {/* 搜索与校区切换 */}
