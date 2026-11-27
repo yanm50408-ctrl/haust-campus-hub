@@ -7,6 +7,7 @@ import {
   Plus,
   GraduationCap,
   Megaphone,
+  MessageSquare,
 } from 'lucide-react';
 import type { CampusItem, SectionType } from './types/campus';
 import { useCampusStore } from './hooks/useCampusStore';
@@ -16,8 +17,9 @@ import { ItemDetailModal } from './components/ItemDetailModal';
 import { PublishModal } from './components/PublishModal';
 import { UserCenterView } from './components/UserCenterView';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { ForumView } from './components/ForumView';
 
-type NavTab = 'home' | SectionType | 'user' | 'admin';
+type NavTab = 'home' | SectionType | 'forum' | 'user' | 'admin';
 
 const isSectionTab = (tab: NavTab): tab is SectionType =>
   tab === 'study' || tab === 'competition' || tab === 'job' || tab === 'market' || tab === 'official';
@@ -55,6 +57,7 @@ export function App() {
   const navItems: { key: NavTab; label: string; icon: typeof Home }[] = [
     { key: 'home', label: '首页', icon: Home },
     { key: 'study', label: '学习资料', icon: BookOpen },
+    { key: 'forum', label: '校园论坛', icon: MessageSquare },
     { key: 'official', label: '官网信息', icon: Megaphone },
   ];
 
@@ -189,6 +192,20 @@ export function App() {
             onToggleFavorite={store.toggleFavorite}
             onSelectItem={handleSelectItem}
             onOpenPublish={() => handleOpenPublish('study')}
+            forumCount={store.forumPosts.length}
+          />
+        )}
+
+        {activeTab === 'forum' && (
+          <ForumView
+            posts={store.forumPosts}
+            currentUser={store.currentUser}
+            onAddPost={store.addForumPost}
+            onLikePost={store.likeForumPost}
+            onIncrementView={store.incrementForumView}
+            onAddComment={store.addForumComment}
+            onDeletePost={store.deleteForumPost}
+            onRequireLogin={() => setActiveTab('user')}
           />
         )}
 
@@ -263,7 +280,7 @@ export function App() {
 
       {/* 手机端底部固定导航栏 */}
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 backdrop-blur-xl md:hidden">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {mobileNavItems.map((nav) => {
             const Icon = nav.icon;
             const isActive = activeTab === nav.key;

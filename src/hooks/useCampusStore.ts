@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import type {
   CampusItem,
   CategoryConfig,
+  ForumComment,
+  ForumPost,
   ReportItem,
   SectionType,
   UserAccount,
@@ -11,6 +13,7 @@ import {
   DEFAULT_CATEGORIES,
   DEMO_USERS,
   INITIAL_CAMPUS_ITEMS,
+  INITIAL_FORUM_POSTS,
   INITIAL_REPORTS,
 } from '../data/mockData';
 
@@ -24,6 +27,7 @@ const STORAGE_KEYS = {
   favorites: 'haust_hub_favorites_v4_clean',
   categories: 'haust_hub_categories_v5_all_colleges',
   user: 'haust_hub_user_v4_clean',
+  forum: 'haust_hub_forum_v1',
 };
 
 export function getDaysRemaining(expiresAt: string): number {
@@ -80,6 +84,15 @@ export function useCampusStore() {
     }
   });
 
+  const [forumPosts, setForumPosts] = useState<ForumPost[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.forum);
+      return saved ? JSON.parse(saved) : INITIAL_FORUM_POSTS;
+    } catch {
+      return INITIAL_FORUM_POSTS;
+    }
+  });
+
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.items, JSON.stringify(items));
   }, [items]);
@@ -95,6 +108,10 @@ export function useCampusStore() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(categories));
   }, [categories]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.forum, JSON.stringify(forumPosts));
+  }, [forumPosts]);
 
   useEffect(() => {
     if (currentUser) {
@@ -227,11 +244,64 @@ export function useCampusStore() {
     setCurrentUser(null);
   }, []);
 
+  const addForumPost = useCallback(
+    (postData: Omit<ForumPost, 'id' | 'createdAt' | 'views' | 'likes' | 'comments'>) => {
+      const now = new Date();
+      const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const newPost: ForumPost = {
+        ...postData,
+        id: `post-${Date.now()}`,
+        createdAt: timeStr,
+        views: 1,
+        likes: 0,
+        comments: [],
+      };
+      setForumPosts((prev) => [newPost, ...prev]);
+    },
+    []
+  );
+
+  const likeForumPost = useCallback((postId: string) => {
+    setForumPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, likes: p.likes + 1 } : p))
+    );
+  }, []);
+
+  const incrementForumView = useCallback((postId: string) => {
+    setForumPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, views: p.views + 1 } : p))
+    );
+  }, []);
+
+  const addForumComment = useCallback(
+    (postId: string, commentData: Omit<ForumComment, 'id' | 'createdAt' | 'likes'>) => {
+      const now = new Date();
+      const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const newComment: ForumComment = {
+        ...commentData,
+        id: `comm-${Date.now()}`,
+        createdAt: timeStr,
+        likes: 0,
+      };
+      setForumPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p
+        )
+      );
+    },
+    []
+  );
+
+  const deleteForumPost = useCallback((postId: string) => {
+    setForumPosts((prev) => prev.filter((p) => p.id !== postId));
+  }, []);
+
   const resetDemoData = useCallback(() => {
     setItems(INITIAL_CAMPUS_ITEMS);
     setReports(INITIAL_REPORTS);
     setCategories(DEFAULT_CATEGORIES);
     setFavorites(['study-101', 'comp-201']);
+    setForumPosts(INITIAL_FORUM_POSTS);
   }, []);
 
   return {
@@ -240,6 +310,7 @@ export function useCampusStore() {
     favorites,
     categories,
     currentUser,
+    forumPosts,
     toggleFavorite,
     incrementView,
     incrementDownload,
@@ -256,6 +327,11 @@ export function useCampusStore() {
     registerStudent,
     logout,
     resetDemoData,
+    addForumPost,
+    likeForumPost,
+    incrementForumView,
+    addForumComment,
+    deleteForumPost,
   };
 }
 

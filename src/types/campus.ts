@@ -107,3 +107,34 @@ export interface CategoryConfig {
   marketCategories: string[];
   officialDepartments: string[];
 }
+
+export type ForumCategory = '学习交流' | '校园生活' | '组队打卡' | '失物互助';
+
+export interface ForumComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  college?: string;
+  avatarText: string;
+  content: string;
+  createdAt: string;
+  likes: number;
+}
+
+export interface ForumPost {
+  id: string;
+  title: string;
+  content: string;
+  category: ForumCategory;
+  campus: '开元校区' | '西苑校区' | '全部校区';
+  authorId: string;
+  authorName: string;
+  college: string;
+  avatarText: string;
+  isAnonymous?: boolean;
+  createdAt: string;
+  views: number;
+  likes: number;
+  tags: string[];
+  comments: ForumComment[];
+}

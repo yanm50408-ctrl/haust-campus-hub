@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Megaphone,
+  MessageSquare,
   Search,
   ArrowRight,
   Clock,
@@ -16,15 +17,16 @@ interface HomeViewProps {
   items: CampusItem[];
   searchQuery: string;
   onSearchChange: (q: string) => void;
-  onNavigateSection: (section: SectionType) => void;
+  onNavigateSection: (section: SectionType | 'forum') => void;
   favorites: string[];
   onToggleFavorite: (id: string) => void;
   onSelectItem: (item: CampusItem) => void;
   onOpenPublish: () => void;
+  forumCount?: number;
 }
 
 const SECTION_CARDS: {
-  key: SectionType;
+  key: SectionType | 'forum';
   title: string;
   subtitle: string;
   icon: typeof BookOpen;
@@ -38,6 +40,14 @@ const SECTION_CARDS: {
     icon: BookOpen,
     iconBg: 'bg-gradient-to-br from-blue-600 to-cyan-500',
     ring: 'hover:border-blue-300',
+  },
+  {
+    key: 'forum',
+    title: '校园论坛',
+    subtitle: '生活吐槽 · 答疑交流 · 组队互助',
+    icon: MessageSquare,
+    iconBg: 'bg-gradient-to-br from-violet-600 to-indigo-500',
+    ring: 'hover:border-violet-300',
   },
   {
     key: 'official',
@@ -60,6 +70,7 @@ export function HomeView({
   onToggleFavorite,
   onSelectItem,
   onOpenPublish,
+  forumCount = 0,
 }: HomeViewProps) {
   const activeItems = items.filter((i) => ACTIVE_SECTIONS.includes(i.section));
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -226,10 +237,13 @@ export function HomeView({
       ) : (
         <>
           {/* 核心板块入口 */}
-          <section className="grid grid-cols-2 gap-3 md:gap-4">
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
             {SECTION_CARDS.map((card) => {
               const Icon = card.icon;
-              const count = liveItems.filter((i) => i.section === card.key).length;
+              const count =
+                card.key === 'forum'
+                  ? (forumCount ?? 4)
+                  : liveItems.filter((i) => i.section === card.key).length;
               return (
                 <button
                   key={card.key}
