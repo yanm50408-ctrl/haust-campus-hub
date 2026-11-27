@@ -6,7 +6,7 @@ export type UserRole = 'student' | 'admin';
 
 export interface UserAccount {
   id: string;
-  studentId: string;
+  studentId?: string;
   name: string;
   college: string;
   role: UserRole;

@@ -212,10 +212,9 @@ export function useCampusStore() {
     return true;
   }, []);
 
-  const registerStudent = useCallback((name: string, studentId: string, college: string) => {
+  const registerStudent = useCallback((name: string, college: string) => {
     const user: UserAccount = {
-      id: `stu_${studentId}`,
-      studentId,
+      id: `stu_${Date.now()}`,
       name,
       college,
       role: 'student',
