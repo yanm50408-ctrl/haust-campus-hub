@@ -4,6 +4,9 @@ import {
   Search,
   ArrowRight,
   Clock,
+  ChevronRight,
+  Download,
+  X,
 } from 'lucide-react';
 import type { CampusItem, SectionType } from '../types/campus';
 import { ACTIVE_SECTIONS, getDaysRemaining } from '../hooks/useCampusStore';
@@ -25,23 +28,28 @@ const SECTION_CARDS: {
   title: string;
   subtitle: string;
   icon: typeof BookOpen;
-  gradient: string;
+  iconBg: string;
+  ring: string;
 }[] = [
   {
     key: 'study',
-    title: '学习资料区',
-    subtitle: '期末真题 · 核心公式 · 真实可下载',
+    title: '学习资料',
+    subtitle: '期末真题 · 核心公式 · PDF 直接下载',
     icon: BookOpen,
-    gradient: 'from-blue-600 to-cyan-500',
+    iconBg: 'bg-gradient-to-br from-blue-600 to-cyan-500',
+    ring: 'hover:border-blue-300',
   },
   {
     key: 'official',
-    title: '官网信息发布',
-    subtitle: '教务通知 · 考务安排 · 官网公告',
+    title: '官网信息',
+    subtitle: '教务通知 · 考务安排 · 官方公告',
     icon: Megaphone,
-    gradient: 'from-cyan-600 to-sky-500',
+    iconBg: 'bg-gradient-to-br from-cyan-600 to-sky-500',
+    ring: 'hover:border-cyan-300',
   },
 ];
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 export function HomeView({
   items,
@@ -67,7 +75,6 @@ export function HomeView({
           item.study?.college,
           item.study?.course,
           item.study?.major,
-          item.competition?.level,
           item.official?.department,
           item.official?.category,
           item.official?.docNumber,
@@ -79,47 +86,114 @@ export function HomeView({
       })
     : [];
 
-  const latestItems = [...activeItems]
-    .filter((i) => i.status !== 'expired')
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .slice(0, 6);
+  const liveItems = activeItems.filter((i) => i.status !== 'expired');
+  const byDate = (a: CampusItem, b: CampusItem) => b.publishedAt.localeCompare(a.publishedAt);
 
-  const urgentDeadlines = activeItems.filter((i) => {
-    if (i.status === 'expired') return false;
+  const latestStudy = liveItems.filter((i) => i.section === 'study').sort(byDate).slice(0, 4);
+  const latestOfficial = liveItems
+    .filter((i) => i.section === 'official')
+    .sort((a, b) => {
+      const pin = Number(!!b.official?.isPinned) - Number(!!a.official?.isPinned);
+      return pin !== 0 ? pin : byDate(a, b);
+    })
+    .slice(0, 5);
+
+  const urgentDeadlines = liveItems.filter((i) => {
     const d = getDaysRemaining(i.expiresAt);
     return d >= 0 && d <= 20;
   });
 
+  const totalDownloads = liveItems.reduce((sum, i) => sum + (i.study?.downloads || 0), 0);
+  const studyCount = liveItems.filter((i) => i.section === 'study').length;
+  const officialCount = liveItems.filter((i) => i.section === 'official').length;
+
+  const now = new Date();
+  const dateLabel = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · 星期${WEEKDAYS[now.getDay()]}`;
+  const hotKeywords = ['高等数学', '数据结构', '大学物理', '考研英语', '期末考试'];
+
   return (
-    <div className="space-y-6 pb-6">
-      {/* 极简搜索条（已移除大块黑色横幅，直达核心服务） */}
-      <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="搜索高数真题、挑战杯、期末考务通知、课程笔记..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-zinc-950 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:bg-white"
-          />
+    <div className="space-y-6 pb-6 md:space-y-8">
+      {/* 欢迎 + 搜索区（浅色极简，无大横幅） */}
+      <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs md:p-6 lg:p-7">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-xs font-medium text-slate-400">{dateLabel}</p>
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-zinc-950 md:text-2xl">
+              同学你好，今天想找点什么？
+            </h1>
+          </div>
+          {/* 数据概览：平板/电脑显示 */}
+          <div className="hidden gap-2 md:flex">
+            {[
+              { label: '学习资料', value: studyCount },
+              { label: '官网通知', value: officialCount },
+              { label: '累计下载', value: totalDownloads },
+            ].map((s) => (
+              <div key={s.label} className="min-w-[96px] rounded-2xl bg-slate-50 px-4 py-2.5">
+                <div className="text-lg font-bold tabular-nums text-zinc-950">{s.value}</div>
+                <div className="text-[11px] text-slate-500">{s.label}</div>
+              </div>
+            ))}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onOpenPublish}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-600"
-        >
-          快速投稿 / 发布
-          <ArrowRight className="h-4 w-4" />
-        </button>
+
+        <div className="mt-4 flex flex-col gap-2.5 md:mt-5 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="搜索课程资料、期末考务、图书馆通知..."
+              className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-11 pr-10 text-sm text-zinc-950 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => onSearchChange('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-zinc-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onOpenPublish}
+            className="hidden h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-zinc-950 px-6 text-sm font-semibold text-white transition hover:bg-blue-600 md:inline-flex"
+          >
+            分享资料
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* 热门搜索词 */}
+        <div className="-mx-1 mt-3 flex items-center gap-1.5 overflow-x-auto px-1 no-scrollbar">
+          <span className="shrink-0 text-[11px] font-medium text-slate-400">热门：</span>
+          {hotKeywords.map((kw) => (
+            <button
+              key={kw}
+              type="button"
+              onClick={() => onSearchChange(kw)}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                searchQuery === kw
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {kw}
+            </button>
+          ))}
+        </div>
       </section>
 
-      {/* 如果正在搜索，优先展示全站搜索结果 */}
       {normalizedQuery ? (
+        /* 全站搜索结果 */
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-zinc-950">
-              全站搜索结果（{searchResults.length}）
+            <h2 className="text-base font-bold text-zinc-950 md:text-lg">
+              搜索结果 <span className="text-slate-400">（{searchResults.length}）</span>
             </h2>
             <button
               type="button"
@@ -131,11 +205,11 @@ export function HomeView({
           </div>
 
           {searchResults.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-sm text-slate-500">
-              未找到与 “{searchQuery}” 相关的校园信息，试试切换关键词或直接发布求助/分享帖。
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center text-sm text-slate-500">
+              未找到与 “{searchQuery}” 相关的内容，换个关键词试试。
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
               {searchResults.map((item) => (
                 <ItemCard
                   key={item.id}
@@ -151,65 +225,56 @@ export function HomeView({
         </section>
       ) : (
         <>
-          {/* 核心服务板块入口 */}
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950">核心服务板块</h2>
-              <span className="text-xs text-slate-500">独立分区 · 精准筛选</span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-              {SECTION_CARDS.map((card) => {
-                const Icon = card.icon;
-                const count = activeItems.filter(
-                  (i) => i.section === card.key && i.status !== 'expired'
-                ).length;
-                return (
-                  <button
-                    key={card.key}
-                    type="button"
-                    onClick={() => onNavigateSection(card.key)}
-                    className="group flex flex-col items-start rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-900/30 hover:shadow-md"
+          {/* 核心板块入口 */}
+          <section className="grid grid-cols-2 gap-3 md:gap-4">
+            {SECTION_CARDS.map((card) => {
+              const Icon = card.icon;
+              const count = liveItems.filter((i) => i.section === card.key).length;
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => onNavigateSection(card.key)}
+                  className={`group flex items-center gap-3 rounded-3xl border border-slate-200/80 bg-white p-3.5 text-left transition-all active:scale-[0.98] md:gap-4 md:p-5 md:hover:-translate-y-0.5 md:hover:shadow-lg md:hover:shadow-slate-200/60 ${card.ring}`}
+                >
+                  <div
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${card.iconBg} text-white shadow-sm md:h-12 md:w-12`}
                   >
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${card.gradient} text-white shadow-sm`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="mt-3 flex w-full items-center justify-between">
-                      <span className="text-sm font-bold text-zinc-950 group-hover:text-blue-700 sm:text-base">
-                        {card.title}
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                    <Icon className="h-5 w-5 md:h-6 md:w-6" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-zinc-950 md:text-base">{card.title}</span>
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600">
                         {count}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-500 sm:text-xs">{card.subtitle}</p>
-                  </button>
-                );
-              })}
-            </div>
+                    <p className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block">{card.subtitle}</p>
+                  </div>
+                  <ChevronRight className="hidden h-5 w-5 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-900 sm:block" />
+                </button>
+              );
+            })}
           </section>
 
-          {/* 即将截止提醒栏 */}
+          {/* 近期截止提醒 */}
           {urgentDeadlines.length > 0 && (
-            <section className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4">
-              <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-amber-800">
+            <section className="rounded-3xl border border-amber-200/70 bg-amber-50/60 p-4 md:p-5">
+              <div className="mb-3 flex items-center gap-1.5 text-xs font-bold text-amber-800">
                 <Clock className="h-4 w-4" />
-                近期截止 / 有效期提醒
+                近期截止提醒
               </div>
-              <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+              <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 no-scrollbar md:grid md:grid-cols-2 md:overflow-visible xl:grid-cols-4">
                 {urgentDeadlines.slice(0, 4).map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => onSelectItem(item)}
-                    className="flex min-w-[230px] shrink-0 flex-col rounded-xl border border-amber-200/80 bg-white px-3.5 py-2.5 text-left transition hover:border-amber-400"
+                    className="flex w-[240px] shrink-0 flex-col rounded-2xl border border-amber-200/70 bg-white px-3.5 py-3 text-left transition hover:border-amber-400 md:w-auto"
                   >
-                    <span className="line-clamp-1 text-xs font-semibold text-zinc-900">
-                      {item.title}
-                    </span>
+                    <span className="line-clamp-1 text-xs font-semibold text-zinc-900">{item.title}</span>
                     <span className="mt-1 text-[11px] text-amber-700">
-                      截止：{item.expiresAt}（剩 {getDaysRemaining(item.expiresAt)} 天）
+                      截止 {item.expiresAt} · 剩 {getDaysRemaining(item.expiresAt)} 天
                     </span>
                   </button>
                 ))}
@@ -217,25 +282,68 @@ export function HomeView({
             </section>
           )}
 
-          {/* 最新校园动态 */}
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950">最新校园动态</h2>
-              <span className="text-xs text-slate-500">按发布时间实时排序</span>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {latestItems.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  showSectionBadge
-                  isFavorite={favorites.includes(item.id)}
-                  onToggleFavorite={onToggleFavorite}
-                  onSelect={onSelectItem}
-                />
-              ))}
-            </div>
-          </section>
+          {/* 内容区：电脑双栏（资料 + 通知侧栏），平板/手机上下堆叠 */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+            <section className="lg:col-span-2">
+              <div className="mb-3 flex items-end justify-between">
+                <div>
+                  <h2 className="text-base font-bold text-zinc-950 md:text-lg">最新学习资料</h2>
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                    <Download className="h-3 w-3" />
+                    全部为 PDF，点开即可下载
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('study')}
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                >
+                  全部资料
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                {latestStudy.map((item) => (
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    isFavorite={favorites.includes(item.id)}
+                    onToggleFavorite={onToggleFavorite}
+                    onSelect={onSelectItem}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <aside>
+              <div className="mb-3 flex items-end justify-between">
+                <div>
+                  <h2 className="text-base font-bold text-zinc-950 md:text-lg">官网通知</h2>
+                  <p className="mt-0.5 text-xs text-slate-500">教务处 · 学工部 · 图书馆</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('official')}
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                >
+                  更多
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white md:grid md:grid-cols-2 md:divide-y-0 lg:block lg:divide-y">
+                {latestOfficial.map((item) => (
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    variant="row"
+                    isFavorite={favorites.includes(item.id)}
+                    onToggleFavorite={onToggleFavorite}
+                    onSelect={onSelectItem}
+                  />
+                ))}
+              </div>
+            </aside>
+          </div>
         </>
       )}
     </div>

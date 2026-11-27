@@ -19,9 +19,12 @@ import { AdminDashboardView } from './components/AdminDashboardView';
 
 type NavTab = 'home' | SectionType | 'user' | 'admin';
 
+const isSectionTab = (tab: NavTab): tab is SectionType =>
+  tab === 'study' || tab === 'competition' || tab === 'job' || tab === 'market' || tab === 'official';
+
 export function App() {
   const store = useCampusStore();
-  const [activeTab, setActiveTab] = useState<NavTab>(() => {
+  const [activeTab, setActiveTabRaw] = useState<NavTab>(() => {
     if (typeof window !== 'undefined' && window.location.search.includes('admin')) {
       return 'admin';
     }
@@ -31,6 +34,11 @@ export function App() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishSection, setPublishSection] = useState<SectionType>('study');
+
+  const setActiveTab = (tab: NavTab) => {
+    setActiveTabRaw(tab);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  };
 
   const selectedItem = store.items.find((i) => i.id === selectedItemId) || null;
 
@@ -50,40 +58,47 @@ export function App() {
     { key: 'official', label: '官网信息', icon: Megaphone },
   ];
 
+  const mobileNavItems: { key: NavTab; label: string; icon: typeof Home }[] = [
+    ...navItems,
+    { key: 'user', label: '我的', icon: User },
+  ];
+
   const isAdmin = store.currentUser?.role === 'admin';
 
   const pendingCount =
     store.items.filter((i) => i.status === 'pending').length +
     store.reports.filter((r) => r.status === 'pending').length;
 
+  const showFab = activeTab === 'home' || isSectionTab(activeTab);
+
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 sm:pb-8">
-      {/* 顶部导航栏（桌面端完整导航 + 移动端精简顶栏） */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+    <div className="min-h-screen bg-slate-50 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
+      {/* 顶部导航栏：手机精简 / 平板与电脑完整导航 */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:h-16 md:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setActiveTab('home')}
-            className="flex items-center gap-2.5 text-left"
+            className="flex min-w-0 items-center gap-2.5 text-left"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-950 text-white shadow-xs">
-              <GraduationCap className="h-5 w-5 text-cyan-300" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm shadow-blue-600/20">
+              <GraduationCap className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-zinc-950">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[15px] font-bold tracking-tight text-zinc-950">
                 河科汇
-                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
                   HAUST
                 </span>
               </div>
-              <div className="hidden text-[10px] text-slate-500 sm:block">
+              <div className="hidden truncate text-[11px] text-slate-500 lg:block">
                 河南科技大学校园综合信息平台
               </div>
             </div>
           </button>
 
-          {/* 桌面端主导航 */}
-          <nav className="hidden items-center gap-1 lg:flex">
+          {/* 平板 / 电脑主导航（分段控件） */}
+          <nav className="hidden items-center gap-1 rounded-2xl bg-slate-100/80 p-1 md:flex">
             {navItems.map((nav) => {
               const Icon = nav.icon;
               const isActive = activeTab === nav.key;
@@ -92,13 +107,14 @@ export function App() {
                   key={nav.key}
                   type="button"
                   onClick={() => setActiveTab(nav.key)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-all ${
                     isActive
-                      ? 'bg-zinc-950 text-white'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-zinc-950'
+                      ? 'bg-white text-zinc-950 shadow-sm'
+                      : 'text-slate-500 hover:text-zinc-950'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className={`h-4 w-4 ${isActive ? 'text-blue-600' : ''}`} />
                   {nav.label}
                 </button>
               );
@@ -109,37 +125,27 @@ export function App() {
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                handleOpenPublish(
-                  activeTab === 'study' ||
-                    activeTab === 'competition' ||
-                    activeTab === 'job' ||
-                    activeTab === 'market' ||
-                    activeTab === 'official'
-                    ? activeTab
-                    : 'study'
-                )
-              }
-              className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-500 sm:inline-flex"
+              onClick={() => handleOpenPublish(isSectionTab(activeTab) ? activeTab : 'study')}
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-500 md:inline-flex"
             >
-              <Plus className="h-3.5 w-3.5" />
-              投稿发布
+              <Plus className="h-4 w-4" />
+              投稿
             </button>
 
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setActiveTab('admin')}
-                className={`relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 py-2 text-xs font-semibold transition ${
+                className={`relative inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold transition ${
                   activeTab === 'admin'
                     ? 'border-zinc-950 bg-zinc-950 text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <Shield className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">管理后台</span>
+                <Shield className="h-4 w-4" />
+                <span className="hidden lg:inline">管理后台</span>
                 {pendingCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white lg:static">
                     {pendingCount}
                   </span>
                 )}
@@ -149,14 +155,21 @@ export function App() {
             <button
               type="button"
               onClick={() => setActiveTab('user')}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+              aria-label="个人中心"
+              className={`hidden h-9 items-center gap-2 rounded-xl border pl-1 pr-3 text-[13px] font-semibold transition md:inline-flex ${
                 activeTab === 'user'
                   ? 'border-zinc-950 bg-zinc-950 text-white'
                   : 'border-slate-200 bg-white text-zinc-900 hover:bg-slate-50'
               }`}
             >
-              <User className="h-3.5 w-3.5" />
-              <span className="max-w-[64px] truncate">
+              <span
+                className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${
+                  activeTab === 'user' ? 'bg-white/15' : 'bg-blue-50 text-blue-700'
+                }`}
+              >
+                {store.currentUser?.avatarText || <User className="h-3.5 w-3.5" />}
+              </span>
+              <span className="max-w-[72px] truncate">
                 {store.currentUser ? store.currentUser.name : '登录'}
               </span>
             </button>
@@ -165,7 +178,7 @@ export function App() {
       </header>
 
       {/* 主内容容器 */}
-      <main className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8">
         {activeTab === 'home' && (
           <HomeView
             items={store.items}
@@ -179,11 +192,7 @@ export function App() {
           />
         )}
 
-        {(activeTab === 'study' ||
-          activeTab === 'competition' ||
-          activeTab === 'job' ||
-          activeTab === 'market' ||
-          activeTab === 'official') && (
+        {isSectionTab(activeTab) && (
           <SectionExplorer
             key={activeTab}
             section={activeTab}
@@ -234,25 +243,55 @@ export function App() {
         )}
       </main>
 
-      {/* 移动端/平板端底部固定导航栏 */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 py-1.5 backdrop-blur-md lg:hidden">
-        {navItems.map((nav) => {
-          const Icon = nav.icon;
-          const isActive = activeTab === nav.key;
-          return (
-            <button
-              key={nav.key}
-              type="button"
-              onClick={() => setActiveTab(nav.key)}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-medium ${
-                isActive ? 'text-blue-600' : 'text-slate-500'
-              }`}
-            >
-              <Icon className="h-5 w-5" />
-              <span>{nav.label}</span>
-            </button>
-          );
-        })}
+      {/* 平板 / 电脑页脚 */}
+      <footer className="mx-auto mt-10 hidden max-w-7xl border-t border-slate-200 px-6 py-6 text-xs text-slate-400 md:flex md:items-center md:justify-between lg:px-8">
+        <span>© 2026 河科汇 · 河南科技大学校园综合信息服务平台</span>
+        <span>开元校区 · 西苑校区 ｜ 资料仅供校内学习交流</span>
+      </footer>
+
+      {/* 手机端悬浮投稿按钮 */}
+      {showFab && (
+        <button
+          type="button"
+          onClick={() => handleOpenPublish(isSectionTab(activeTab) ? activeTab : 'study')}
+          aria-label="投稿发布"
+          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30 transition active:scale-95 md:hidden"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
+
+      {/* 手机端底部固定导航栏 */}
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 backdrop-blur-xl md:hidden">
+        <div className="grid grid-cols-4">
+          {mobileNavItems.map((nav) => {
+            const Icon = nav.icon;
+            const isActive = activeTab === nav.key;
+            return (
+              <button
+                key={nav.key}
+                type="button"
+                onClick={() => setActiveTab(nav.key)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                  isActive ? 'text-blue-600' : 'text-slate-500'
+                }`}
+              >
+                {isActive && (
+                  <span className="absolute top-0 h-0.5 w-8 rounded-full bg-blue-600" />
+                )}
+                <span
+                  className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                    isActive ? 'bg-blue-50' : ''
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span>{nav.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* 信息详情弹窗 */}

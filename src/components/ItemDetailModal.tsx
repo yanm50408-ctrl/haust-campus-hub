@@ -94,8 +94,12 @@ export function ItemDetailModal({
         className="animate-fade-in relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* 手机端底部抽屉拖拽指示条 */}
+        <div className="flex justify-center pt-2 sm:hidden">
+          <span className="h-1 w-10 rounded-full bg-slate-300" />
+        </div>
         {/* 顶部栏 */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 sm:py-4">
           <div className="flex items-center gap-2">
             <span
               className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${sectionMeta.badgeBg}`}
@@ -398,7 +402,7 @@ export function ItemDetailModal({
         </div>
 
         {/* 底部操作栏 */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-5 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 sm:pb-3.5">
           {item.study && (
             <>
               <span className="text-xs text-slate-500">
