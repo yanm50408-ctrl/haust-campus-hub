@@ -81,7 +81,10 @@ export function App() {
   ];
 
   const mobileNavItems: { key: NavTab; label: string; icon: typeof Home }[] = [
-    ...navItems,
+    { key: 'home', label: '首页', icon: Home },
+    { key: 'study', label: '资料', icon: BookOpen },
+    { key: 'life', label: '兼职二手', icon: ShoppingBag },
+    { key: 'forum', label: '论坛', icon: MessageSquare },
     { key: 'user', label: '我的', icon: User },
   ];
 
@@ -91,10 +94,8 @@ export function App() {
     store.items.filter((i) => i.status === 'pending').length +
     store.reports.filter((r) => r.status === 'pending').length;
 
-  const showFab = activeTab === 'home' || isSectionTab(activeTab);
-
   return (
-    <div className="min-h-screen bg-slate-50 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="min-h-screen bg-slate-50 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0">
       {/* 顶部导航栏：手机精简 / 平板与电脑完整导航 */}
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:h-16 md:px-6 lg:px-8">
@@ -145,9 +146,9 @@ export function App() {
             <button
               type="button"
               onClick={() => handleOpenPublish(isSectionTab(activeTab) ? activeTab : 'study')}
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-500 md:inline-flex"
+              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-blue-600 px-3 text-xs font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-500 md:h-auto md:gap-1.5 md:px-3.5 md:py-2 md:text-[13px]"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5 md:h-4 md:w-4" />
               投稿
             </button>
 
@@ -321,20 +322,8 @@ export function App() {
         <span>开元校区 · 西苑校区 ｜ 资料仅供校内学习交流</span>
       </footer>
 
-      {/* 手机端悬浮投稿按钮 */}
-      {showFab && (
-        <button
-          type="button"
-          onClick={() => handleOpenPublish(isSectionTab(activeTab) ? activeTab : 'study')}
-          aria-label="投稿发布"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30 transition active:scale-95 md:hidden"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
-      )}
-
-      {/* 手机端底部固定导航栏 */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 backdrop-blur-xl md:hidden">
+      {/* 手机端底部固定导航栏（严格 5 栏单排，绝不换行） */}
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-xl md:hidden">
         <div className="grid grid-cols-5">
           {mobileNavItems.map((nav) => {
             const Icon = nav.icon;
@@ -345,21 +334,15 @@ export function App() {
                 type="button"
                 onClick={() => setActiveTab(nav.key)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
                   isActive ? 'text-blue-600' : 'text-slate-500'
                 }`}
               >
                 {isActive && (
-                  <span className="absolute top-0 h-0.5 w-8 rounded-full bg-blue-600" />
+                  <span className="absolute top-0 h-0.5 w-7 rounded-full bg-blue-600" />
                 )}
-                <span
-                  className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                    isActive ? 'bg-blue-50' : ''
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span>{nav.label}</span>
+                <Icon className="h-[19px] w-[19px]" />
+                <span className="leading-none">{nav.label}</span>
               </button>
             );
           })}

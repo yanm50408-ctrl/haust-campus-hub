@@ -2,6 +2,7 @@ import {
   BookOpen,
   Megaphone,
   MessageSquare,
+  ShoppingBag,
   Search,
   ArrowRight,
   Clock,
@@ -18,7 +19,7 @@ interface HomeViewProps {
   announcement?: SiteAnnouncement | null;
   searchQuery: string;
   onSearchChange: (q: string) => void;
-  onNavigateSection: (section: SectionType | 'forum') => void;
+  onNavigateSection: (section: SectionType | 'forum' | 'life') => void;
   favorites: string[];
   onToggleFavorite: (id: string) => void;
   onSelectItem: (item: CampusItem) => void;
@@ -27,7 +28,7 @@ interface HomeViewProps {
 }
 
 const SECTION_CARDS: {
-  key: SectionType | 'forum';
+  key: SectionType | 'forum' | 'life';
   title: string;
   subtitle: string;
   icon: typeof BookOpen;
@@ -37,15 +38,23 @@ const SECTION_CARDS: {
   {
     key: 'study',
     title: '学习资料',
-    subtitle: '期末真题 · 核心公式 · PDF 直接下载',
+    subtitle: '真题笔记 · PDF 下载',
     icon: BookOpen,
     iconBg: 'bg-gradient-to-br from-blue-600 to-cyan-500',
     ring: 'hover:border-blue-300',
   },
   {
+    key: 'life',
+    title: '兼职/二手',
+    subtitle: '校内兼职 · 闲置转让',
+    icon: ShoppingBag,
+    iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-500',
+    ring: 'hover:border-emerald-300',
+  },
+  {
     key: 'forum',
     title: '校园论坛',
-    subtitle: '生活吐槽 · 答疑交流 · 组队互助',
+    subtitle: '吐槽交流 · 组队互助',
     icon: MessageSquare,
     iconBg: 'bg-gradient-to-br from-violet-600 to-indigo-500',
     ring: 'hover:border-violet-300',
@@ -53,7 +62,7 @@ const SECTION_CARDS: {
   {
     key: 'official',
     title: '官网信息',
-    subtitle: '教务通知 · 考务安排 · 官方公告',
+    subtitle: '教务考务 · 官方公告',
     icon: Megaphone,
     iconBg: 'bg-gradient-to-br from-cyan-600 to-sky-500',
     ring: 'hover:border-cyan-300',
@@ -161,8 +170,8 @@ export function HomeView({
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="搜索课程资料、期末考务、图书馆通知..."
-              className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-11 pr-10 text-sm text-zinc-950 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+              placeholder="搜索课程资料、兼职二手、通知..."
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-10 text-sm text-zinc-950 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 md:h-12 md:pl-11"
             />
             {searchQuery && (
               <button
@@ -185,15 +194,15 @@ export function HomeView({
           </button>
         </div>
 
-        {/* 热门搜索词 */}
-        <div className="-mx-1 mt-3 flex items-center gap-1.5 overflow-x-auto px-1 no-scrollbar">
-          <span className="shrink-0 text-[11px] font-medium text-slate-400">热门：</span>
+        {/* 热门搜索词：自动换行不截断 */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-slate-400">热门：</span>
           {hotKeywords.map((kw) => (
             <button
               key={kw}
               type="button"
               onClick={() => onSearchChange(kw)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors md:px-3 md:text-xs ${
                 searchQuery === kw
                   ? 'bg-blue-600 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -272,36 +281,46 @@ export function HomeView({
         </section>
       ) : (
         <>
-          {/* 核心板块入口 */}
-          <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+          {/* 核心板块入口：手机端 2x2 舒展宫格 / 电脑端 4 列 */}
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             {SECTION_CARDS.map((card) => {
               const Icon = card.icon;
               const count =
                 card.key === 'forum'
                   ? (forumCount ?? 0)
-                  : liveItems.filter((i) => i.section === card.key).length;
+                  : card.key === 'life'
+                    ? liveItems.filter((i) => i.section === 'job' || i.section === 'market').length
+                    : liveItems.filter((i) => i.section === card.key).length;
               return (
                 <button
                   key={card.key}
                   type="button"
                   onClick={() => onNavigateSection(card.key)}
-                  className={`group flex items-center gap-3 rounded-3xl border border-slate-200/80 bg-white p-3.5 text-left transition-all active:scale-[0.98] md:gap-4 md:p-5 md:hover:-translate-y-0.5 md:hover:shadow-lg md:hover:shadow-slate-200/60 ${card.ring}`}
+                  className={`group flex flex-col items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left transition-all active:scale-[0.98] sm:flex-row sm:items-center sm:gap-3.5 sm:rounded-3xl sm:p-4 md:hover:-translate-y-0.5 md:hover:shadow-lg md:hover:shadow-slate-200/60 ${card.ring}`}
                 >
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${card.iconBg} text-white shadow-sm md:h-12 md:w-12`}
-                  >
-                    <Icon className="h-5 w-5 md:h-6 md:w-6" />
+                  <div className="flex w-full items-center justify-between sm:w-auto">
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${card.iconBg} text-white shadow-sm sm:h-11 sm:w-11`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600 sm:hidden">
+                      {count}
+                    </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-zinc-950 md:text-base">{card.title}</span>
-                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-bold text-zinc-950 sm:text-[15px]">
+                        {card.title}
+                      </span>
+                      <span className="hidden rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 sm:inline-block">
                         {count}
                       </span>
                     </div>
-                    <p className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block">{card.subtitle}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500 sm:text-xs">
+                      {card.subtitle}
+                    </p>
                   </div>
-                  <ChevronRight className="hidden h-5 w-5 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-900 sm:block" />
                 </button>
               );
             })}
