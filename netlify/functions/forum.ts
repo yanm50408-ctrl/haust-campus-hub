@@ -212,7 +212,7 @@ function loadLocalDb(): void {
     const dbPath = getLocalDbPath();
     if (!fs.existsSync(dbPath)) return;
     const raw = JSON.parse(fs.readFileSync(dbPath, 'utf8')) as Partial<LocalDbSnapshot>;
-    if (Array.isArray(raw.posts) && raw.posts.length > 0) inMemoryPosts = raw.posts;
+    if (Array.isArray(raw.posts)) inMemoryPosts = raw.posts;
     if (Array.isArray(raw.campusItems)) inMemoryCampusItems = raw.campusItems;
     if (raw.announcement !== undefined) inMemoryAnnouncement = normalizeAnnouncement(raw.announcement);
     if (raw.stats) inMemoryStats = normalizeStats(raw.stats);
@@ -277,7 +277,7 @@ async function saveCampusItems(items: CampusItem[]): Promise<'blobs' | 'memory'>
   }
 }
 
-const SEED_VERSION = 'v3_real_campus_posts';
+const SEED_VERSION = 'v4_empty_init';
 
 async function getLivePosts(): Promise<{ posts: ForumPost[]; source: 'blobs' | 'memory' }> {
   if (blobsDisabled) return { posts: inMemoryPosts, source: 'memory' };
@@ -1177,6 +1177,30 @@ export default async (req: Request) => {
         const source = await saveCampusItems(filtered);
         return new Response(
           JSON.stringify({ success: true, campusItems: filtered, source }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'clear_all_mock_data') {
+        if (!isAdminAuthorized(body.adminCode)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '管理员口令错误，无权清理全站数据' }),
+            { status: 403, headers: responseHeaders }
+          );
+        }
+        await saveLivePosts([]);
+        await saveCampusItems([]);
+        await saveLoginRecords([]);
+        await saveSiteAnnouncement(null);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: '已彻底清空所有虚拟/演示数据',
+            posts: [],
+            campusItems: [],
+            loginRecords: [],
+            announcement: null,
+          }),
           { status: 200, headers: responseHeaders }
         );
       }

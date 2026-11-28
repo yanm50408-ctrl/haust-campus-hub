@@ -28,17 +28,17 @@ export const ACTIVE_SECTIONS: SectionType[] = ['study', 'job', 'market', 'offici
 export const ADMIN_ACCESS_CODE = '042214';
 
 const STORAGE_KEYS = {
-  items: 'haust_hub_items_v9_with_job_market',
-  reports: 'haust_hub_reports_v4_clean',
-  favorites: 'haust_hub_favorites_v4_clean',
-  categories: 'haust_hub_categories_v5_all_colleges',
-  user: 'haust_hub_user_v5_clean',
-  forum: 'haust_hub_forum_v3_real_campus_posts',
-  loginRecords: 'haust_hub_login_records_v1',
-  savedAccounts: 'haust_hub_saved_accounts_v1',
-  announcement: 'haust_hub_announcement_v1',
-  localSiteStats: 'haust_hub_site_stats_v1',
-  visitorId: 'haust_hub_visitor_id_v1',
+  items: 'haust_hub_items_v10_empty_init',
+  reports: 'haust_hub_reports_v5_empty_init',
+  favorites: 'haust_hub_favorites_v5_empty_init',
+  categories: 'haust_hub_categories_v6_clean',
+  user: 'haust_hub_user_v6_clean',
+  forum: 'haust_hub_forum_v4_empty_init',
+  loginRecords: 'haust_hub_login_records_v2_empty_init',
+  savedAccounts: 'haust_hub_saved_accounts_v2',
+  announcement: 'haust_hub_announcement_v2',
+  localSiteStats: 'haust_hub_site_stats_v2',
+  visitorId: 'haust_hub_visitor_id_v2',
 };
 
 const USER_COOKIE_NAME = 'haust_user_backup';
@@ -415,9 +415,9 @@ export function useCampusStore() {
           return parsed;
         }
       }
-      return ['study-101', 'comp-201'];
+      return [];
     } catch {
-      return ['study-101', 'comp-201'];
+      return [];
     }
   });
 
@@ -1351,11 +1351,37 @@ export function useCampusStore() {
     };
   }, [localSummary, remoteSummary]);
 
+  const clearAllMockData = useCallback(async () => {
+    setItems([]);
+    setReports([]);
+    setCategories(DEFAULT_CATEGORIES);
+    setFavorites([]);
+    setForumPosts([]);
+    setLoginRecords([]);
+    setSavedAccounts([]);
+    setSiteAnnouncement(null);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_KEYS.items, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.reports, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.forum, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.loginRecords, JSON.stringify([]));
+        localStorage.setItem(STORAGE_KEYS.savedAccounts, JSON.stringify([]));
+        localStorage.removeItem(STORAGE_KEYS.announcement);
+      }
+    } catch {
+      // ignore
+    }
+    // 同步清空云端/服务器本地数据库
+    await forumApi.clearAllMockData(ADMIN_ACCESS_CODE);
+  }, []);
+
   const resetDemoData = useCallback(() => {
     setItems(INITIAL_CAMPUS_ITEMS);
     setReports(INITIAL_REPORTS);
     setCategories(DEFAULT_CATEGORIES);
-    setFavorites(['study-101', 'comp-201']);
+    setFavorites([]);
     setForumPosts(INITIAL_FORUM_POSTS);
     setLoginRecords(INITIAL_LOGIN_RECORDS);
   }, []);
@@ -1395,6 +1421,7 @@ export function useCampusStore() {
     loginWithSavedAccount,
     removeSavedAccount,
     logout,
+    clearAllMockData,
     resetDemoData,
     addForumPost,
     likeForumPost,

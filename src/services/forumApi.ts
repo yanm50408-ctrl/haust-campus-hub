@@ -451,4 +451,29 @@ export const forumApi = {
     }
     return { item: null, isRemote: false };
   },
+
+  /**
+   * 清空云端所有虚拟/演示数据
+   */
+  async clearAllMockData(
+    adminCode: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'clear_all_mock_data', adminCode }),
+      });
+      if (hasJsonPayload(res)) {
+        const json = await res.json();
+        if (res.ok && json.success) {
+          return { ok: true };
+        }
+        return { ok: false, error: typeof json.error === 'string' ? json.error : '清空失败' };
+      }
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : '网络异常' };
+    }
+    return { ok: false, error: '请求未送达' };
+  },
 };

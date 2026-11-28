@@ -81,7 +81,7 @@ interface AdminDashboardViewProps {
   ) => void;
   onAddCategory: (key: keyof CategoryConfig, value: string) => void;
   onRemoveCategory: (key: keyof CategoryConfig, value: string) => void;
-  onResetDemo: () => void;
+  onClearAllMock?: () => void;
   onSelectItem: (item: CampusItem) => void;
 }
 
@@ -105,7 +105,7 @@ export function AdminDashboardView({
   onResolveReport,
   onAddCategory,
   onRemoveCategory,
-  onResetDemo,
+  onClearAllMock,
   onSelectItem,
 }: AdminDashboardViewProps) {
   const [adminTab, setAdminTab] = useState<
@@ -271,11 +271,15 @@ export function AdminDashboardView({
           </button>
           <button
             type="button"
-            onClick={onResetDemo}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20"
+            onClick={() => {
+              if (window.confirm('确定要彻底清空全站所有虚拟生成的测试帖子、资料和兼职数据吗？\n清空后将完全是一张干净的白纸，由真实的校园用户发帖与投稿。')) {
+                onClearAllMock?.();
+              }
+            }}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/20 px-3.5 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/30"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            恢复初始演示数据
+            <Trash2 className="h-3.5 w-3.5" />
+            清空所有虚拟数据
           </button>
         </div>
       </div>

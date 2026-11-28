@@ -309,7 +309,7 @@ export function App() {
             onResolveReport={store.resolveReport}
             onAddCategory={store.addCategoryOption}
             onRemoveCategory={store.removeCategoryOption}
-            onResetDemo={store.resetDemoData}
+            onClearAllMock={() => void store.clearAllMockData()}
             onSelectItem={handleSelectItem}
           />
         )}
