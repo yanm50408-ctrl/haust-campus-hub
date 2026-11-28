@@ -453,6 +453,53 @@ export const forumApi = {
   },
 
   /**
+   * 成员上传真实 PDF 学习资料文件到服务器
+   */
+  async uploadPdf(
+    file: File,
+    userId: string
+  ): Promise<{
+    ok: boolean;
+    url?: string;
+    fileName?: string;
+    fileSize?: string;
+    error?: string;
+  }> {
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/pdf',
+          'X-File-Name': encodeURIComponent(file.name),
+          'X-User-Id': userId,
+        },
+        body: file,
+      });
+      if (hasJsonPayload(res)) {
+        const json = await res.json();
+        if (res.ok && json.success && typeof json.url === 'string') {
+          return {
+            ok: true,
+            url: json.url,
+            fileName: typeof json.fileName === 'string' ? json.fileName : file.name,
+            fileSize: typeof json.fileSize === 'string' ? json.fileSize : undefined,
+          };
+        }
+        return {
+          ok: false,
+          error: typeof json.error === 'string' ? json.error : '上传 PDF 失败',
+        };
+      }
+      return { ok: false, error: `服务器返回异常 (${res.status})` };
+    } catch (e) {
+      return {
+        ok: false,
+        error: e instanceof Error ? e.message : '网络异常，上传失败',
+      };
+    }
+  },
+
+  /**
    * 清空云端所有虚拟/演示数据
    */
   async clearAllMockData(

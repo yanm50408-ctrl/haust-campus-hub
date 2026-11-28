@@ -1,5 +1,15 @@
-import { useState } from 'react';
-import { X, Send, ShieldCheck, Lock } from 'lucide-react';
+import { useState, useRef } from 'react';
+import {
+  X,
+  Send,
+  ShieldCheck,
+  Lock,
+  Upload,
+  FileText,
+  CheckCircle2,
+  Trash2,
+  Loader2,
+} from 'lucide-react';
 import type {
   CampusItem,
   CategoryConfig,
@@ -7,6 +17,7 @@ import type {
   UserAccount,
 } from '../types/campus';
 import { SECTION_META } from '../hooks/useCampusStore';
+import { forumApi } from '../services/forumApi';
 
 interface PublishModalProps {
   isOpen: boolean;
@@ -44,6 +55,12 @@ export function PublishModal({
     '期末复习' | '历年试题' | '课程笔记' | '考研真题'
   >('期末复习');
   const [licenseConfirmed, setLicenseConfirmed] = useState(true);
+  const [uploadedPdfUrl, setUploadedPdfUrl] = useState('');
+  const [uploadedPdfName, setUploadedPdfName] = useState('');
+  const [uploadedPdfSize, setUploadedPdfSize] = useState('');
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+  const [pdfUploadError, setPdfUploadError] = useState('');
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
 
   // 竞赛字段
   const [compLevel, setCompLevel] = useState<
@@ -124,12 +141,65 @@ export function PublishModal({
     );
   }
 
+  const handlePdfSelect = async (file: File | null) => {
+    if (!file || !currentUser) return;
+    setPdfUploadError('');
+
+    const isPdf =
+      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setPdfUploadError('仅支持上传 .pdf 格式的文件');
+      return;
+    }
+    if (file.size > 30 * 1024 * 1024) {
+      setPdfUploadError('单个 PDF 文件不能超过 30 MB');
+      return;
+    }
+
+    setIsUploadingPdf(true);
+    const res = await forumApi.uploadPdf(file, currentUser.id);
+    setIsUploadingPdf(false);
+
+    if (!res.ok || !res.url) {
+      setPdfUploadError(res.error || 'PDF 上传失败，请重试');
+      return;
+    }
+
+    setUploadedPdfUrl(res.url);
+    setUploadedPdfName(res.fileName || file.name);
+    setUploadedPdfSize(
+      res.fileSize ||
+        (file.size < 1024 * 1024
+          ? `${(file.size / 1024).toFixed(1)} KB`
+          : `${(file.size / (1024 * 1024)).toFixed(2)} MB`)
+    );
+
+    const baseName = file.name.replace(/\.pdf$/i, '').trim();
+    if (!title.trim() && baseName) {
+      setTitle(baseName);
+    }
+    if (!summary.trim() && baseName) {
+      setSummary(`${baseName}（成员上传 PDF 资料，登录后可直接下载）`);
+    }
+  };
+
+  const handleClearPdf = () => {
+    setUploadedPdfUrl('');
+    setUploadedPdfName('');
+    setUploadedPdfSize('');
+    setPdfUploadError('');
+    if (pdfInputRef.current) {
+      pdfInputRef.current.value = '';
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) {
       onRequireLogin?.('请先完成校园账号登录后再投稿发布信息');
       return;
     }
+    if (isUploadingPdf) return;
     if (!title.trim() || !summary.trim()) return;
 
     const today = new Date().toISOString().slice(0, 10);
@@ -163,9 +233,10 @@ export function PublishModal({
         year,
         materialType,
         fileFormat: 'PDF',
-        fileSize: '3.5 MB',
+        fileSize: uploadedPdfSize || 'PDF 文档',
         downloads: 0,
         licenseConfirmed,
+        downloadUrl: uploadedPdfUrl || undefined,
       };
     } else if (section === 'competition') {
       base.competition = {
@@ -209,6 +280,7 @@ export function PublishModal({
     setSummary('');
     setContent('');
     setTagsText('');
+    handleClearPdf();
     onClose();
   };
 
@@ -286,6 +358,114 @@ export function PublishModal({
           {/* 各板块专属字段 */}
           {section === 'study' && (
             <div className="grid grid-cols-2 gap-3 rounded-2xl bg-blue-50/50 p-3.5 text-xs">
+              {/* PDF 文件上传区 */}
+              <div className="col-span-2">
+                <label className="mb-1.5 flex items-center justify-between font-semibold text-slate-800">
+                  <span className="inline-flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5 text-blue-600" />
+                    上传 PDF 学习资料（支持直接下载，最大 30MB）
+                  </span>
+                  {uploadedPdfSize && (
+                    <span className="text-[11px] font-medium text-emerald-700">
+                      {uploadedPdfSize}
+                    </span>
+                  )}
+                </label>
+
+                <input
+                  ref={pdfInputRef}
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] || null;
+                    void handlePdfSelect(f);
+                  }}
+                />
+
+                {!uploadedPdfUrl ? (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => !isUploadingPdf && pdfInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' || e.key === ' ') && !isUploadingPdf) {
+                        e.preventDefault();
+                        pdfInputRef.current?.click();
+                      }
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (isUploadingPdf) return;
+                      const f = e.dataTransfer.files?.[0] || null;
+                      void handlePdfSelect(f);
+                    }}
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-4 text-center transition ${
+                      isUploadingPdf
+                        ? 'border-blue-300 bg-blue-50/70 text-blue-700'
+                        : 'border-blue-200 bg-white hover:border-blue-400 hover:bg-blue-50/40'
+                    }`}
+                  >
+                    {isUploadingPdf ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+                        <span className="mt-1.5 font-semibold text-blue-700">
+                          正在上传 PDF 到服务器，请稍候...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-5 w-5 text-blue-600" />
+                        <span className="mt-1.5 font-semibold text-slate-800">
+                          点击选择或拖拽 PDF 文件到此处
+                        </span>
+                        <span className="mt-0.5 text-[11px] text-slate-500">
+                          上传后将自动填充标题，成员登录后即可一键下载
+                        </span>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold text-emerald-900">
+                          {uploadedPdfName}
+                        </div>
+                        <div className="text-[11px] text-emerald-700">
+                          已上传至服务器（{uploadedPdfSize}）
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => pdfInputRef.current?.click()}
+                        className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50"
+                      >
+                        更换
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearPdf}
+                        title="移除 PDF"
+                        className="rounded-lg border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {pdfUploadError && (
+                  <p className="mt-1.5 text-[11px] font-medium text-rose-600">
+                    {pdfUploadError}
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label className="mb-1 block font-medium text-slate-700">所属学院</label>
                 <select
@@ -665,10 +845,11 @@ export function PublishModal({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-600"
+              disabled={isUploadingPdf}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              提交发布
+              {isUploadingPdf ? 'PDF 上传中...' : '提交发布'}
             </button>
           </div>
         </form>
