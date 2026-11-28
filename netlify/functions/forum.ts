@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { getStore } from '@netlify/blobs';
 import { FORUM_SEED_POSTS } from '../../src/data/forumSeed.ts';
 import type {
@@ -182,11 +184,71 @@ function normalizeAnnouncement(raw: unknown): SiteAnnouncement | null {
   };
 }
 
-// 内存回退缓存（仅用于无 Netlify Blobs 环境下的本地函数运行）
+// 内存与本地磁盘 JSON 持久化缓存（支持阿里云服务器永久保存）
 let inMemoryPosts: ForumPost[] = cloneSeedPosts();
 let inMemoryCampusItems: CampusItem[] = [];
+let inMemoryAnnouncement: SiteAnnouncement | null = null;
+let inMemoryStats: PersistedSiteStats = createEmptyStats();
+let inMemoryLoginRecords: LoginRecord[] = [];
+let blobsDisabled = false;
+
+interface LocalDbSnapshot {
+  posts: ForumPost[];
+  campusItems: CampusItem[];
+  announcement: SiteAnnouncement | null;
+  stats: PersistedSiteStats;
+  loginRecords: LoginRecord[];
+}
+
+function getLocalDbPath(): string {
+  const cwd = envProcess && typeof (envProcess as { cwd?: () => string }).cwd === 'function'
+    ? (envProcess as { cwd: () => string }).cwd()
+    : '.';
+  return path.join(cwd, 'data', 'campus_hub_db.json');
+}
+
+function loadLocalDb(): void {
+  try {
+    const dbPath = getLocalDbPath();
+    if (!fs.existsSync(dbPath)) return;
+    const raw = JSON.parse(fs.readFileSync(dbPath, 'utf8')) as Partial<LocalDbSnapshot>;
+    if (Array.isArray(raw.posts) && raw.posts.length > 0) inMemoryPosts = raw.posts;
+    if (Array.isArray(raw.campusItems)) inMemoryCampusItems = raw.campusItems;
+    if (raw.announcement !== undefined) inMemoryAnnouncement = normalizeAnnouncement(raw.announcement);
+    if (raw.stats) inMemoryStats = normalizeStats(raw.stats);
+    if (Array.isArray(raw.loginRecords)) inMemoryLoginRecords = raw.loginRecords;
+  } catch (err) {
+    console.warn('读取本地持久化数据失败:', err);
+  }
+}
+
+function persistLocalDb(): void {
+  try {
+    const dbPath = getLocalDbPath();
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const payload: LocalDbSnapshot = {
+      posts: inMemoryPosts,
+      campusItems: inMemoryCampusItems,
+      announcement: inMemoryAnnouncement,
+      stats: inMemoryStats,
+      loginRecords: inMemoryLoginRecords,
+    };
+    const tmpPath = `${dbPath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(tmpPath, dbPath);
+  } catch (err) {
+    // Netlify 只读文件系统环境忽略写盘错误
+    if (!blobsDisabled) console.warn('本地磁盘写入跳过:', err);
+  }
+}
+
+loadLocalDb();
 
 async function getCampusItems(): Promise<{ items: CampusItem[]; source: 'blobs' | 'memory' }> {
+  if (blobsDisabled) return { items: inMemoryCampusItems, source: 'memory' };
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     const saved = await store.get('campus_items', { type: 'json' });
@@ -196,27 +258,29 @@ async function getCampusItems(): Promise<{ items: CampusItem[]; source: 'blobs' 
     }
     return { items: inMemoryCampusItems, source: 'blobs' };
   } catch {
+    blobsDisabled = true;
     return { items: inMemoryCampusItems, source: 'memory' };
   }
 }
 
 async function saveCampusItems(items: CampusItem[]): Promise<'blobs' | 'memory'> {
   inMemoryCampusItems = items;
+  persistLocalDb();
+  if (blobsDisabled) return 'memory';
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     await store.setJSON('campus_items', items);
     return 'blobs';
   } catch {
+    blobsDisabled = true;
     return 'memory';
   }
 }
-let inMemoryAnnouncement: SiteAnnouncement | null = null;
-let inMemoryStats: PersistedSiteStats = createEmptyStats();
-let inMemoryLoginRecords: LoginRecord[] = [];
 
 const SEED_VERSION = 'v3_real_campus_posts';
 
 async function getLivePosts(): Promise<{ posts: ForumPost[]; source: 'blobs' | 'memory' }> {
+  if (blobsDisabled) return { posts: inMemoryPosts, source: 'memory' };
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     const saved = await store.get('posts', { type: 'json' });
@@ -253,20 +317,22 @@ async function getLivePosts(): Promise<{ posts: ForumPost[]; source: 'blobs' | '
     await store.setJSON('posts', seed);
     await store.set('seed_version', SEED_VERSION);
     return { posts: seed, source: 'blobs' };
-  } catch (err) {
-    console.warn('Netlify Blobs inaccessible, fallback to memory:', err);
+  } catch {
+    blobsDisabled = true;
     return { posts: inMemoryPosts, source: 'memory' };
   }
 }
 
 async function saveLivePosts(posts: ForumPost[]): Promise<'blobs' | 'memory'> {
   inMemoryPosts = posts;
+  persistLocalDb();
+  if (blobsDisabled) return 'memory';
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     await store.setJSON('posts', posts);
     return 'blobs';
-  } catch (err) {
-    console.warn('Failed to save to Netlify Blobs:', err);
+  } catch {
+    blobsDisabled = true;
     return 'memory';
   }
 }
@@ -275,14 +341,15 @@ async function getSiteAnnouncement(): Promise<{
   announcement: SiteAnnouncement | null;
   source: 'blobs' | 'memory';
 }> {
+  if (blobsDisabled) return { announcement: inMemoryAnnouncement, source: 'memory' };
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     const saved = await store.get('site_announcement', { type: 'json' });
     const normalized = normalizeAnnouncement(saved);
     inMemoryAnnouncement = normalized;
     return { announcement: normalized, source: 'blobs' };
-  } catch (err) {
-    console.warn('Failed to read site_announcement from Blobs:', err);
+  } catch {
+    blobsDisabled = true;
     return { announcement: inMemoryAnnouncement, source: 'memory' };
   }
 }
@@ -291,6 +358,8 @@ async function saveSiteAnnouncement(
   announcement: SiteAnnouncement | null
 ): Promise<'blobs' | 'memory'> {
   inMemoryAnnouncement = announcement;
+  persistLocalDb();
+  if (blobsDisabled) return 'memory';
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     if (announcement === null) {
@@ -299,8 +368,8 @@ async function saveSiteAnnouncement(
       await store.setJSON('site_announcement', announcement);
     }
     return 'blobs';
-  } catch (err) {
-    console.warn('Failed to save site_announcement to Blobs:', err);
+  } catch {
+    blobsDisabled = true;
     return 'memory';
   }
 }
@@ -309,6 +378,7 @@ async function getSiteStats(): Promise<{
   stats: PersistedSiteStats;
   source: 'blobs' | 'memory';
 }> {
+  if (blobsDisabled) return { stats: inMemoryStats, source: 'memory' };
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     const saved = await store.get('site_stats', { type: 'json' });
@@ -318,20 +388,22 @@ async function getSiteStats(): Promise<{
       return { stats: normalized, source: 'blobs' };
     }
     return { stats: inMemoryStats, source: 'blobs' };
-  } catch (err) {
-    console.warn('Failed to read site_stats from Blobs:', err);
+  } catch {
+    blobsDisabled = true;
     return { stats: inMemoryStats, source: 'memory' };
   }
 }
 
 async function saveSiteStats(stats: PersistedSiteStats): Promise<'blobs' | 'memory'> {
   inMemoryStats = stats;
+  persistLocalDb();
+  if (blobsDisabled) return 'memory';
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     await store.setJSON('site_stats', stats);
     return 'blobs';
-  } catch (err) {
-    console.warn('Failed to save site_stats to Blobs:', err);
+  } catch {
+    blobsDisabled = true;
     return 'memory';
   }
 }
@@ -340,6 +412,7 @@ async function getLoginRecords(): Promise<{
   records: LoginRecord[];
   source: 'blobs' | 'memory';
 }> {
+  if (blobsDisabled) return { records: inMemoryLoginRecords, source: 'memory' };
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     const saved = await store.get('login_records', { type: 'json' });
@@ -348,20 +421,22 @@ async function getLoginRecords(): Promise<{
       return { records: inMemoryLoginRecords, source: 'blobs' };
     }
     return { records: inMemoryLoginRecords, source: 'blobs' };
-  } catch (err) {
-    console.warn('Failed to read login_records from Blobs:', err);
+  } catch {
+    blobsDisabled = true;
     return { records: inMemoryLoginRecords, source: 'memory' };
   }
 }
 
 async function saveLoginRecords(records: LoginRecord[]): Promise<'blobs' | 'memory'> {
   inMemoryLoginRecords = records;
+  persistLocalDb();
+  if (blobsDisabled) return 'memory';
   try {
     const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
     await store.setJSON('login_records', records);
     return 'blobs';
-  } catch (err) {
-    console.warn('Failed to save login_records to Blobs:', err);
+  } catch {
+    blobsDisabled = true;
     return 'memory';
   }
 }
