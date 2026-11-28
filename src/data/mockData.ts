@@ -50,8 +50,8 @@ export const DEMO_USERS: UserAccount[] = [
   {
     id: 'admin_haust',
     studentId: 'admin01',
-    name: '校信息审核员',
-    college: '校团委/信息化中心',
+    name: '站长管理员',
+    college: '站点运营维护',
     role: 'admin',
     avatarText: '管',
   },

@@ -709,7 +709,7 @@ export function ItemDetailModal({
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-zinc-950 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-600"
               >
-                访问官方通知 / 报名通道
+                访问原文通知 / 报名通道
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </>
@@ -726,7 +726,7 @@ export function ItemDetailModal({
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-zinc-950 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-cyan-600"
               >
-                前往学校官网原文查看
+                查看来源原文链接
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </>

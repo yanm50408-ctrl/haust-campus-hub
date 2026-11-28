@@ -912,7 +912,7 @@ export default async (req: Request) => {
           : '实名同学';
         const college = isNonEmptyString(postInput.college)
           ? postInput.college.trim()
-          : '河南科技大学';
+          : '校内同学';
         const avatarText = isNonEmptyString(postInput.avatarText)
           ? postInput.avatarText.trim()
           : authorName.slice(0, 1) || '友';

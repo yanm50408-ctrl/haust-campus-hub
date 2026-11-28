@@ -839,7 +839,7 @@ export function AdminDashboardView({
                 ['competitionLevels', '竞赛项目 · 级别'],
                 ['jobTypes', '兼职就业 · 类型'],
                 ['marketCategories', '二手交易 · 分类'],
-                ['officialDepartments', '官网信息 · 部门'],
+                ['officialDepartments', '校园通知 · 分类'],
               ] as [keyof CategoryConfig, string][]
             ).map(([key, label]) => (
               <button

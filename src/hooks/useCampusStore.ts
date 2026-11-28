@@ -1465,10 +1465,10 @@ export const SECTION_META: Record<
     desc: '教材书籍 · 数码外设 · 校内面交',
   },
   official: {
-    label: '官网信息发布',
-    shortLabel: '官网信息',
+    label: '校园通知聚合',
+    shortLabel: '校园通知',
     accent: 'text-cyan-600',
     badgeBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-    desc: '教务通知 · 评奖评优 · 校内官方公告',
+    desc: '教务考务 · 评奖评优 · 校内动态转发',
   },
 };

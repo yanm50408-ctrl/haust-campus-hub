@@ -328,7 +328,7 @@ export function ForumView({
           <p className="mt-1.5 max-w-sm text-xs text-slate-500 leading-relaxed">
             {searchQuery || activeCategory !== '全部' || activeCampus !== '全部校区'
               ? '尝试更换关键词或清除筛选条件查看更多内容。'
-              : '欢迎河科大同学在此畅所欲言，提问答疑、组队打卡、分享校园生活或发布失物互助。'}
+              : '欢迎同学们在此畅所欲言，提问答疑、组队打卡、分享校园生活或发布失物互助。'}
           </p>
           <button
             type="button"

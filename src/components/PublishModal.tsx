@@ -241,10 +241,10 @@ export function PublishModal({
     } else if (section === 'competition') {
       base.competition = {
         level: compLevel,
-        organizer: organizer.trim() || '河科大学生团队',
+        organizer: organizer.trim() || '学生自由团队',
         regStart: today,
         regDeadline: expiresAt,
-        requirements: requirements.trim() || '河科大在校生均可报名',
+        requirements: requirements.trim() || '在校同学均可报名',
         officialUrl: officialUrl.trim() || 'https://www.haust.edu.cn/',
       };
     } else if (section === 'job') {
@@ -565,12 +565,12 @@ export function PublishModal({
                   type="text"
                   value={organizer}
                   onChange={(e) => setOrganizer(e.target.value)}
-                  placeholder="学院/校团委/个人"
+                  placeholder="社团/学生团队/个人"
                   className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2"
                 />
               </div>
               <div className="col-span-2">
-                <label className="mb-1 block font-medium text-slate-700">官方通知链接</label>
+                <label className="mb-1 block font-medium text-slate-700">来源通知链接</label>
                 <input
                   type="url"
                   value={officialUrl}
@@ -774,12 +774,12 @@ export function PublishModal({
                   type="text"
                   value={officialDocNo}
                   onChange={(e) => setOfficialDocNo(e.target.value)}
-                  placeholder="如：河科大教〔2026〕45号"
+                  placeholder="如：教务通知〔2026〕第45号"
                   className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-medium text-slate-700">官网原文链接</label>
+                <label className="mb-1 block font-medium text-slate-700">来源原文链接</label>
                 <input
                   type="url"
                   value={officialNoticeUrl}

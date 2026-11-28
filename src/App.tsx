@@ -77,7 +77,7 @@ export function App() {
     { key: 'study', label: '学习资料', icon: BookOpen },
     { key: 'life', label: '兼职/二手', icon: ShoppingBag },
     { key: 'forum', label: '校园论坛', icon: MessageSquare },
-    { key: 'official', label: '官网信息', icon: Megaphone },
+    { key: 'official', label: '校园通知', icon: Megaphone },
   ];
 
   const mobileNavItems: { key: NavTab; label: string; icon: typeof Home }[] = [
@@ -112,7 +112,7 @@ export function App() {
                 河科汇
               </div>
               <div className="hidden truncate text-[11px] text-slate-500 lg:block">
-                河南科技大学校园综合信息平台
+                学生自建校园资料与生活互助社区（非官方）
               </div>
             </div>
           </button>
@@ -318,7 +318,7 @@ export function App() {
 
       {/* 平板 / 电脑页脚 */}
       <footer className="mx-auto mt-10 hidden max-w-7xl border-t border-slate-200 px-6 py-6 text-xs text-slate-400 md:flex md:items-center md:justify-between lg:px-8">
-        <span>© 2026 河科汇 · 河南科技大学校园综合信息服务平台</span>
+        <span>© 2026 河科汇 · 学生自建校园资料与生活互助社区（非官方平台）</span>
         <span>开元校区 · 西苑校区 ｜ 资料仅供校内学习交流</span>
       </footer>
 

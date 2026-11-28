@@ -61,8 +61,8 @@ const SECTION_CARDS: {
   },
   {
     key: 'official',
-    title: '官网信息',
-    subtitle: '教务考务 · 官方公告',
+    title: '校园通知',
+    subtitle: '教务考务 · 校内动态',
     icon: Megaphone,
     iconBg: 'bg-gradient-to-br from-cyan-600 to-sky-500',
     ring: 'hover:border-cyan-300',
@@ -152,7 +152,7 @@ export function HomeView({
           <div className="hidden gap-2 md:flex">
             {[
               { label: '学习资料', value: studyCount },
-              { label: '官网通知', value: officialCount },
+              { label: '校园通知', value: officialCount },
               { label: '累计下载', value: totalDownloads },
             ].map((s) => (
               <div key={s.label} className="min-w-[96px] rounded-2xl bg-slate-50 px-4 py-2.5">
@@ -387,8 +387,8 @@ export function HomeView({
             <aside>
               <div className="mb-3 flex items-end justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-zinc-950 md:text-lg">官网通知</h2>
-                  <p className="mt-0.5 text-xs text-slate-500">教务处 · 学工部 · 图书馆</p>
+                  <h2 className="text-base font-bold text-zinc-950 md:text-lg">校园通知</h2>
+                  <p className="mt-0.5 text-xs text-slate-500">教务考务 · 校内动态转发</p>
                 </div>
                 <button
                   type="button"
