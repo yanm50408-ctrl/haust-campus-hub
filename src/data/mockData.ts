@@ -1667,6 +1667,48 @@ sq_map = {x: x**2 for x in range(10) if x % 2 == 0}
       officialUrl: 'https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19029',
     },
   },
+  {
+    id: 'official-521',
+    section: 'official',
+    title: '关于学校24小时值班安排的通知',
+    summary: '学校发布24小时值班安排通知，具体安排见官网原文。',
+    content:
+      '河南科技大学发布学校24小时值班安排的通知。值班的具体安排以学校官网通知原文为准。',
+    authorId: 'admin_haust',
+    authorName: '河南科技大学',
+    source: '学校官网通知公告',
+    publishedAt: '2026-11-27',
+    expiresAt: '2027-01-18',
+    status: 'verified',
+    views: 0,
+    tags: ['值班安排', '校园公告'],
+    official: {
+      department: '河南科技大学',
+      category: '校园公告',
+      officialUrl: 'https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=347591',
+    },
+  },
+  {
+    id: 'official-522',
+    section: 'official',
+    title: '关于组织2027届拟报考研究生学生参与教育部教育考试院调研的通知',
+    summary: '教务处组织2027届拟报考研究生学生参与教育部教育考试院调研，具体安排见官网原文。',
+    content:
+      '河南科技大学教务处组织2027届拟报考研究生学生参与教育部教育考试院调研。调研的具体安排以教务处通知原文为准。',
+    authorId: 'admin_haust',
+    authorName: '河南科技大学教务处',
+    source: '教务处官网通知公告',
+    publishedAt: '2026-11-06',
+    expiresAt: '2027-01-18',
+    status: 'verified',
+    views: 0,
+    tags: ['考研', '调研', '2027届'],
+    official: {
+      department: '教务处',
+      category: '教务通知',
+      officialUrl: 'https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=18969',
+    },
+  },
 ];
 
 export const INITIAL_REPORTS: ReportItem[] = [
