@@ -1,4 +1,5 @@
 import type {
+  CampusItem,
   ForumComment,
   ForumPost,
   LoginRecord,
@@ -45,6 +46,7 @@ function normalizePost(raw: ForumPost): ForumPost {
 
 export interface ForumBundleResult {
   posts: ForumPost[] | null;
+  campusItems: CampusItem[] | null;
   announcement: SiteAnnouncement | null;
   publicStats: {
     totalDownloads: number;
@@ -65,7 +67,7 @@ export const forumApi = {
         cache: 'no-store',
       });
       if (!isJsonResponse(res)) {
-        return { posts: null, announcement: null, publicStats: null, isRemote: false };
+        return { posts: null, campusItems: null, announcement: null, publicStats: null, isRemote: false };
       }
       const json = await res.json();
       const rawList = Array.isArray(json.posts)
@@ -98,15 +100,16 @@ export const forumApi = {
             : null;
         return {
           posts: rawList.map(normalizePost),
+          campusItems: Array.isArray(json.campusItems) ? (json.campusItems as CampusItem[]) : null,
           announcement,
           publicStats,
           isRemote: true,
         };
       }
-      return { posts: null, announcement: null, publicStats: null, isRemote: false };
+      return { posts: null, campusItems: null, announcement: null, publicStats: null, isRemote: false };
     } catch (err) {
       console.warn('后端论坛服务不可达，保持本地缓存:', err);
-      return { posts: null, announcement: null, publicStats: null, isRemote: false };
+      return { posts: null, campusItems: null, announcement: null, publicStats: null, isRemote: false };
     }
   },
 
@@ -418,5 +421,34 @@ export const forumApi = {
     } catch {
       return false;
     }
+  },
+
+  /**
+   * 发布校园兼职/二手/资料条目到云端后端
+   */
+  async createCampusItem(
+    item: CampusItem
+  ): Promise<{ item: CampusItem | null; isRemote: boolean; error?: string }> {
+    try {
+      const res = await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'create_item', item }),
+      });
+      if (hasJsonPayload(res)) {
+        const json = await res.json();
+        if (res.ok && json.success && json.item) {
+          return { item: json.item as CampusItem, isRemote: true };
+        }
+        return {
+          item: null,
+          isRemote: true,
+          error: typeof json.error === 'string' ? json.error : '发布失败',
+        };
+      }
+    } catch {
+      // 降级本地保存
+    }
+    return { item: null, isRemote: false };
   },
 };

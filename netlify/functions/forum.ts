@@ -1,6 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import { FORUM_SEED_POSTS } from '../../src/data/forumSeed.ts';
 import type {
+  CampusItem,
   ForumComment,
   ForumPost,
   LoginRecord,
@@ -183,6 +184,32 @@ function normalizeAnnouncement(raw: unknown): SiteAnnouncement | null {
 
 // 内存回退缓存（仅用于无 Netlify Blobs 环境下的本地函数运行）
 let inMemoryPosts: ForumPost[] = cloneSeedPosts();
+let inMemoryCampusItems: CampusItem[] = [];
+
+async function getCampusItems(): Promise<{ items: CampusItem[]; source: 'blobs' | 'memory' }> {
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    const saved = await store.get('campus_items', { type: 'json' });
+    if (Array.isArray(saved)) {
+      inMemoryCampusItems = saved as CampusItem[];
+      return { items: inMemoryCampusItems, source: 'blobs' };
+    }
+    return { items: inMemoryCampusItems, source: 'blobs' };
+  } catch {
+    return { items: inMemoryCampusItems, source: 'memory' };
+  }
+}
+
+async function saveCampusItems(items: CampusItem[]): Promise<'blobs' | 'memory'> {
+  inMemoryCampusItems = items;
+  try {
+    const store = getStore({ name: 'haust_forum_store', consistency: 'strong' });
+    await store.setJSON('campus_items', items);
+    return 'blobs';
+  } catch {
+    return 'memory';
+  }
+}
 let inMemoryAnnouncement: SiteAnnouncement | null = null;
 let inMemoryStats: PersistedSiteStats = createEmptyStats();
 let inMemoryLoginRecords: LoginRecord[] = [];
@@ -415,10 +442,11 @@ export default async (req: Request) => {
 
   try {
     if (req.method === 'GET') {
-      const [{ posts, source }, { announcement }, { stats }] = await Promise.all([
+      const [{ posts, source }, { announcement }, { stats }, { items: campusItems }] = await Promise.all([
         getLivePosts(),
         getSiteAnnouncement(),
         getSiteStats(),
+        getCampusItems(),
       ]);
       const publicAnnouncement =
         announcement && announcement.isActive && announcement.content.trim().length > 0
@@ -430,6 +458,7 @@ export default async (req: Request) => {
           count: posts.length,
           data: posts,
           posts,
+          campusItems,
           announcement: publicAnnouncement,
           publicStats: {
             totalDownloads: stats.totalDownloads,
@@ -1015,6 +1044,64 @@ export default async (req: Request) => {
         const source = await saveLivePosts(filtered);
         return new Response(
           JSON.stringify({ success: true, count: filtered.length, posts: filtered, source }),
+          { status: 200, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'create_item') {
+        const rawItem = isPlainObject(body.item) ? body.item : null;
+        if (!rawItem || !isNonEmptyString(rawItem.title) || !isNonEmptyString(rawItem.content)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '请填写完整的信息标题和详细描述', message: '请填写完整的信息标题和详细描述' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        if (!isValidLoggedInUserId(rawItem.authorId)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '请先登录后再发布信息', message: '请先登录后再发布信息' }),
+            { status: 401, headers: responseHeaders }
+          );
+        }
+        const existingRes = await getCampusItems();
+        const newItem: CampusItem = {
+          ...(rawItem as unknown as CampusItem),
+          id: isNonEmptyString(rawItem.id) ? rawItem.id.trim() : `campus-item-${Date.now()}`,
+          publishedAt: formatBeijingDate(),
+          views: 1,
+          status: 'verified',
+        };
+        const updated = [newItem, ...existingRes.items];
+        const source = await saveCampusItems(updated);
+        return new Response(
+          JSON.stringify({ success: true, item: newItem, campusItems: updated, source }),
+          { status: 201, headers: responseHeaders }
+        );
+      }
+
+      if (action === 'delete_item') {
+        const rawItemId = body.itemId;
+        if (!isNonEmptyString(rawItemId)) {
+          return new Response(
+            JSON.stringify({ success: false, error: '缺少 itemId 参数', message: '缺少 itemId 参数' }),
+            { status: 400, headers: responseHeaders }
+          );
+        }
+        const existingRes = await getCampusItems();
+        const target = existingRes.items.find((i) => i.id === rawItemId.trim());
+        const isAdmin = isAdminAuthorized(body.adminCode);
+        const isOwner =
+          isValidLoggedInUserId(body.authorId) &&
+          Boolean(target && target.authorId === body.authorId.trim());
+        if (!isAdmin && !isOwner) {
+          return new Response(
+            JSON.stringify({ success: false, error: '无权删除该条信息', message: '无权删除该条信息' }),
+            { status: 403, headers: responseHeaders }
+          );
+        }
+        const filtered = existingRes.items.filter((i) => i.id !== rawItemId.trim());
+        const source = await saveCampusItems(filtered);
+        return new Response(
+          JSON.stringify({ success: true, campusItems: filtered, source }),
           { status: 200, headers: responseHeaders }
         );
       }

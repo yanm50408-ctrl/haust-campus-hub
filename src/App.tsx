@@ -8,18 +8,20 @@ import {
   GraduationCap,
   Megaphone,
   MessageSquare,
+  ShoppingBag,
 } from 'lucide-react';
 import type { CampusItem, SectionType } from './types/campus';
 import { useCampusStore } from './hooks/useCampusStore';
 import { HomeView } from './components/HomeView';
 import { SectionExplorer } from './components/SectionExplorer';
+import { LifeHubView } from './components/LifeHubView';
 import { ItemDetailModal } from './components/ItemDetailModal';
 import { PublishModal } from './components/PublishModal';
 import { UserCenterView } from './components/UserCenterView';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { ForumView } from './components/ForumView';
 
-type NavTab = 'home' | SectionType | 'forum' | 'user' | 'admin';
+type NavTab = 'home' | SectionType | 'life' | 'forum' | 'user' | 'admin';
 
 const isSectionTab = (tab: NavTab): tab is SectionType =>
   tab === 'study' || tab === 'competition' || tab === 'job' || tab === 'market' || tab === 'official';
@@ -73,6 +75,7 @@ export function App() {
   const navItems: { key: NavTab; label: string; icon: typeof Home }[] = [
     { key: 'home', label: '首页', icon: Home },
     { key: 'study', label: '学习资料', icon: BookOpen },
+    { key: 'life', label: '兼职/二手', icon: ShoppingBag },
     { key: 'forum', label: '校园论坛', icon: MessageSquare },
     { key: 'official', label: '官网信息', icon: Megaphone },
   ];
@@ -207,6 +210,17 @@ export function App() {
             onSelectItem={handleSelectItem}
             onOpenPublish={() => handleOpenPublish('study')}
             forumCount={store.forumPosts.length}
+          />
+        )}
+
+        {activeTab === 'life' && (
+          <LifeHubView
+            items={store.items}
+            categories={store.categories}
+            favorites={store.favorites}
+            onToggleFavorite={store.toggleFavorite}
+            onSelectItem={handleSelectItem}
+            onOpenPublish={(sec) => handleOpenPublish(sec)}
           />
         )}
 

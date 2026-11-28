@@ -23,12 +23,12 @@ import {
 } from '../data/mockData';
 import { forumApi } from '../services/forumApi';
 
-export const ACTIVE_SECTIONS: SectionType[] = ['study', 'official'];
+export const ACTIVE_SECTIONS: SectionType[] = ['study', 'job', 'market', 'official'];
 
 export const ADMIN_ACCESS_CODE = '042214';
 
 const STORAGE_KEYS = {
-  items: 'haust_hub_items_v8_detailed_notes',
+  items: 'haust_hub_items_v9_with_job_market',
   reports: 'haust_hub_reports_v4_clean',
   favorites: 'haust_hub_favorites_v4_clean',
   categories: 'haust_hub_categories_v5_all_colleges',
@@ -544,11 +544,18 @@ export function useCampusStore() {
   const refreshForumPosts = useCallback(async () => {
     setIsSyncingForum(true);
     try {
-      const { posts, announcement, publicStats, isRemote } = await forumApi.getPosts();
+      const { posts, campusItems, announcement, publicStats, isRemote } = await forumApi.getPosts();
       setIsRemoteForum(isRemote);
       if (isRemote) {
         if (Array.isArray(posts) && posts.every(isForumPost)) {
           setForumPosts(posts);
+        }
+        if (Array.isArray(campusItems) && campusItems.length > 0) {
+          setItems((prev) => {
+            const existingIds = new Set(prev.map((i) => i.id));
+            const newRemoteItems = campusItems.filter((ci) => ci && ci.id && !existingIds.has(ci.id));
+            return newRemoteItems.length > 0 ? [...newRemoteItems, ...prev] : prev;
+          });
         }
         setSiteAnnouncement(announcement);
         if (publicStats) {
@@ -835,6 +842,7 @@ export function useCampusStore() {
 
   const addItem = useCallback((newItem: CampusItem) => {
     setItems((prev) => [newItem, ...prev]);
+    void forumApi.createCampusItem(newItem);
   }, []);
 
   const updateItem = useCallback((id: string, patch: Partial<CampusItem>) => {
