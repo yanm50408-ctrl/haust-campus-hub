@@ -1,8 +1,18 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-15T12:51:54+08:00",
+  "updatedAt": "2026-12-16T00:01:19+08:00",
   "featured": [],
-  "announcements": [],
+  "announcements": [
+    {
+      "id": "ann-19369",
+      "title": "关于2027年全国硕士研究生招生考试停课的通知",
+      "department": "教务处",
+      "content": "河南科技大学教务处2026年12月15日发布：关于2027年全国硕士研究生招生考试停课的通知。停课安排详情见原文。原文链接：https://jwc.haust.edu.cn/info/1101/19369.htm",
+      "sourceName": "河南科技大学教务处",
+      "sourceUrl": "https://jwc.haust.edu.cn/info/1101/19369.htm",
+      "publishedAt": "2026-12-15"
+    }
+  ],
   "resources": [
     {
       "id": "res-mech-01",
