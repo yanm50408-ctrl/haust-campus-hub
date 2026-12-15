@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-15T12:02:28+08:00",
+  "updatedAt": "2026-12-15T12:24:09+08:00",
   "featured": [],
   "announcements": [],
   "resources": [
@@ -44,9 +44,9 @@
       "publishedAt": "2026-12-06"
     },
     {
-      "id": "res-math-01",
+      "id": "res-lh-01",
       "title": "高等数学A 习题课",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "高等数学",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -57,9 +57,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-02",
+      "id": "res-lh-02",
       "title": "高等数学D 2024年秋季",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "高等数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -70,9 +70,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-03",
+      "id": "res-lh-03",
       "title": "高等数学D 2025年秋季",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "高等数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -83,9 +83,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-04",
+      "id": "res-lh-04",
       "title": "高等数学A2 2023年春季",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "高等数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -96,9 +96,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-05",
+      "id": "res-lh-05",
       "title": "线性代数（中国科学技术大学）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "线性代数",
       "materialType": "教材",
       "fileType": "pdf",
@@ -109,9 +109,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-06",
+      "id": "res-lh-06",
       "title": "线性代数B1 习题课",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "线性代数",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -122,9 +122,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-07",
+      "id": "res-lh-07",
       "title": "线性代数期中试卷（清华大学）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "线性代数",
       "materialType": "模拟试题",
       "fileType": "pdf",
@@ -135,9 +135,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-08",
+      "id": "res-lh-08",
       "title": "线性代数（上海科技大学）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "线性代数",
       "materialType": "教材",
       "fileType": "pdf",
@@ -148,9 +148,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-09",
+      "id": "res-lh-09",
       "title": "概率论与数理统计讲义",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "概率论与数理统计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -163,7 +163,7 @@
     {
       "id": "res-exam-01",
       "title": "考研高等数学基础",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研高等数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -176,7 +176,7 @@
     {
       "id": "res-exam-02",
       "title": "考研数学概念精讲",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -189,7 +189,7 @@
     {
       "id": "res-exam-03",
       "title": "考研数学计算",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -202,7 +202,7 @@
     {
       "id": "res-exam-04",
       "title": "考研英语阅读来源",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -215,7 +215,7 @@
     {
       "id": "res-exam-05",
       "title": "考研数学一 2026年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -228,7 +228,7 @@
     {
       "id": "res-exam-06",
       "title": "考研数学二 2026年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -241,7 +241,7 @@
     {
       "id": "res-exam-07",
       "title": "考研数学三 2026年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学三",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -254,7 +254,7 @@
     {
       "id": "res-exam-08",
       "title": "考研数学高频考点",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -267,7 +267,7 @@
     {
       "id": "res-exam-09",
       "title": "考研国家线 2022–2026",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研",
       "materialType": "备考资料",
       "fileType": "pdf",
@@ -280,7 +280,7 @@
     {
       "id": "res-exam-10",
       "title": "考研英语 2002年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -293,7 +293,7 @@
     {
       "id": "res-exam-11",
       "title": "考研英语 2008年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -306,7 +306,7 @@
     {
       "id": "res-exam-12",
       "title": "考研英语一 2016年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -319,7 +319,7 @@
     {
       "id": "res-exam-13",
       "title": "考研英语一 2025年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -332,7 +332,7 @@
     {
       "id": "res-exam-14",
       "title": "考研英语二 2025年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -345,7 +345,7 @@
     {
       "id": "res-exam-15",
       "title": "考研英语一 2024年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -358,7 +358,7 @@
     {
       "id": "res-exam-16",
       "title": "考研英语二 2024年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -369,9 +369,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-10",
+      "id": "res-lh-10",
       "title": "概率论与数理统计 第6章",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "概率论与数理统计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -384,7 +384,7 @@
     {
       "id": "res-exam-17",
       "title": "考研政治规划（2019）",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研政治",
       "materialType": "备考资料",
       "fileType": "pdf",
@@ -397,7 +397,7 @@
     {
       "id": "res-exam-18",
       "title": "考研数学基础（张宇，2019）",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -408,9 +408,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-01",
+      "id": "res-med-01",
       "title": "农学：耕作学",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "耕作学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -421,9 +421,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-02",
+      "id": "res-med-02",
       "title": "农学：农业经济学原理",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "农业经济学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -434,9 +434,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-03",
+      "id": "res-med-03",
       "title": "农学：作物生理学",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "作物生理学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -447,9 +447,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-04",
+      "id": "res-med-04",
       "title": "农学：土壤资源学",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "土壤资源学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -460,9 +460,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-05",
+      "id": "res-med-05",
       "title": "农学：农业法（SOFA 2024）",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "农业法",
       "materialType": "教材",
       "fileType": "pdf",
@@ -473,9 +473,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-06",
+      "id": "res-med-06",
       "title": "农学：奶业与农民",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "奶业科学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -486,9 +486,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-07",
+      "id": "res-med-07",
       "title": "农学：园艺学基础",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "园艺学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -499,9 +499,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-01",
+      "id": "res-lh-11",
       "title": "大学物理II 复习资料",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "大学物理",
       "materialType": "期末复习",
       "fileType": "pdf",
@@ -514,7 +514,7 @@
     {
       "id": "res-cs-01",
       "title": "Java Web 入门指南",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "Java Web",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -527,7 +527,7 @@
     {
       "id": "res-hum-01",
       "title": "哲学导论（OpenStax）",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "哲学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -540,7 +540,7 @@
     {
       "id": "res-econ-01",
       "title": "管理学原理",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "管理学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -553,7 +553,7 @@
     {
       "id": "res-hum-02",
       "title": "逻辑学（forall x）",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "逻辑学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -566,7 +566,7 @@
     {
       "id": "res-cs-02",
       "title": "人工智能导论 第1章",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "人工智能导论",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -579,7 +579,7 @@
     {
       "id": "res-hum-03",
       "title": "伦理学（Thilly）",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "伦理学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -590,9 +590,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-08",
+      "id": "res-med-08",
       "title": "农学：遗传学（孟德尔）",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "遗传学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -605,7 +605,7 @@
     {
       "id": "res-econ-02",
       "title": "市场营销",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "市场营销",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -616,9 +616,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-chem-01",
+      "id": "res-lh-12",
       "title": "物理化学 第3章",
-      "discipline": "化学",
+      "discipline": "高等数学与理化",
       "course": "物理化学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -629,9 +629,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-01",
+      "id": "res-med-09",
       "title": "分子生物学（MIT 7.28）试题",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "分子生物学",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -644,7 +644,7 @@
     {
       "id": "res-econ-03",
       "title": "市场营销导论",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "市场营销",
       "materialType": "教材",
       "fileType": "pdf",
@@ -657,7 +657,7 @@
     {
       "id": "res-hum-04",
       "title": "心理学导论（耶鲁大学）",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "心理学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -670,7 +670,7 @@
     {
       "id": "res-hum-05",
       "title": "地理（高二）讲义",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "地理",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -696,7 +696,7 @@
     {
       "id": "res-hum-06",
       "title": "心理学（OpenStax）第2版",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "心理学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -709,7 +709,7 @@
     {
       "id": "res-cs-03",
       "title": "机器学习：统计学习导论（R版）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "机器学习",
       "materialType": "教材",
       "fileType": "pdf",
@@ -722,7 +722,7 @@
     {
       "id": "res-hum-07",
       "title": "社会学（OpenStax）第3版",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "社会学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -748,7 +748,7 @@
     {
       "id": "res-hum-08",
       "title": "中外历史纲要（2）",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "历史",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -761,7 +761,7 @@
     {
       "id": "res-cs-04",
       "title": "机器学习（MIT 6.867）第1讲",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "机器学习",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -785,9 +785,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-law-01",
+      "id": "res-econ-04",
       "title": "刑法总则",
-      "discipline": "法学",
+      "discipline": "经管与法学",
       "course": "刑法",
       "materialType": "教材",
       "fileType": "pdf",
@@ -798,9 +798,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-law-02",
+      "id": "res-econ-05",
       "title": "民法讲义",
-      "discipline": "法学",
+      "discipline": "经管与法学",
       "course": "民法",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -813,7 +813,7 @@
     {
       "id": "res-cs-05",
       "title": "机器学习（MIT 6.867）第2讲",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "机器学习",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -826,7 +826,7 @@
     {
       "id": "res-hum-09",
       "title": "世界史（OpenStax）上卷",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "世界史",
       "materialType": "教材",
       "fileType": "pdf",
@@ -852,7 +852,7 @@
     {
       "id": "res-cs-06",
       "title": "机器学习（MIT 6.867）第5讲",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "机器学习",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -865,7 +865,7 @@
     {
       "id": "res-hum-10",
       "title": "世界史（OpenStax）下卷",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "世界史",
       "materialType": "教材",
       "fileType": "pdf",
@@ -876,9 +876,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-civil-01",
+      "id": "res-mech-03",
       "title": "土木工程：不锈钢耐腐蚀",
-      "discipline": "土木工程",
+      "discipline": "机械与车辆",
       "course": "土木工程",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -891,7 +891,7 @@
     {
       "id": "res-cs-07",
       "title": "机器学习：神经网络基础（浙江大学）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "机器学习",
       "materialType": "教材",
       "fileType": "pdf",
@@ -904,7 +904,7 @@
     {
       "id": "res-ee-01",
       "title": "通信原理（MIT 6.02）",
-      "discipline": "电子信息",
+      "discipline": "电子与电气",
       "course": "通信原理",
       "materialType": "教材",
       "fileType": "pdf",
@@ -917,7 +917,7 @@
     {
       "id": "res-hum-11",
       "title": "心理学（MIT 9.00SC）第1讲",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "心理学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -928,9 +928,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-02",
+      "id": "res-lh-13",
       "title": "大学物理II 笔记",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "大学物理",
       "materialType": "课程笔记",
       "fileType": "pdf",
@@ -943,7 +943,7 @@
     {
       "id": "res-lang-07",
       "title": "法语 第7讲（北京外国语大学）",
-      "discipline": "外语",
+      "discipline": "外语与四六级",
       "course": "法语",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -956,7 +956,7 @@
     {
       "id": "res-cs-08",
       "title": "网络安全（雪城大学）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "网络安全",
       "materialType": "教材",
       "fileType": "pdf",
@@ -969,7 +969,7 @@
     {
       "id": "res-hum-12",
       "title": "世界史纲要（上）",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "世界史纲要",
       "materialType": "教材",
       "fileType": "pdf",
@@ -982,7 +982,7 @@
     {
       "id": "res-hum-13",
       "title": "心理学（MIT 9.00SC）第4讲",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "心理学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -995,7 +995,7 @@
     {
       "id": "res-lang-08",
       "title": "法语 第13讲（北京外国语大学）",
-      "discipline": "外语",
+      "discipline": "外语与四六级",
       "course": "法语",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1006,9 +1006,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-02",
+      "id": "res-med-10",
       "title": "临床内科学讲义",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "临床医学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1021,7 +1021,7 @@
     {
       "id": "res-hum-14",
       "title": "心理学（MIT 9.00SC）第7讲",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "心理学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1032,9 +1032,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-03",
+      "id": "res-med-11",
       "title": "临床外科学讲义",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "临床医学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1047,7 +1047,7 @@
     {
       "id": "res-hum-15",
       "title": "心理学（MIT 9.00SC）第13讲",
-      "discipline": "人文社科",
+      "discipline": "思政与人文通识",
       "course": "心理学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1058,9 +1058,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-04",
+      "id": "res-med-12",
       "title": "临床妇儿科学讲义",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "临床医学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1073,7 +1073,7 @@
     {
       "id": "res-ee-02",
       "title": "电路与电子学（MIT 6.002）第1讲",
-      "discipline": "电子信息",
+      "discipline": "电子与电气",
       "course": "电路与电子学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1084,9 +1084,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-05",
+      "id": "res-med-13",
       "title": "推拿儿科讲义",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "推拿学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1099,7 +1099,7 @@
     {
       "id": "res-ee-03",
       "title": "电路与电子学（MIT 6.002）第2讲",
-      "discipline": "电子信息",
+      "discipline": "电子与电气",
       "course": "电路与电子学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1110,9 +1110,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-06",
+      "id": "res-med-14",
       "title": "精神分裂症教案",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "精神病学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1123,9 +1123,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-mate-01",
+      "id": "res-lh-14",
       "title": "材料科学（MIT 3.012）第1讲",
-      "discipline": "材料科学",
+      "discipline": "高等数学与理化",
       "course": "材料科学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1136,9 +1136,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-07",
+      "id": "res-med-15",
       "title": "精神病学大纲",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "精神病学",
       "materialType": "考试大纲",
       "fileType": "pdf",
@@ -1149,9 +1149,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-mate-02",
+      "id": "res-lh-15",
       "title": "材料科学（MIT 3.012）第1讲",
-      "discipline": "材料科学",
+      "discipline": "高等数学与理化",
       "course": "材料科学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1164,7 +1164,7 @@
     {
       "id": "res-cs-09",
       "title": "软件工程（Connexions）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "软件工程",
       "materialType": "教材",
       "fileType": "pdf",
@@ -1175,9 +1175,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-08",
+      "id": "res-med-16",
       "title": "颅骨骨折（StatPearls）",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "临床医学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1190,7 +1190,7 @@
     {
       "id": "res-exam-19",
       "title": "行测 2024年真题（浙江C卷）",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "行测",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1203,7 +1203,7 @@
     {
       "id": "res-exam-20",
       "title": "行测 2017年真题（内蒙古）",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "行测",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1214,9 +1214,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-03",
+      "id": "res-lh-16",
       "title": "大学物理II 笔记（上）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "大学物理",
       "materialType": "课程笔记",
       "fileType": "pdf",
@@ -1227,9 +1227,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-04",
+      "id": "res-lh-17",
       "title": "大学物理II 笔记（下）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "大学物理",
       "materialType": "课程笔记",
       "fileType": "pdf",
@@ -1240,9 +1240,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-05",
+      "id": "res-lh-18",
       "title": "大学物理复习资料",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "大学物理",
       "materialType": "期末复习",
       "fileType": "pdf",
@@ -1255,7 +1255,7 @@
     {
       "id": "res-exam-21",
       "title": "考研英语一 2017年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1268,7 +1268,7 @@
     {
       "id": "res-exam-22",
       "title": "行测 2016年真题（内蒙古）",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "行测",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1281,7 +1281,7 @@
     {
       "id": "res-exam-23",
       "title": "考研英语一 2019年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1294,7 +1294,7 @@
     {
       "id": "res-exam-24",
       "title": "申论 2024年国考真题（行政执法）",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "申论",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1307,7 +1307,7 @@
     {
       "id": "res-exam-25",
       "title": "考研英语一 2021年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1320,7 +1320,7 @@
     {
       "id": "res-exam-26",
       "title": "考研英语一 2023年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1333,7 +1333,7 @@
     {
       "id": "res-exam-27",
       "title": "事业单位B类 2019年综合",
-      "discipline": "事业单位",
+      "discipline": "考研与学科竞赛",
       "course": "事业单位B类",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1346,7 +1346,7 @@
     {
       "id": "res-exam-28",
       "title": "考研英语二 2017年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1359,7 +1359,7 @@
     {
       "id": "res-exam-29",
       "title": "事业单位E类 2024年湖北",
-      "discipline": "事业单位",
+      "discipline": "考研与学科竞赛",
       "course": "事业单位E类",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1372,7 +1372,7 @@
     {
       "id": "res-exam-30",
       "title": "考研英语二 2019年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1385,7 +1385,7 @@
     {
       "id": "res-exam-31",
       "title": "考研英语二 2021年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1398,7 +1398,7 @@
     {
       "id": "res-exam-32",
       "title": "考研英语二 2023年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1409,9 +1409,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-06",
+      "id": "res-lh-19",
       "title": "大学物理实验II",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "大学物理",
       "materialType": "实验指导",
       "fileType": "pdf",
@@ -1630,9 +1630,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-33",
+      "id": "res-cs-10",
       "title": "全国计算机等级考试 一级 WPS Office",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "一级 WPS Office",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1643,9 +1643,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-34",
+      "id": "res-cs-11",
       "title": "全国计算机等级考试 一级 MS Office",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "一级 MS Office",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1656,9 +1656,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-35",
+      "id": "res-cs-12",
       "title": "全国计算机等级考试 三级 信息安全",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "三级 信息安全",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1669,9 +1669,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-36",
+      "id": "res-cs-13",
       "title": "全国计算机等级考试 四级 网络工程师",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "四级 网络工程师",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1682,9 +1682,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-37",
+      "id": "res-cs-14",
       "title": "全国计算机等级考试 四级 操作系统",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "四级 操作系统",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1695,9 +1695,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-38",
+      "id": "res-exam-33",
       "title": "考研数学二 2020年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1708,9 +1708,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-01",
+      "id": "res-exam-34",
       "title": "综合素质 2021年练",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "综合素质",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -1721,9 +1721,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-39",
+      "id": "res-exam-35",
       "title": "考研数学一 2021年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1734,9 +1734,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-40",
+      "id": "res-exam-36",
       "title": "考研数学三 2021年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学三",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1747,9 +1747,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-41",
+      "id": "res-exam-37",
       "title": "考研数学三 2019年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学三",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -1760,9 +1760,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-04",
+      "id": "res-econ-06",
       "title": "金融经济学 25讲",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "金融学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1773,9 +1773,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-09",
+      "id": "res-med-17",
       "title": "生理学讲义（MD0007）",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "生理学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1786,9 +1786,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-11",
+      "id": "res-lh-20",
       "title": "数学分析（中国科学技术大学）上册",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "数学分析",
       "materialType": "教材",
       "fileType": "pdf",
@@ -1799,9 +1799,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-05",
+      "id": "res-econ-07",
       "title": "金融学原理复习资料",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "金融学",
       "materialType": "期末复习",
       "fileType": "pdf",
@@ -1812,9 +1812,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-06",
+      "id": "res-econ-08",
       "title": "市场营销原理（明尼苏达大学）",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "市场营销",
       "materialType": "教材",
       "fileType": "pdf",
@@ -1825,9 +1825,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-12",
+      "id": "res-lh-21",
       "title": "数学分析习题课",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "数学分析",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -1838,9 +1838,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-10",
+      "id": "res-med-18",
       "title": "药理学（Palmer 生化药理）",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "药理学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -1851,9 +1851,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-13",
+      "id": "res-lh-22",
       "title": "高等代数（北京大学）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "高等代数",
       "materialType": "教材",
       "fileType": "pdf",
@@ -1864,9 +1864,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-law-03",
+      "id": "res-econ-09",
       "title": "法律基础（华图·军队文职）",
-      "discipline": "法学",
+      "discipline": "经管与法学",
       "course": "法学",
       "materialType": "备考资料",
       "fileType": "pdf",
@@ -1877,9 +1877,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-14",
+      "id": "res-lh-23",
       "title": "高等代数（南开大学）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "高等代数",
       "materialType": "教材",
       "fileType": "pdf",
@@ -1890,9 +1890,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-15",
+      "id": "res-lh-24",
       "title": "复变函数（中国科学技术大学）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "复变函数",
       "materialType": "教材",
       "fileType": "pdf",
@@ -1903,9 +1903,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-11",
+      "id": "res-med-19",
       "title": "免疫学导论 第1讲",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "免疫学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1916,9 +1916,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-16",
+      "id": "res-lh-25",
       "title": "复变函数讲义",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "复变函数",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1929,9 +1929,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-12",
+      "id": "res-med-20",
       "title": "护理学临床操作",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "护理学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1942,9 +1942,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-13",
+      "id": "res-med-21",
       "title": "常用方剂集",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "方剂学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1955,9 +1955,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-14",
+      "id": "res-med-22",
       "title": "偏方集（1）",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "方剂学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1968,9 +1968,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-10",
+      "id": "res-cs-15",
       "title": "C语言程序设计 第0课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1981,9 +1981,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-law-04",
+      "id": "res-econ-10",
       "title": "民法（孟祥贵，2020）",
-      "discipline": "法学",
+      "discipline": "经管与法学",
       "course": "民法",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -1994,9 +1994,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-15",
+      "id": "res-med-23",
       "title": "偏方集（2）",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "方剂学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2007,9 +2007,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-17",
+      "id": "res-lh-26",
       "title": "数值分析（上海交通大学）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "数值分析",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2020,9 +2020,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-07",
+      "id": "res-lh-27",
       "title": "量子力学（北京师范大学）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "量子力学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2033,9 +2033,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-07",
+      "id": "res-econ-11",
       "title": "组织行为学（OpenStax）",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "组织行为学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2046,9 +2046,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-08",
+      "id": "res-econ-12",
       "title": "会计学（OpenStax）上卷",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "会计学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2059,9 +2059,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-08",
+      "id": "res-lh-28",
       "title": "量子力学入门（北京师范大学）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "量子力学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2072,9 +2072,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-09",
+      "id": "res-econ-13",
       "title": "管理学（OpenStax）",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "管理学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2085,9 +2085,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-09",
+      "id": "res-lh-29",
       "title": "量子力学（Zwiebach）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "量子力学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2098,9 +2098,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-10",
+      "id": "res-lh-30",
       "title": "热力学与统计物理（西安交通大学）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "热力学与统计物理",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2111,9 +2111,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-10",
+      "id": "res-econ-14",
       "title": "市场营销（OpenStax）",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "市场营销",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2124,9 +2124,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-11",
+      "id": "res-lh-31",
       "title": "热力学与统计物理（GitHub）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "热力学与统计物理",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2137,9 +2137,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-12",
+      "id": "res-lh-32",
       "title": "电动力学（复旦大学）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "电动力学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2150,9 +2150,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-11",
+      "id": "res-cs-16",
       "title": "C语言程序设计 第1课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2163,9 +2163,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-13",
+      "id": "res-lh-33",
       "title": "光学（清华大学）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "光学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2176,9 +2176,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-18",
+      "id": "res-lh-34",
       "title": "实分析（MIT 18.100B）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "实分析",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2189,9 +2189,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-phys-14",
+      "id": "res-lh-35",
       "title": "固体物理（清华大学）",
-      "discipline": "物理",
+      "discipline": "高等数学与理化",
       "course": "固体物理",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2202,9 +2202,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-12",
+      "id": "res-cs-17",
       "title": "C语言程序设计 第2课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2215,9 +2215,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-13",
+      "id": "res-cs-18",
       "title": "C语言程序设计 第3课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2228,9 +2228,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-14",
+      "id": "res-cs-19",
       "title": "C语言程序设计 第4课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2241,9 +2241,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-15",
+      "id": "res-cs-20",
       "title": "C语言程序设计 第5课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2254,9 +2254,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-16",
+      "id": "res-cs-21",
       "title": "C语言程序设计 第6课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2267,9 +2267,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-17",
+      "id": "res-cs-22",
       "title": "C语言程序设计 第7课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2280,9 +2280,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-18",
+      "id": "res-cs-23",
       "title": "C语言程序设计 第8课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2293,9 +2293,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-19",
+      "id": "res-cs-24",
       "title": "C语言程序设计 第10课",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "C语言程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2306,9 +2306,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-20",
+      "id": "res-cs-25",
       "title": "Python程序设计（廖雪峰）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "Python程序设计",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2345,9 +2345,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-01",
+      "id": "res-hum-16",
       "title": "中国近现代史纲要（西安交通大学）",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "中国近现代史纲要",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2358,9 +2358,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-02",
+      "id": "res-hum-17",
       "title": "中国近现代史纲要（南开大学，2018）",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "中国近现代史纲要",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2371,9 +2371,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-03",
+      "id": "res-hum-18",
       "title": "思想道德与法治（西安交通大学）",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "思想道德与法治",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2384,9 +2384,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-04",
+      "id": "res-hum-19",
       "title": "思想道德与法治",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "思想道德与法治",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2397,9 +2397,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-09",
+      "id": "res-med-24",
       "title": "农学：植物保护",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "植物保护",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2410,9 +2410,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-nong-10",
+      "id": "res-med-25",
       "title": "农学：植物保护大纲",
-      "discipline": "农学",
+      "discipline": "医学与农林",
       "course": "植物保护",
       "materialType": "考试大纲",
       "fileType": "pdf",
@@ -2423,9 +2423,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-med-16",
+      "id": "res-med-26",
       "title": "医学解剖学：消化系统",
-      "discipline": "医学",
+      "discipline": "医学与农林",
       "course": "解剖学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2436,9 +2436,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-chem-02",
+      "id": "res-lh-36",
       "title": "有机化学知识要点",
-      "discipline": "化学",
+      "discipline": "高等数学与理化",
       "course": "有机化学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2449,9 +2449,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-food-01",
+      "id": "res-med-27",
       "title": "食品微生物学",
-      "discipline": "食品科学",
+      "discipline": "医学与农林",
       "course": "食品微生物学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2462,9 +2462,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-food-02",
+      "id": "res-med-28",
       "title": "食品检验程序",
-      "discipline": "食品科学",
+      "discipline": "医学与农林",
       "course": "食品检验",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2475,9 +2475,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-food-03",
+      "id": "res-med-29",
       "title": "食品检验技术",
-      "discipline": "食品科学",
+      "discipline": "医学与农林",
       "course": "食品检验",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2488,7 +2488,7 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-mech-03",
+      "id": "res-mech-04",
       "title": "机械原理实验（天津科技大学）",
       "discipline": "机械与车辆",
       "course": "机械原理",
@@ -2501,9 +2501,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-11",
+      "id": "res-econ-15",
       "title": "经济学 上卷",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "经济学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2514,7 +2514,7 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-mech-04",
+      "id": "res-mech-05",
       "title": "机械设计大纲（BXKJ801）",
       "discipline": "机械与车辆",
       "course": "机械设计",
@@ -2529,7 +2529,7 @@
     {
       "id": "res-ee-04",
       "title": "电路原理（清华大学）",
-      "discipline": "电子信息",
+      "discipline": "电子与电气",
       "course": "电路原理",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2540,9 +2540,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-21",
+      "id": "res-cs-26",
       "title": "计算理论",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "计算理论",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2553,9 +2553,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-econ-12",
+      "id": "res-econ-16",
       "title": "宏观经济学（上海交通大学）",
-      "discipline": "经济管理",
+      "discipline": "经管与法学",
       "course": "宏观经济学",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2566,9 +2566,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-22",
+      "id": "res-cs-27",
       "title": "操作系统：三易之作（OSTEP中文版）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "操作系统",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2579,9 +2579,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-23",
+      "id": "res-cs-28",
       "title": "xv6 操作系统讲义（修订版10）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "操作系统",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2594,7 +2594,7 @@
     {
       "id": "res-ee-05",
       "title": "模拟电子技术 前两章",
-      "discipline": "电子信息",
+      "discipline": "电子与电气",
       "course": "模拟电子技术",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2607,7 +2607,7 @@
     {
       "id": "res-ee-06",
       "title": "数字电子技术 第三章",
-      "discipline": "电子信息",
+      "discipline": "电子与电气",
       "course": "数字电子技术",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2620,7 +2620,7 @@
     {
       "id": "res-ee-07",
       "title": "信号与系统（MIT 6.003）笔记",
-      "discipline": "电子信息",
+      "discipline": "电子与电气",
       "course": "信号与系统",
       "materialType": "课程笔记",
       "fileType": "pdf",
@@ -2631,9 +2631,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-42",
+      "id": "res-cs-29",
       "title": "全国计算机等级考试 二级 C语言",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "二级 C语言",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2644,9 +2644,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-24",
+      "id": "res-cs-30",
       "title": "数据结构（Open Data Structures, Java版）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "数据结构",
       "materialType": "教材",
       "fileType": "pdf",
@@ -2657,9 +2657,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-43",
+      "id": "res-cs-31",
       "title": "全国计算机等级考试 二级 Python",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "二级 Python",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2670,9 +2670,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-44",
+      "id": "res-cs-32",
       "title": "全国计算机等级考试 二级 MS Office",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "二级 MS Office",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2683,9 +2683,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-auto-01",
+      "id": "res-ee-08",
       "title": "自动控制原理讲义（路景超）",
-      "discipline": "自动化",
+      "discipline": "电子与电气",
       "course": "自动控制原理",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2696,7 +2696,7 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-mech-05",
+      "id": "res-mech-06",
       "title": "机械设计（MIT 2.72）：轴",
       "discipline": "机械与车辆",
       "course": "机械设计",
@@ -2709,9 +2709,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-45",
+      "id": "res-cs-33",
       "title": "全国计算机等级考试 二级 WPS Office",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "二级 WPS Office",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2722,7 +2722,7 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-mech-06",
+      "id": "res-mech-07",
       "title": "机械设计（MIT 2.72）：疲劳",
       "discipline": "机械与车辆",
       "course": "机械设计",
@@ -2735,9 +2735,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-46",
+      "id": "res-cs-34",
       "title": "全国计算机等级考试 三级 网络技术",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "三级 网络技术",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2748,9 +2748,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-47",
+      "id": "res-cs-35",
       "title": "全国计算机等级考试 三级 数据库",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "三级 数据库",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -2761,9 +2761,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-48",
+      "id": "res-cs-36",
       "title": "全国计算机等级考试 MS Office",
-      "discipline": "全国计算机等级考试",
+      "discipline": "计算机与软件",
       "course": "MS Office",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -2943,9 +2943,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-02",
+      "id": "res-exam-38",
       "title": "综合素质 2015年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "综合素质",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -2956,9 +2956,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-03",
+      "id": "res-exam-39",
       "title": "综合素质 2016年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "综合素质",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -2969,9 +2969,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-04",
+      "id": "res-exam-40",
       "title": "综合素质 2014年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "综合素质",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -2982,9 +2982,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-05",
+      "id": "res-exam-41",
       "title": "综合素质 2013年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "综合素质",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -2995,9 +2995,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-06",
+      "id": "res-exam-42",
       "title": "教育知识与能力 2015年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教育知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3008,9 +3008,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-07",
+      "id": "res-exam-43",
       "title": "教育知识与能力 2012年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教育知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3021,9 +3021,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-08",
+      "id": "res-exam-44",
       "title": "教育知识与能力 2020年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教育知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3242,9 +3242,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-math-19",
+      "id": "res-lh-37",
       "title": "高等数学（河科汇）",
-      "discipline": "数学",
+      "discipline": "高等数学与理化",
       "course": "高等数学",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3255,7 +3255,7 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-mech-07",
+      "id": "res-mech-08",
       "title": "工程制图（河科汇）",
       "discipline": "机械与车辆",
       "course": "工程制图",
@@ -3268,9 +3268,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-cs-25",
+      "id": "res-cs-37",
       "title": "Python程序设计（河科汇）",
-      "discipline": "计算机",
+      "discipline": "计算机与软件",
       "course": "Python程序设计",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3281,9 +3281,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-05",
+      "id": "res-hum-20",
       "title": "中国近现代史纲要提纲（河科汇）",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "中国近现代史纲要",
       "materialType": "期末复习",
       "fileType": "pdf",
@@ -3294,9 +3294,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-06",
+      "id": "res-hum-21",
       "title": "思想政治（河科汇）",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "思想政治",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3307,9 +3307,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-07",
+      "id": "res-hum-22",
       "title": "习近平新时代中国特色社会主义思想概论（河科汇）",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "习近平新时代中国特色社会主义思想概论",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3320,9 +3320,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-09",
+      "id": "res-exam-45",
       "title": "综合素质中学 2021年上半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "综合素质",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3333,9 +3333,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-10",
+      "id": "res-exam-46",
       "title": "教育知识与能力中学 2023年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教育知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3346,9 +3346,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-11",
+      "id": "res-exam-47",
       "title": "教育知识与能力中学 2019年上半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教育知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3359,9 +3359,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-12",
+      "id": "res-exam-48",
       "title": "教学知识与能力小学 2023年上半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教学知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3372,9 +3372,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-13",
+      "id": "res-exam-49",
       "title": "保教知识与能力幼儿 2022年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "保教知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3385,9 +3385,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-14",
+      "id": "res-exam-50",
       "title": "教学知识与能力小学 2023年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教学知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3398,9 +3398,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-15",
+      "id": "res-exam-51",
       "title": "教育知识与能力中学 300题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教育知识与能力",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -3411,9 +3411,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-16",
+      "id": "res-exam-52",
       "title": "综合素质中学 2022年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "综合素质",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3424,9 +3424,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-17",
+      "id": "res-exam-53",
       "title": "语文（初中）2023年上半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "语文学科知识与教学能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3437,9 +3437,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-18",
+      "id": "res-exam-54",
       "title": "语文面试小学 2025年上半年试讲",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "语文面试",
       "materialType": "面试资料",
       "fileType": "pdf",
@@ -3450,9 +3450,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-19",
+      "id": "res-exam-55",
       "title": "语文面试小学 2023年下半年试讲",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "语文面试",
       "materialType": "面试资料",
       "fileType": "pdf",
@@ -3463,9 +3463,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-20",
+      "id": "res-exam-56",
       "title": "教学知识与能力小学 2024年精选",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教学知识与能力",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -3476,9 +3476,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-21",
+      "id": "res-exam-57",
       "title": "教育知识与能力中学 2022年下半年真题",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "教育知识与能力",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3489,9 +3489,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-22",
+      "id": "res-exam-58",
       "title": "数学面试初中 2023年上半年试讲",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "数学面试",
       "materialType": "面试资料",
       "fileType": "pdf",
@@ -3502,9 +3502,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-23",
+      "id": "res-exam-59",
       "title": "结构化面试（幼儿）2024年下半年",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "面试",
       "materialType": "面试资料",
       "fileType": "pdf",
@@ -3515,9 +3515,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-edu-24",
+      "id": "res-exam-60",
       "title": "结构化面试（中学）2026年上半年",
-      "discipline": "教师资格证",
+      "discipline": "考研与学科竞赛",
       "course": "面试",
       "materialType": "面试资料",
       "fileType": "pdf",
@@ -3528,9 +3528,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-49",
+      "id": "res-exam-61",
       "title": "行测 2025年真题副省级",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "行测",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3541,9 +3541,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-50",
+      "id": "res-exam-62",
       "title": "行测 2025年真题市地级",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "行测",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3554,9 +3554,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-51",
+      "id": "res-exam-63",
       "title": "申论范文 2016–2021",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "申论",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3567,9 +3567,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-52",
+      "id": "res-exam-64",
       "title": "公务员考试大纲 北京2026年",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "考试大纲",
       "materialType": "考试大纲",
       "fileType": "pdf",
@@ -3580,9 +3580,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-53",
+      "id": "res-exam-65",
       "title": "就业与考公介绍",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "就业指导",
       "materialType": "备考资料",
       "fileType": "pdf",
@@ -3593,9 +3593,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-54",
+      "id": "res-exam-66",
       "title": "资料分析笔记",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "资料分析",
       "materialType": "课程笔记",
       "fileType": "pdf",
@@ -3606,9 +3606,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-55",
+      "id": "res-exam-67",
       "title": "资料分析三色笔记",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "资料分析",
       "materialType": "课程笔记",
       "fileType": "pdf",
@@ -3619,9 +3619,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-56",
+      "id": "res-exam-68",
       "title": "公务员考试大纲 国考2025年",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "考试大纲",
       "materialType": "考试大纲",
       "fileType": "pdf",
@@ -3632,9 +3632,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-57",
+      "id": "res-exam-69",
       "title": "申论 2025年真题副省级",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "申论",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3645,9 +3645,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-58",
+      "id": "res-exam-70",
       "title": "申论 2025年真题",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "申论",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3658,9 +3658,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-59",
+      "id": "res-exam-71",
       "title": "申论 2024年真题副省级",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "申论",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3671,9 +3671,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-60",
+      "id": "res-exam-72",
       "title": "申论 2024年真题",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "申论",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3684,9 +3684,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-61",
+      "id": "res-exam-73",
       "title": "申论 2025年真题行政执法",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "申论",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3697,9 +3697,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-62",
+      "id": "res-exam-74",
       "title": "公务员考试大纲 上海2027年",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "考试大纲",
       "materialType": "考试大纲",
       "fileType": "pdf",
@@ -3710,9 +3710,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-63",
+      "id": "res-exam-75",
       "title": "招考公告（吉林，2020）",
-      "discipline": "公务员考试",
+      "discipline": "考研与学科竞赛",
       "course": "招考公告",
       "materialType": "备考资料",
       "fileType": "pdf",
@@ -3723,9 +3723,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-64",
+      "id": "res-exam-76",
       "title": "管理类联考 2024年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "管理类联考",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3736,9 +3736,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-65",
+      "id": "res-exam-77",
       "title": "管理类联考 2023年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "管理类联考",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3749,9 +3749,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-66",
+      "id": "res-exam-78",
       "title": "考研英语二 2026年阅读（1）",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3762,9 +3762,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-67",
+      "id": "res-exam-79",
       "title": "考研英语二 2026年阅读（3）",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3775,9 +3775,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-68",
+      "id": "res-exam-80",
       "title": "考研英语一 2025年阅读（2）",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3788,9 +3788,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-69",
+      "id": "res-exam-81",
       "title": "考研复试时政（2025）",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研",
       "materialType": "备考资料",
       "fileType": "pdf",
@@ -3801,9 +3801,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-70",
+      "id": "res-exam-82",
       "title": "计算机408 2024年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "计算机408",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3814,9 +3814,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-71",
+      "id": "res-exam-83",
       "title": "考研英语一 2026年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3827,9 +3827,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-72",
+      "id": "res-exam-84",
       "title": "考研政治 2020年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研政治",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3840,9 +3840,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-73",
+      "id": "res-exam-85",
       "title": "考研英语二 2026年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3853,9 +3853,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-74",
+      "id": "res-exam-86",
       "title": "管理类联考 2025年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "管理类联考",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3866,9 +3866,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-75",
+      "id": "res-exam-87",
       "title": "管理类联考 2025年真题答案",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "管理类联考",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3879,9 +3879,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-76",
+      "id": "res-exam-88",
       "title": "考研数学一 2024年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学一",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3892,9 +3892,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-77",
+      "id": "res-exam-89",
       "title": "考研数学三 2025年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学三",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3905,9 +3905,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-78",
+      "id": "res-exam-90",
       "title": "考研数学二 2024年解题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研数学二",
       "materialType": "习题集",
       "fileType": "pdf",
@@ -3918,9 +3918,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-79",
+      "id": "res-exam-91",
       "title": "考研英语 1998年写作",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3931,9 +3931,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-80",
+      "id": "res-exam-92",
       "title": "考研英语二 2026年阅读（2）",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研英语二",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3944,9 +3944,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-exam-81",
+      "id": "res-exam-93",
       "title": "考研政治 2021年真题",
-      "discipline": "考研",
+      "discipline": "考研与学科竞赛",
       "course": "考研政治",
       "materialType": "历年真题",
       "fileType": "pdf",
@@ -3959,7 +3959,7 @@
     {
       "id": "res-lang-56",
       "title": "普通话水平测试大纲（2003）",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "考试大纲",
       "fileType": "pdf",
@@ -3972,7 +3972,7 @@
     {
       "id": "res-lang-57",
       "title": "普通话水平测试大纲",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "考试大纲",
       "fileType": "pdf",
@@ -3985,7 +3985,7 @@
     {
       "id": "res-lang-58",
       "title": "普通话朗读 60篇",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -3998,7 +3998,7 @@
     {
       "id": "res-lang-59",
       "title": "普通话朗读 60篇（带拼音）",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4011,7 +4011,7 @@
     {
       "id": "res-lang-60",
       "title": "普通话朗读 50篇",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4024,7 +4024,7 @@
     {
       "id": "res-lang-61",
       "title": "普通话轻声词表",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "词汇手册",
       "fileType": "pdf",
@@ -4037,7 +4037,7 @@
     {
       "id": "res-lang-62",
       "title": "普通话说话范文 30篇",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4050,7 +4050,7 @@
     {
       "id": "res-lang-63",
       "title": "普通话模拟测试（1）",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "模拟试题",
       "fileType": "pdf",
@@ -4063,7 +4063,7 @@
     {
       "id": "res-lang-64",
       "title": "普通话正音讲义",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4076,7 +4076,7 @@
     {
       "id": "res-lang-65",
       "title": "普通话培训讲义",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4089,7 +4089,7 @@
     {
       "id": "res-lang-66",
       "title": "普通话轻声与儿化",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4102,7 +4102,7 @@
     {
       "id": "res-lang-67",
       "title": "普通话管理规定（51号令）",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4115,7 +4115,7 @@
     {
       "id": "res-lang-68",
       "title": "普通话样题（白玉奴）",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "模拟试题",
       "fileType": "pdf",
@@ -4128,7 +4128,7 @@
     {
       "id": "res-lang-69",
       "title": "普通话拼音字母表",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4141,7 +4141,7 @@
     {
       "id": "res-lang-70",
       "title": "普通话拼音方案（香港）",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "课程讲义",
       "fileType": "pdf",
@@ -4154,7 +4154,7 @@
     {
       "id": "res-lang-71",
       "title": "普通话模拟测试（7）",
-      "discipline": "普通话水平测试",
+      "discipline": "外语与四六级",
       "course": "普通话水平测试",
       "materialType": "模拟试题",
       "fileType": "pdf",
@@ -4165,9 +4165,9 @@
       "publishedAt": "2026-12-15"
     },
     {
-      "id": "res-sizheng-08",
+      "id": "res-hum-23",
       "title": "习近平新时代中国特色社会主义思想概论习题库",
-      "discipline": "思想政治",
+      "discipline": "思政与人文通识",
       "course": "习近平新时代中国特色社会主义思想概论",
       "materialType": "习题集",
       "fileType": "docx",
