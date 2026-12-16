@@ -4,15 +4,17 @@ const config: CapacitorConfig = {
   appId: 'cn.luoyangcampus.hekehui',
   appName: '河科汇',
   webDir: 'dist',
+  android: {
+    allowMixedContent: true,
+    webContentsDebuggingEnabled: false,
+    loggingBehavior: 'none',
+  },
   server: {
     androidScheme: 'https',
   },
   plugins: {
-    SplashScreen: {
-      launchAutoHide: false,
-      backgroundColor: '#F2F2F7',
-      androidSplashResourceName: 'splash',
-      showSpinner: false,
+    SystemBars: {
+      insetsHandling: 'css',
     },
     LocalNotifications: {
       iconColor: '#007AFF',
