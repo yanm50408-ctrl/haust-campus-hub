@@ -2337,13 +2337,26 @@ public class SchoolBrowserPlugin extends Plugin {
     public void openExternal(PluginCall call) {
         String url = call.getString("url");
         boolean miniProgram = url != null && url.matches("weixin://dl/business/\\?appid=wx[a-zA-Z0-9]{16}");
-        if (url == null || !(miniProgram || isAllowedExternalUrl(url))) {
+        boolean wechatScan = url != null && url.equalsIgnoreCase("weixin://scanqrcode");
+        if (url == null || !(miniProgram || wechatScan || isAllowedExternalUrl(url))) {
             call.reject("bad url");
             return;
         }
         try {
+            if (wechatScan) {
+                android.content.Intent scanIntent = getContext().getPackageManager().getLaunchIntentForPackage("com.tencent.mm");
+                if (scanIntent != null) {
+                    scanIntent.putExtra("LauncherUI.From.Scaner.Shortcut", true);
+                    scanIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    getContext().startActivity(scanIntent);
+                    JSObject ret = new JSObject();
+                    ret.put("ok", true);
+                    call.resolve(ret);
+                    return;
+                }
+            }
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
-            if (miniProgram) i.setPackage("com.tencent.mm");
+            if (miniProgram || wechatScan) i.setPackage("com.tencent.mm");
             i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(i);
             JSObject ret = new JSObject();

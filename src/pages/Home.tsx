@@ -1179,6 +1179,25 @@ export function Home(props: HomeProps) {
                 </div>
               </button>
 
+              {campusId === 'xiyuan' && props.onOpenExternal ? (
+                <button
+                  type="button"
+                  className={`home-poi-capsule${expandedPoi ? ' is-away' : ''}`}
+                  onClick={() => {
+                    haptic('light')
+                    void props.onOpenExternal?.('weixin://scanqrcode')
+                  }}
+                  aria-label="打开微信扫一扫使用 U净洗衣"
+                >
+                  <div className="hpc-trigger">
+                    <span className="fp-icon fp-teal" aria-hidden="true">
+                      <Icon name="qr" />
+                    </span>
+                    <span className="hpc-label">U净</span>
+                  </div>
+                </button>
+              ) : null}
+
               {(
                 [
                   { key: 'express' as const, label: '快递', icon: 'pin', tone: 'fp-apricot', items: expressPois },
@@ -1834,25 +1853,6 @@ export function Home(props: HomeProps) {
                         <span className="notice-copy">
                           <b>河科汇 · 学习资料库</b>
                           <small>9 大学科讲义 PDF/DOCX 预览 · AI 专区 · GPA 计算</small>
-                        </span>
-                        <Icon name="arrow" />
-                      </button>
-                    ) : null}
-                    {props.onOpenExternal ? (
-                      <button
-                        type="button"
-                        className="notice-card home-guide-card"
-                        onClick={() => {
-                          haptic('light')
-                          void props.onOpenExternal?.('weixin://scanqrcode')
-                        }}
-                      >
-                        <span className="tile-icon hue-blue">
-                          <Icon name="bolt" />
-                        </span>
-                        <span className="notice-copy">
-                          <b>U净洗衣扫码（免广告）</b>
-                          <small>直接拉起微信扫一扫进入 U净小程序 · 跳过 App 开屏广告</small>
                         </span>
                         <Icon name="arrow" />
                       </button>
