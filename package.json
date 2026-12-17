@@ -17,6 +17,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capgo/capacitor-updater": "^9.1.2",
+    "@types/three": "^0.187.0",
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13",
     "lucide-react": "^1.82.0",
@@ -24,7 +25,8 @@
     "maplibre-gl": "^6.20.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
