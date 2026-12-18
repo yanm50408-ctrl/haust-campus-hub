@@ -21,6 +21,7 @@ export type CampusHubProps = {
   onOpenExam: () => void
   onOpenCard: () => void
   onOpenGuide: () => void
+  onOpenMentors: () => void
   onOpenUjing?: () => void
 }
 
@@ -94,6 +95,14 @@ export function CampusHub(props: CampusHubProps) {
   ]
 
   const toolTiles: CampusTile[] = [
+    {
+      key: 'mentors',
+      title: '导师查询',
+      desc: '30 个学院师资与研究方向 · 内置直读',
+      icon: 'user',
+      tone: 'indigo',
+      onClick: props.onOpenMentors
+    },
     ...(campusId === 'xiyuan' && props.onOpenUjing
       ? [
           {

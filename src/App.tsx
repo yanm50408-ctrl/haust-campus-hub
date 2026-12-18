@@ -29,6 +29,7 @@ import { Onboarding } from './components/Onboarding'
 import { HekehuiHub } from './components/HekehuiHub'
 import { LiquidSegmented } from './components/LiquidSegmented'
 import { CampusHub } from './pages/CampusHub'
+import { MentorsPage } from './pages/MentorsPage'
 import { readDauEnabled, startDailyActiveReporter, subscribeDauEnabled, trackAppEvent } from './lib/dau'
 import { Dashboard, useChaoxingCourseData } from './pages/Dashboard'
 import {
@@ -551,7 +552,7 @@ export default function App() {
   const [hekehuiInitTab, setHekehuiInitTab] = useState<'resources' | 'ai' | 'gpa' | undefined>(undefined)
   const [hekehuiRefreshSeq, setHekehuiRefreshSeq] = useState(0)
   const [studySection, setStudySection] = useState<'chaoxing' | 'resources'>('chaoxing')
-  const [campusSub, setCampusSub] = useState<null | 'chargers'>(null)
+  const [campusSub, setCampusSub] = useState<null | 'chargers' | 'mentors'>(null)
 
   const [modal, setModal] = useState<
     | null
@@ -2556,6 +2557,9 @@ export default function App() {
         />
       )
     if (!sub && tab === 'chargers') {
+      if (campusSub === 'mentors') {
+        return <MentorsPage onBack={() => setCampusSub(null)} onToast={toast} />
+      }
       if (campusSub === 'chargers') {
         return chView ? (
           <ChargersPage
@@ -2622,6 +2626,7 @@ export default function App() {
               if (!ok) void data.openExternal(HAUST_GUIDE_URL)
             })
           }}
+          onOpenMentors={() => setCampusSub('mentors')}
           onOpenUjing={() => void data.openExternal('weixin://scanqrcode')}
         />
       )

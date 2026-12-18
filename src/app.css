@@ -5804,3 +5804,169 @@ b, strong { font-weight: 650; }
   color: var(--ik-grey);
   opacity: 0.65;
 }
+
+/* 导师查询二级页（30 学院分组 + 置顶 + 内置直读） */
+.mentor-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: var(--ik-grey);
+}
+[data-theme="dark"] .mentor-search-wrap {
+  background: rgba(24, 30, 42, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.mentor-search-wrap svg { width: 17px; height: 17px; flex: none; }
+.mentor-search-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ik-ink);
+  font-size: 13.5px;
+}
+.mentor-search-clear {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--ik-grey);
+}
+.mentor-search-clear svg { width: 13px; height: 13px; }
+
+.mentor-group-chips {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.mentor-group-chips::-webkit-scrollbar { display: none; }
+.mentor-chip {
+  flex: none;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--ik-grey);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: all 150ms ease;
+}
+.mentor-chip.is-active {
+  background: #6366f1;
+  color: #fff;
+  border-color: rgba(129, 140, 248, 0.5);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+}
+
+.mentor-college-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mentor-college-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+[data-theme="dark"] .mentor-college-row {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.mentor-college-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px;
+  text-align: left;
+  color: var(--ik-ink);
+  background: transparent;
+}
+.mentor-college-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mentor-college-copy b {
+  font-size: 13.5px;
+  font-weight: 660;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mentor-college-copy small {
+  font-size: 11px;
+  color: var(--ik-grey);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mentor-fav-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ik-grey);
+  opacity: 0.65;
+  background: transparent;
+}
+.mentor-fav-btn.is-fav {
+  color: #fb7185;
+  opacity: 1;
+  background: rgba(251, 113, 133, 0.14);
+}
+.mentor-fav-btn svg { width: 16px; height: 16px; }
+.mentor-empty-text {
+  margin: 0;
+  padding: 18px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ik-grey);
+}
+.campus-hub-ico.is-cyan {
+  color: #38bdf8;
+  background: radial-gradient(circle at 32% 28%, rgba(56, 189, 248, 0.30), rgba(14, 165, 233, 0.10));
+  border-color: rgba(56, 189, 248, 0.28);
+}
+.campus-hub-ico.is-indigo {
+  color: #818cf8;
+  background: radial-gradient(circle at 32% 28%, rgba(129, 140, 248, 0.30), rgba(99, 102, 241, 0.10));
+  border-color: rgba(129, 140, 248, 0.28);
+}
+.campus-hub-ico.is-rose {
+  color: #fb7185;
+  background: radial-gradient(circle at 32% 28%, rgba(251, 113, 133, 0.30), rgba(244, 63, 94, 0.10));
+  border-color: rgba(251, 113, 133, 0.28);
+}
+.campus-hub-ico.is-amber {
+  color: #fbbf24;
+  background: radial-gradient(circle at 32% 28%, rgba(251, 191, 36, 0.30), rgba(217, 119, 6, 0.10));
+  border-color: rgba(251, 191, 36, 0.28);
+}
+.campus-hub-ico.is-violet {
+  color: #c084fc;
+  background: radial-gradient(circle at 32% 28%, rgba(192, 132, 252, 0.30), rgba(168, 85, 247, 0.10));
+  border-color: rgba(192, 132, 252, 0.28);
+}
