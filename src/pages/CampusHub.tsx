@@ -142,6 +142,7 @@ export function CampusHub(props: CampusHubProps) {
 
   return (
     <div className="campus-hub">
+      <div className="campus-hub-ambient" aria-hidden="true" />
       <PageHeader
         title="校园"
         sub={`当前校区 · ${campusLabel}校区`}
@@ -150,13 +151,35 @@ export function CampusHub(props: CampusHubProps) {
         onRefresh={props.onRefresh}
       />
 
-      <section className="campus-hub-group" aria-label="常用校园服务">
-        <h2 className="campus-hub-label">常用服务</h2>
-        <div className="campus-hub-grid">{primaryTiles.map(renderTile)}</div>
+      <section className="campus-hub-glass-panel" aria-label="常用校园服务">
+        <div className="campus-hub-panel-head">
+          <h2 className="campus-hub-panel-title">常用服务</h2>
+          <span className="campus-hub-campus-chip">{campusLabel}校区</span>
+        </div>
+        <div className="campus-hub-orb-grid">
+          {primaryTiles.map((tile) => (
+            <button
+              key={tile.key}
+              type="button"
+              className="campus-hub-orb-tile"
+              onClick={() => {
+                haptic('light')
+                tile.onClick()
+              }}
+            >
+              <span className={`campus-hub-orb-ico is-${tile.tone}`} aria-hidden="true">
+                <Icon name={tile.icon} />
+                {tile.badge ? <em className={`campus-hub-orb-badge is-${tile.tone}`}>{tile.badge}</em> : null}
+              </span>
+              <b>{tile.title}</b>
+              <small>{tile.desc}</small>
+            </button>
+          ))}
+        </div>
       </section>
 
-      <section className="campus-hub-group" aria-label="更多校园工具">
-        <h2 className="campus-hub-label">更多工具</h2>
+      <section className="campus-hub-glass-panel" aria-label="更多校园工具">
+        <h2 className="campus-hub-panel-title">更多工具</h2>
         <div className="campus-hub-list">{toolTiles.map(renderTile)}</div>
       </section>
     </div>
