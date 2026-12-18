@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-18T17:58:45Z",
+  "updatedAt": "2026-12-18T17:59:20Z",
   "stable": {
     "channel": "stable",
     "versionCode": 17,
@@ -12,8 +12,8 @@
       "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.13/hekehui-v1.3.0-beta.13.apk"
     ],
     "size": 9786039,
-    "sha256": "b6aa39a3a6674520539e0a072ccb55720266c595436bab1b3de0fdb09c176f14",
-    "publishedAt": "2026-12-18T17:58:45Z",
+    "sha256": "1a548069133b0d1c669b140a20ccfe0ea50b7b803e0f30be65b12c9ec46eb6df",
+    "publishedAt": "2026-12-18T17:59:20Z",
     "notes": "版本 v1.3.0-beta.13：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
   },
   "beta": {
@@ -27,8 +27,8 @@
       "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.13/hekehui-v1.3.0-beta.13.apk"
     ],
     "size": 9786039,
-    "sha256": "b6aa39a3a6674520539e0a072ccb55720266c595436bab1b3de0fdb09c176f14",
-    "publishedAt": "2026-12-18T17:58:45Z",
+    "sha256": "1a548069133b0d1c669b140a20ccfe0ea50b7b803e0f30be65b12c9ec46eb6df",
+    "publishedAt": "2026-12-18T17:59:20Z",
     "notes": "版本 v1.3.0-beta.13：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
   },
   "changelog": [
@@ -43,8 +43,8 @@
         "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.13/hekehui-v1.3.0-beta.13.apk"
       ],
       "size": 9786039,
-      "sha256": "b6aa39a3a6674520539e0a072ccb55720266c595436bab1b3de0fdb09c176f14",
-      "publishedAt": "2026-12-18T17:58:45Z",
+      "sha256": "1a548069133b0d1c669b140a20ccfe0ea50b7b803e0f30be65b12c9ec46eb6df",
+      "publishedAt": "2026-12-18T17:59:20Z",
       "notes": "版本 v1.3.0-beta.13：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
     }
   ]
