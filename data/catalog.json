@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T12:05:38+08:00",
+  "updatedAt": "2026-12-18T12:03:03+08:00",
   "featured": [],
   "announcements": [
     {
@@ -11,6 +11,15 @@
       "sourceName": "河南科技大学教务处",
       "sourceUrl": "https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19389",
       "publishedAt": "2026-12-17"
+    },
+    {
+      "id": "ann-348281",
+      "title": "河南科技大学2027年大学生征兵报名通知",
+      "department": "学校官网",
+      "content": "河南科技大学官网2026年12月16日发布：河南科技大学2027年大学生征兵报名通知。报名安排详情见原文。原文链接：https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=348281",
+      "sourceName": "河南科技大学官网",
+      "sourceUrl": "https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=348281",
+      "publishedAt": "2026-12-16"
     },
     {
       "id": "ann-19369",
