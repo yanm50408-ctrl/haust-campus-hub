@@ -1,0 +1,4150 @@
+{
+  "updatedAt": "2026-12-19",
+  "colleges": [
+    {
+      "id": "jd",
+      "name": "机电工程学院",
+      "shortName": "机电学院",
+      "listUrl": "https://jd.haust.edu.cn/szdw/dsml.htm"
+    },
+    {
+      "id": "cl",
+      "name": "材料科学与工程学院",
+      "shortName": "材料学院",
+      "listUrl": "https://cl.haust.edu.cn/szdw/dsml.htm"
+    },
+    {
+      "id": "cd",
+      "name": "车辆与交通工程学院",
+      "shortName": "车辆学院",
+      "listUrl": "https://cd.haust.edu.cn/szdw/dsml.htm"
+    }
+  ],
+  "mentors": [
+    {
+      "id": "jd-1",
+      "name": "邓四二",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79166.htm"
+    },
+    {
+      "id": "jd-2",
+      "name": "高作斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究",
+        "主要研究方向为轴承精密加工技术"
+      ],
+      "email": "gaozuobinly@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79346.htm"
+    },
+    {
+      "id": "jd-3",
+      "name": "胡志刚",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "三维重建及计算生物力学",
+        "生-机智能交互与医用机器人技术",
+        "生物医学信号传感检测等方面的研究"
+      ],
+      "email": "hu.robert@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8906.htm"
+    },
+    {
+      "id": "jd-4",
+      "name": "韩红彪",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "lyhhb7157@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79366.htm"
+    },
+    {
+      "id": "jd-5",
+      "name": "贾晨辉",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "xjiachenhui@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79326.htm"
+    },
+    {
+      "id": "jd-6",
+      "name": "姬江涛",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "现代农业装备与智能化",
+        "信息化技术研究"
+      ],
+      "email": "jjt0907@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8913.htm"
+    },
+    {
+      "id": "jd-7",
+      "name": "李天兴",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域的基础研究及应用研究"
+      ],
+      "email": "litianxing@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/72346.htm"
+    },
+    {
+      "id": "jd-8",
+      "name": "李阁强",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "hitligeqiang@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79226.htm"
+    },
+    {
+      "id": "jd-9",
+      "name": "李伦",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "拖拉机",
+        "汽车",
+        "工程机械的设计",
+        "试验研究工作"
+      ],
+      "email": "lilunxn@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/72356.htm"
+    },
+    {
+      "id": "jd-10",
+      "name": "刘红彬",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "hongbin-liu@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79206.htm"
+    },
+    {
+      "id": "jd-11",
+      "name": "刘延斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "轴承摩擦学与动力学",
+        "机器人与机构学方面的研究工作",
+        "主持及参与国家自然科学基金项目2项",
+        "省级自然科学基金项目2项"
+      ],
+      "email": "liuyb2018@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/72316.htm"
+    },
+    {
+      "id": "jd-12",
+      "name": "梁斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "工程结构力学非线性方向研究"
+      ],
+      "email": "liangbin4231@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8908.htm"
+    },
+    {
+      "id": "jd-13",
+      "name": "毛鹏军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "智能装备与机器人和无人机方向研究",
+        "深入研究机器学习",
+        "深度学习和强化学习算法",
+        "并着重开展人工智能算法的应用"
+      ],
+      "email": "mpj@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79146.htm"
+    },
+    {
+      "id": "jd-14",
+      "name": "马文锁",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程及跨材料科学领域的基础研究及应用基础研究"
+      ],
+      "email": "mawensuo@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79106.htm"
+    },
+    {
+      "id": "jd-15",
+      "name": "牛荣军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程",
+        "航空工程方向研究"
+      ],
+      "email": "niurj@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79426.htm"
+    },
+    {
+      "id": "jd-16",
+      "name": "邱明",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "带头人",
+        "主要从事轴承设计",
+        "制造及性能评价"
+      ],
+      "email": "qiuming@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79266.htm"
+    },
+    {
+      "id": "jd-17",
+      "name": "苏建新",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "齿轮设计",
+        "制造及装备开发"
+      ],
+      "email": "jianxinsu@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/75856.htm"
+    },
+    {
+      "id": "jd-18",
+      "name": "王晓强",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程",
+        "精密测量等领域的研究"
+      ],
+      "email": "wang_xq2002@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79126.htm"
+    },
+    {
+      "id": "jd-19",
+      "name": "魏冰阳",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "bywei29@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79406.htm"
+    },
+    {
+      "id": "jd-20",
+      "name": "魏世忠",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "[1] 重型装备大型铸锻基础件的凝固",
+        "压力加工技术",
+        "建立制造设计原则",
+        "研究极端制造工艺"
+      ],
+      "email": "",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8903.htm"
+    },
+    {
+      "id": "jd-21",
+      "name": "薛玉君",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "仪器科学与技术",
+        "机械工程领域研究"
+      ],
+      "email": "xue_yujun@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79386.htm"
+    },
+    {
+      "id": "jd-22",
+      "name": "徐红玉",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程",
+        "土木工程领域力学计算分析研究"
+      ],
+      "email": "xuhongyu@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8909.htm"
+    },
+    {
+      "id": "jd-23",
+      "name": "杨建军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "齿轮传动相关领域的研究工作",
+        "主持国家自然科学基金",
+        "中国博士后科学基金面上项目",
+        "河南省重点研发等省部级以上科研项目10余项"
+      ],
+      "email": "hohooyang@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79086.htm"
+    },
+    {
+      "id": "jd-24",
+      "name": "杨晓英",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "工业工程领域研究"
+      ],
+      "email": "lyyxy111@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79246.htm"
+    },
+    {
+      "id": "jd-25",
+      "name": "叶军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "13303792639@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79186.htm"
+    },
+    {
+      "id": "jd-26",
+      "name": "虞跨海",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "[1] 装备防尘技术"
+      ],
+      "email": "yukuahai@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8905.htm"
+    },
+    {
+      "id": "jd-27",
+      "name": "张丰收",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "数控技术",
+        "机器视觉",
+        "精密测量",
+        "智能制造等方向研究"
+      ],
+      "email": "fengshouzhang@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8912.htm"
+    },
+    {
+      "id": "jd-28",
+      "name": "张伏",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程仿生",
+        "农业机器人",
+        "农产品品质无损检测等关键技术研究"
+      ],
+      "email": "zhangfu30@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8911.htm"
+    },
+    {
+      "id": "jd-29",
+      "name": "张明柱",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "mingzhu@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79286.htm"
+    },
+    {
+      "id": "jd-30",
+      "name": "张彦斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机构学与并联机器人理论",
+        "智能机器人技术方向研究"
+      ],
+      "email": "yanbin_zh@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/79306.htm"
+    },
+    {
+      "id": "jd-31",
+      "name": "仲志丹",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "智能轴承",
+        "机电系统测控技术等方向的研究",
+        "承担国家自然科学基金",
+        "河南省科技研发联合基金重大项目"
+      ],
+      "email": "zzd@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1217/78786.htm"
+    },
+    {
+      "id": "jd-32",
+      "name": "金鑫",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "研发与推广工作"
+      ],
+      "email": "jx.771@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/78856.htm"
+    },
+    {
+      "id": "jd-33",
+      "name": "谷瑞杰",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "先进加工技术与装备的研究",
+        "承担了ZYRB重大项目",
+        "国家科技重大专项",
+        "国家重点基础研究发展计划"
+      ],
+      "email": "jackgu0214@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/66926.htm"
+    },
+    {
+      "id": "jd-34",
+      "name": "邓四二",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79176.htm"
+    },
+    {
+      "id": "jd-35",
+      "name": "颉潭成",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "[1] 智能数控装备"
+      ],
+      "email": "xietc@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79456.htm"
+    },
+    {
+      "id": "jd-36",
+      "name": "高作斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究",
+        "主要研究方向为轴承精密加工技术"
+      ],
+      "email": "gaozuobinly@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79356.htm"
+    },
+    {
+      "id": "jd-37",
+      "name": "王会良",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程",
+        "工业工程领域研究"
+      ],
+      "email": "whl-ly@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1215/8885.htm"
+    },
+    {
+      "id": "jd-38",
+      "name": "王恒迪",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "仪器科学与技术领域研究"
+      ],
+      "email": "sywhd@sina.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8872.htm"
+    },
+    {
+      "id": "jd-39",
+      "name": "韩建海",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械电子工程领域研究与教学工作"
+      ],
+      "email": "jianhaihan@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79466.htm"
+    },
+    {
+      "id": "jd-40",
+      "name": "王笑一",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "wxy2.0@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8775.htm"
+    },
+    {
+      "id": "jd-41",
+      "name": "王斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "wbme6901@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8776.htm"
+    },
+    {
+      "id": "jd-42",
+      "name": "韩红彪",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "lyhhb7157@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79376.htm"
+    },
+    {
+      "id": "jd-43",
+      "name": "毛鹏军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "智能装备与机器人和无人机方向研究",
+        "深入研究机器学习",
+        "深度学习和强化学习算法",
+        "并着重开展人工智能算法的应用"
+      ],
+      "email": "mpj@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79156.htm"
+    },
+    {
+      "id": "jd-44",
+      "name": "贾晨辉",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "xjiachenhui@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79336.htm"
+    },
+    {
+      "id": "jd-45",
+      "name": "李阁强",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "hitligeqiang@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79236.htm"
+    },
+    {
+      "id": "jd-46",
+      "name": "邓静",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "完成青年自然科学基金1项"
+      ],
+      "email": "dengjingabc@hotmail.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8904.htm"
+    },
+    {
+      "id": "jd-47",
+      "name": "吕锋",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "工业工程和管理科学与工程领域研究"
+      ],
+      "email": "lvfeng1980@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1215/8886.htm"
+    },
+    {
+      "id": "jd-48",
+      "name": "刘永刚",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "martin_lyg@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8804.htm"
+    },
+    {
+      "id": "jd-49",
+      "name": "刘延斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "轴承摩擦学与动力学",
+        "机器人与机构学方面的研究工作",
+        "主持及参与国家自然科学基金项目2项",
+        "省级自然科学基金项目2项"
+      ],
+      "email": "liuyb2018@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8783.htm"
+    },
+    {
+      "id": "jd-50",
+      "name": "刘春阳",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "仪器科学与技术领域研究"
+      ],
+      "email": "chunyangliu@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8862.htm"
+    },
+    {
+      "id": "jd-51",
+      "name": "苏冰",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "subing_2002@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1213/8837.htm"
+    },
+    {
+      "id": "jd-52",
+      "name": "苏建新",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "齿轮设计",
+        "制造及装备开发"
+      ],
+      "email": "jianxinsu@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1212/8820.htm"
+    },
+    {
+      "id": "jd-53",
+      "name": "李云峰",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程和仪器科学与技术领域研究"
+      ],
+      "email": "liyunfeng@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8875.htm"
+    },
+    {
+      "id": "jd-54",
+      "name": "李天兴",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域的基础研究及应用研究"
+      ],
+      "email": "litianxing@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1212/8821.htm"
+    },
+    {
+      "id": "jd-55",
+      "name": "李伦",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "拖拉机",
+        "汽车",
+        "工程机械的设计",
+        "试验研究工作"
+      ],
+      "email": "lilunxn@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8778.htm"
+    },
+    {
+      "id": "jd-56",
+      "name": "李军星",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "复杂装备及高端轴承的可靠性设计与评估",
+        "状态智能监测",
+        "识别与寿命预测等方面的研究",
+        "主持国家自科基金"
+      ],
+      "email": "lijun-xing2008@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1215/8884.htm"
+    },
+    {
+      "id": "jd-57",
+      "name": "李健",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "复杂机电系统建模与控制研究工作"
+      ],
+      "email": "li_jian@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8801.htm"
+    },
+    {
+      "id": "jd-58",
+      "name": "李聚波",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "齿轮先进制造领域研究"
+      ],
+      "email": "lipo168201@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1212/8818.htm"
+    },
+    {
+      "id": "jd-59",
+      "name": "杨芳",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "[1] 流体传动与智能控制"
+      ],
+      "email": "yangfanghkd@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8802.htm"
+    },
+    {
+      "id": "jd-60",
+      "name": "杨宏斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "yhb@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1212/8822.htm"
+    },
+    {
+      "id": "jd-61",
+      "name": "库祥臣",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械电子工程专业的教学和科研工作"
+      ],
+      "email": "kuxch@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8808.htm"
+    },
+    {
+      "id": "jd-62",
+      "name": "宋磊",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "系统工程",
+        "风能应用技术等领域研究"
+      ],
+      "email": "emailsl@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1212/8817.htm"
+    },
+    {
+      "id": "jd-63",
+      "name": "张文虎",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "[1] 特种轴承设计方法"
+      ],
+      "email": "526916105@qq.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1213/8834.htm"
+    },
+    {
+      "id": "jd-64",
+      "name": "张书涛",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "zhstmail@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8759.htm"
+    },
+    {
+      "id": "jd-65",
+      "name": "张波",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "zhangbo@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8760.htm"
+    },
+    {
+      "id": "jd-66",
+      "name": "张聚伟",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "是电磁无损检测",
+        "故障诊断理论",
+        "人工智能等"
+      ],
+      "email": "juweizhang@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1170/8910.htm"
+    },
+    {
+      "id": "jd-67",
+      "name": "陈龙",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "haustchenlong@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1213/8836.htm"
+    },
+    {
+      "id": "jd-68",
+      "name": "尚振东",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "仪器仪表领域研究"
+      ],
+      "email": "cnlyszd@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8876.htm"
+    },
+    {
+      "id": "jd-69",
+      "name": "庞晓旭",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "高性能轴承性能分析及试验研究"
+      ],
+      "email": "pxx8308@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1213/8835.htm"
+    },
+    {
+      "id": "jd-70",
+      "name": "赵书尚",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机电一体化系统测控技术的研究"
+      ],
+      "email": "lysszhao@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8806.htm"
+    },
+    {
+      "id": "jd-71",
+      "name": "胡东方",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "hdf@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8777.htm"
+    },
+    {
+      "id": "jd-72",
+      "name": "段明德",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "专用机床和非标设备的设计工作",
+        "高级工程师"
+      ],
+      "email": "duan_mingde@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8785.htm"
+    },
+    {
+      "id": "jd-73",
+      "name": "聂少武",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "螺旋锥齿轮设计",
+        "加工与性能分析研究"
+      ],
+      "email": "nieshaowu@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1212/8816.htm"
+    },
+    {
+      "id": "jd-74",
+      "name": "倪艳光",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "nyg321@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1216/8894.htm"
+    },
+    {
+      "id": "jd-75",
+      "name": "徐巧玉",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "仪器科学与技术领域研究"
+      ],
+      "email": "xiaoyu0622@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8874.htm"
+    },
+    {
+      "id": "jd-76",
+      "name": "徐彦伟",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程",
+        "仪器科学与技术领域研究"
+      ],
+      "email": "xuyanweiluoyang@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8873.htm"
+    },
+    {
+      "id": "jd-77",
+      "name": "王帅",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "wang5451140@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8792.htm"
+    },
+    {
+      "id": "jd-78",
+      "name": "郭楠",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "guonan1860@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8799.htm"
+    },
+    {
+      "id": "jd-79",
+      "name": "郭冰菁",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械电子工程领域相关技术研究与教学工作"
+      ],
+      "email": "bingjing@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8805.htm"
+    },
+    {
+      "id": "jd-80",
+      "name": "曹雪梅",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "caoxuemei-2002@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1212/8819.htm"
+    },
+    {
+      "id": "jd-81",
+      "name": "隋新",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "[1] 超临界二氧化碳发电循环仿真与优化"
+      ],
+      "email": "suixin@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8863.htm"
+    },
+    {
+      "id": "jd-82",
+      "name": "蔡海潮",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "仪器科学与技术",
+        "机械工程领域研究"
+      ],
+      "email": "chc1226@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8871.htm"
+    },
+    {
+      "id": "jd-83",
+      "name": "潘为民",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "wmpool1@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1216/8899.htm"
+    },
+    {
+      "id": "jd-84",
+      "name": "马喜强",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "精密测量",
+        "机械制造及其自动化领域研究"
+      ],
+      "email": "maxiqiang@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8865.htm"
+    },
+    {
+      "id": "jd-85",
+      "name": "田恒",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "滚动轴承仿真设计和增效润滑技术研究工作"
+      ],
+      "email": "tianheng_1988@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8866.htm"
+    },
+    {
+      "id": "jd-86",
+      "name": "刘何",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "liu.he@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8753.htm"
+    },
+    {
+      "id": "jd-87",
+      "name": "李东林",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "[1] 低黏度介质液压元件与系统"
+      ],
+      "email": "lidonglin@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8794.htm"
+    },
+    {
+      "id": "jd-88",
+      "name": "杨传猛",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究",
+        "近年来承担国家重点研发计划",
+        "国家自然科学基金",
+        "高技术船舶科研"
+      ],
+      "email": "cm.yang@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8754.htm"
+    },
+    {
+      "id": "jd-89",
+      "name": "杨晓康",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "yangxiaokang@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1214/8867.htm"
+    },
+    {
+      "id": "jd-90",
+      "name": "杨海生",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "13598479481@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1213/8833.htm"
+    },
+    {
+      "id": "jd-91",
+      "name": "陈立海",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究",
+        "近年来",
+        "主持承担国家自然科学基金",
+        "国家重点研发子课题"
+      ],
+      "email": "chenlihaide@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1210/8756.htm"
+    },
+    {
+      "id": "jd-92",
+      "name": "崔永存",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "滚动轴承设计及分析领域研究"
+      ],
+      "email": "9906172@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1213/8829.htm"
+    },
+    {
+      "id": "jd-93",
+      "name": "董艳方",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机床热误差",
+        "光纤传感及轴承性能评价研究"
+      ],
+      "email": "xiaoqidong104@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1216/8889.htm"
+    },
+    {
+      "id": "jd-94",
+      "name": "张志文",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "工业工程领域研究"
+      ],
+      "email": "lyzhangzhiwen@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/72296.htm"
+    },
+    {
+      "id": "jd-95",
+      "name": "李亚杰",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "liyajie84@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/72306.htm"
+    },
+    {
+      "id": "jd-96",
+      "name": "牛荣军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程",
+        "航空工程方向研究"
+      ],
+      "email": "niurj@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/72536.htm"
+    },
+    {
+      "id": "jd-97",
+      "name": "李跃松",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "[1] 高性能电液伺服元件与系统设计"
+      ],
+      "email": "liyaosong707@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79446.htm"
+    },
+    {
+      "id": "jd-98",
+      "name": "刘红彬",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "hongbin-liu@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79216.htm"
+    },
+    {
+      "id": "jd-99",
+      "name": "蒋闯",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "螺旋锥齿轮",
+        "面齿轮",
+        "内齿圈的数字化设计与制造技术研究",
+        "主持国家自然科学基金"
+      ],
+      "email": "jiangchuang0379@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79476.htm"
+    },
+    {
+      "id": "jd-100",
+      "name": "余永健",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "滚动轴承设计及性能分析",
+        "机械设计及性能评价",
+        "机械振动测试等方面的研究工作"
+      ],
+      "email": "yuyongjian2008@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/72396.htm"
+    },
+    {
+      "id": "jd-101",
+      "name": "何奎",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究",
+        "具体包括：复杂机电装备的理论建模与控制",
+        "移动机器人运动控制",
+        "地图定位"
+      ],
+      "email": "hekui@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/75206.htm"
+    },
+    {
+      "id": "jd-102",
+      "name": "张连重",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "增材制造技术研究",
+        "自2014年开始参与或主持增材维修保障类项目",
+        "参与“十二五”预研项目",
+        "成果参加“第二届JM融合展”"
+      ],
+      "email": "zhanglianzhong666@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/72406.htm"
+    },
+    {
+      "id": "jd-103",
+      "name": "马文锁",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程及跨材料科学领域的基础研究及应用基础研究"
+      ],
+      "email": "mawensuo@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79116.htm"
+    },
+    {
+      "id": "jd-104",
+      "name": "张亚男",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "磁流变",
+        "仿生机器人",
+        "轴承",
+        "导电滑环"
+      ],
+      "email": "9906442@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/75686.htm"
+    },
+    {
+      "id": "jd-105",
+      "name": "牛荣军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程",
+        "航空工程方向研究"
+      ],
+      "email": "niurj@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79436.htm"
+    },
+    {
+      "id": "jd-106",
+      "name": "邱明",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "带头人",
+        "主要从事轴承设计",
+        "制造及性能评价"
+      ],
+      "email": "qiuming@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79276.htm"
+    },
+    {
+      "id": "jd-107",
+      "name": "耿龙龙",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "15838828207@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/78586.htm"
+    },
+    {
+      "id": "jd-108",
+      "name": "仲志丹",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "智能轴承",
+        "机电系统测控技术等方向的研究",
+        "承担国家自然科学基金",
+        "河南省科技研发联合基金重大项目"
+      ],
+      "email": "zzd@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/78796.htm"
+    },
+    {
+      "id": "jd-109",
+      "name": "王军华",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "金属材料激光增材制造与再制造技术研究",
+        "主持河南省科技研发计划联合基金",
+        "全国重点实验室对外开放项目",
+        "河南省高等学校重点科研项目及企业委托科研项目5项"
+      ],
+      "email": "wangjh@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8793.htm"
+    },
+    {
+      "id": "jd-110",
+      "name": "王晓强",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程",
+        "精密测量等领域的研究"
+      ],
+      "email": "wang_xq2002@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79136.htm"
+    },
+    {
+      "id": "jd-111",
+      "name": "尹振华",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程",
+        "工业机器人",
+        "复合材料力学及航空器结构超声无损检测等领域的研究"
+      ],
+      "email": "yinzhenhua@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1211/8789.htm"
+    },
+    {
+      "id": "jd-112",
+      "name": "魏冰阳",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "bywei29@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79416.htm"
+    },
+    {
+      "id": "jd-113",
+      "name": "薛玉君",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "仪器科学与技术",
+        "机械工程领域研究"
+      ],
+      "email": "xue_yujun@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79396.htm"
+    },
+    {
+      "id": "jd-114",
+      "name": "杨建军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "齿轮传动相关领域的研究工作",
+        "主持国家自然科学基金",
+        "中国博士后科学基金面上项目",
+        "河南省重点研发等省部级以上科研项目10余项"
+      ],
+      "email": "hohooyang@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79096.htm"
+    },
+    {
+      "id": "jd-115",
+      "name": "杨晓英",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "工业工程领域研究"
+      ],
+      "email": "lyyxy111@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79256.htm"
+    },
+    {
+      "id": "jd-116",
+      "name": "叶军",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "13303792639@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79196.htm"
+    },
+    {
+      "id": "jd-117",
+      "name": "张明柱",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机械工程领域研究"
+      ],
+      "email": "mingzhu@haust.edu.cn",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79296.htm"
+    },
+    {
+      "id": "jd-118",
+      "name": "张彦斌",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "机构学与并联机器人理论",
+        "智能机器人技术方向研究"
+      ],
+      "email": "yanbin_zh@163.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/79316.htm"
+    },
+    {
+      "id": "jd-119",
+      "name": "张壮雅",
+      "collegeId": "jd",
+      "collegeName": "机电工程学院",
+      "collegeShort": "机电学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "自润滑功能材料设计",
+        "制备以及跨尺度自润滑复合结构增材制造技术",
+        "轴承精密加工技术以及精密检测技术研究",
+        "近年来承担了国家重点研发（2项）"
+      ],
+      "email": "zhangzhuangya@126.com",
+      "homepageUrl": "https://jd.haust.edu.cn/info/1218/75666.htm"
+    },
+    {
+      "id": "cl-1",
+      "name": "陈拂晓",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "塑性成形的组织转变及数值模拟"
+      ],
+      "email": "fxchen@mail.haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6367.htm"
+    },
+    {
+      "id": "cl-2",
+      "name": "陈学文",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "博士后研究工作",
+        "主要研究方向是材料成形领域的物理模拟",
+        "数值模拟及设计优化技术研究"
+      ],
+      "email": "chenxwdavid@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6351.htm"
+    },
+    {
+      "id": "cl-3",
+      "name": "杜三明",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "材料的损伤与防护"
+      ],
+      "email": "dsming@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6364.htm"
+    },
+    {
+      "id": "cl-4",
+      "name": "黄金亮",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "新能源材料",
+        "先进功能陶瓷",
+        "非晶微晶合金"
+      ],
+      "email": "huangjl@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6331.htm"
+    },
+    {
+      "id": "cl-5",
+      "name": "贾淑果",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "讲师",
+      "degreeType": "博导",
+      "directions": [
+        "高性能铜合金功能材料",
+        "电子理论在材料中应用"
+      ],
+      "email": "sgjia@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6357.htm"
+    },
+    {
+      "id": "cl-6",
+      "name": "李继文",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "高强高耐磨合金",
+        "高温难熔金属合金",
+        "电子信息功能材料等领域涉及冶金",
+        "材料成分设计"
+      ],
+      "email": "ljwzq@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6378.htm"
+    },
+    {
+      "id": "cl-7",
+      "name": "李军波",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "为生物有机高分子材料的智能化设计与应用",
+        "主持完成国家自然科学基金2项",
+        "河南省科技攻关项目2项",
+        "通讯作者在Mater. today Chem."
+      ],
+      "email": "lijunbo@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10149.htm"
+    },
+    {
+      "id": "cl-8",
+      "name": "李全安",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "先进镁合金",
+        "先进铝合金",
+        "稀土功能材料及稀土表面改性等"
+      ],
+      "email": "qali@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6319.htm"
+    },
+    {
+      "id": "cl-9",
+      "name": "陆昶",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "功能高分子复合材料",
+        "高分子材料无卤阻燃等方面的研究工作"
+      ],
+      "email": "luchang139@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10189.htm"
+    },
+    {
+      "id": "cl-10",
+      "name": "庞新厂",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "聚合方法与应用研究",
+        "包括各种可控",
+        "“活性”聚合",
+        "逐步聚合"
+      ],
+      "email": "pangxinchang1980@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10249.htm"
+    },
+    {
+      "id": "cl-11",
+      "name": "邱然锋",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "主要从事异种金属连接及界面表征方面的研究工作"
+      ],
+      "email": "qiurf1221@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6330.htm"
+    },
+    {
+      "id": "cl-12",
+      "name": "任凤章",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "功能材料（储能电池材料）",
+        "高强钢",
+        "金属材料的性能评估及计算",
+        "低密度陶瓷材料等方面的研究"
+      ],
+      "email": "renfz@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6358.htm"
+    },
+    {
+      "id": "cl-13",
+      "name": "宋克兴",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "讲师",
+      "degreeType": "",
+      "directions": [
+        "高性能铜合金组织性能调控"
+      ],
+      "email": "kxsong@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6315.htm"
+    },
+    {
+      "id": "cl-14",
+      "name": "孙浩亮",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "自生长纳米银（金",
+        "铜）颗粒膜的研制及其在医用抑菌",
+        "光电 催化",
+        "太阳能电池等领域的应用"
+      ],
+      "email": "sunhlwm@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6340.htm"
+    },
+    {
+      "id": "cl-15",
+      "name": "田保红",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "高性能电子铜合金",
+        "弥散强化铜基复合材料",
+        "高熵合金",
+        "有色金属表面工程技术等领域的新材料"
+      ],
+      "email": "tianbh@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6355.htm"
+    },
+    {
+      "id": "cl-16",
+      "name": "王爱琴",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "金属基复合材料制备及强化",
+        "先进有色金属强韧化及性能调控",
+        "新型耐磨材料及磨损理论研究工作"
+      ],
+      "email": "aiqin_wang888@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6354.htm"
+    },
+    {
+      "id": "cl-17",
+      "name": "王维",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1.铝电解"
+      ],
+      "email": "wwlyzwkj@sina.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6377.htm"
+    },
+    {
+      "id": "cl-18",
+      "name": "王文焱",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "金属材料的失效分析和电子显微分析"
+      ],
+      "email": "wangwy1963@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6363.htm"
+    },
+    {
+      "id": "cl-19",
+      "name": "魏世忠",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "（ 1 ）金属耐磨材料的延寿与调控技术",
+        "整体材料成分组织与性能协同机制",
+        "研发高性能耐磨材料"
+      ],
+      "email": "",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6320.htm"
+    },
+    {
+      "id": "cl-20",
+      "name": "谢敬佩",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "讲师",
+      "degreeType": "博导",
+      "directions": [
+        "“金属材料的凝固组织控制及强韧化”"
+      ],
+      "email": "Xiejp@mail.haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6380.htm"
+    },
+    {
+      "id": "cl-21",
+      "name": "熊毅",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "先进钢铁材料的制备与组织性能表征",
+        "钛合金激光表面改性等方面的研究工作"
+      ],
+      "email": "xiongy@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6342.htm"
+    },
+    {
+      "id": "cl-22",
+      "name": "徐流杰",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "（1）高温难熔合金的制备与应用"
+      ],
+      "email": "wmxlj@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/8402.htm"
+    },
+    {
+      "id": "cl-23",
+      "name": "闫焉服",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "先进电子材料连接",
+        "有色金属加工",
+        "固废高值化利用等方向研究工作",
+        "主持"
+      ],
+      "email": "yanyanfu@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6348.htm"
+    },
+    {
+      "id": "cl-24",
+      "name": "张柯柯",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "先进连接材料与技术"
+      ],
+      "email": "zhkeke@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6375.htm"
+    },
+    {
+      "id": "cl-25",
+      "name": "张彦敏",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "1 高性能铜合金先进制备技术：材料设计与开发",
+        "导电机理",
+        "精密成型技术",
+        "短流程制备技术"
+      ],
+      "email": "zhangmin70@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6369.htm"
+    },
+    {
+      "id": "cl-26",
+      "name": "张毅",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "功能材料的研究与开发",
+        "金属功能材料的研究与开发"
+      ],
+      "email": "yizhang@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6353.htm"
+    },
+    {
+      "id": "cl-27",
+      "name": "张永振",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "材料的干摩擦",
+        "材料磨损与防护研究",
+        "在该领域取得了一些理论突破和成功的工程应用",
+        "主持的“蠕墨铸铁闸瓦”项目"
+      ],
+      "email": "yzzhang@mail.haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6381.htm"
+    },
+    {
+      "id": "cl-28",
+      "name": "刘继纯",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [],
+      "email": "liujc0504@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10239.htm"
+    },
+    {
+      "id": "cl-29",
+      "name": "潘昆明",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "难熔金属材料及其成形方面的研究",
+        "主持国家重点研发计划项目",
+        "GF基础科研计划项目等国家级重点重大项目2项",
+        "国家重点研发计划项目课题"
+      ],
+      "email": "pankunming2008@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/15729.htm"
+    },
+    {
+      "id": "cl-30",
+      "name": "于仁红",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "先进耐火材料"
+      ],
+      "email": "yurenhong_wby@sina.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6350.htm"
+    },
+    {
+      "id": "cl-31",
+      "name": "王强松",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "高级工程师",
+      "degreeType": "硕导",
+      "directions": [
+        "有色金属材料的特种应用"
+      ],
+      "email": "wangqiangsongbj@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10299.htm"
+    },
+    {
+      "id": "cl-32",
+      "name": "贾瑜军",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "博士后研究",
+        "2020年9月西北工业大学材料学院教授",
+        "博导"
+      ],
+      "email": "jiayujun@nwpu.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10269.htm"
+    },
+    {
+      "id": "cl-33",
+      "name": "任宣儒",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "研究员",
+      "degreeType": "博导",
+      "directions": [],
+      "email": "renxuanru1986@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10279.htm"
+    },
+    {
+      "id": "cl-34",
+      "name": "王江伟",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "研究员",
+      "degreeType": "博导",
+      "directions": [
+        "金属材料结构和性能",
+        "原位电子显微学研究",
+        "在材料塑性变形",
+        "纳米力学"
+      ],
+      "email": "jiangwei_wang@zju.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10289.htm"
+    },
+    {
+      "id": "cl-35",
+      "name": "王昭东",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [],
+      "email": "",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10309.htm"
+    },
+    {
+      "id": "cl-36",
+      "name": "张雨雷",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [],
+      "email": "",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10319.htm"
+    },
+    {
+      "id": "cl-37",
+      "name": "钟素娟",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "博导",
+      "directions": [
+        "新型钎焊材料研发与成果转化",
+        "主持国家重点研发计划课题",
+        "国家国际科技合作专项",
+        "工信部高质量发展专项等国家级项目"
+      ],
+      "email": "zhongsj@zrime.com.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/14959.htm"
+    },
+    {
+      "id": "cl-38",
+      "name": "曹亦俊",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "矿物资源分离过程强化理论与技术",
+        "固废资源化利用及工业废水处理等方面的研究工作"
+      ],
+      "email": "yijuncao@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/14149.htm"
+    },
+    {
+      "id": "cl-39",
+      "name": "穆云超",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "超硬材料及制品的科研和教学工作"
+      ],
+      "email": "",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/14159.htm"
+    },
+    {
+      "id": "cl-40",
+      "name": "于华",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "特种先进材料连接技术",
+        "材料表面改性材料研发工作",
+        "主持国家重点研发计划课题",
+        "工信部高质量发展专项课题"
+      ],
+      "email": "kedayuhua@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/7910.htm"
+    },
+    {
+      "id": "cl-41",
+      "name": "陈君",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "博导",
+      "directions": [
+        "先进镁合金研究",
+        "涉及高强度耐热",
+        "耐蚀",
+        "变形镁合金等方面的研究"
+      ],
+      "email": "chenjun@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13979.htm"
+    },
+    {
+      "id": "cl-42",
+      "name": "顾永军",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "1.材料合成与制备技术"
+      ],
+      "email": "yjgu@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6328.htm"
+    },
+    {
+      "id": "cl-43",
+      "name": "胡浩",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "电子能源纳米材料制备及功能界面结构与性能调控"
+      ],
+      "email": "huhao@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/9089.htm"
+    },
+    {
+      "id": "cl-44",
+      "name": "逄显娟",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "1. 高性能聚合物复合材料摩擦学性能研究"
+      ],
+      "email": "xjpang2001@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10139.htm"
+    },
+    {
+      "id": "cl-45",
+      "name": "海然",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [],
+      "email": "hairan@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/14139.htm"
+    },
+    {
+      "id": "cl-46",
+      "name": "陈权",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1.活性",
+        "可控自由基聚合"
+      ],
+      "email": "chenquan@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10159.htm"
+    },
+    {
+      "id": "cl-47",
+      "name": "程浩艳",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "先进金属功能材料的表面催化机理研究及其产业化应用",
+        "纳米材料的可控制备及其在生物医学领域的应用"
+      ],
+      "email": "chenghaoyan@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6344.htm"
+    },
+    {
+      "id": "cl-48",
+      "name": "程楚",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1. 高洁净铜及铜合金关键制备技术"
+      ],
+      "email": "cheng_chu_love@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/12579.htm"
+    },
+    {
+      "id": "cl-49",
+      "name": "高喜平",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "高分子材料的加工及改性",
+        "无卤阻燃高分子材料",
+        "功能高分子复合材料的研究工作"
+      ],
+      "email": "gxping@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10169.htm"
+    },
+    {
+      "id": "cl-50",
+      "name": "郭俊卿",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "金属精密塑形成形工艺开发",
+        "镁合金塑性成形理论与技术研究"
+      ],
+      "email": "guojq@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6368.htm"
+    },
+    {
+      "id": "cl-51",
+      "name": "国秀花",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "高性能铜基复合材料开发及其载流摩擦学应用研究",
+        "任河南省机械工程学会摩擦学专业委员会理事",
+        "《表面技术》期刊编委会委员",
+        "《特种铸造及有色合金》期刊青年编委等职务"
+      ],
+      "email": "guoxiuhua@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6327.htm"
+    },
+    {
+      "id": "cl-52",
+      "name": "贺俊光",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "铝合金阳极材料"
+      ],
+      "email": "he.ellen@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6371.htm"
+    },
+    {
+      "id": "cl-53",
+      "name": "韩超",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "重（贵）金属湿法冶金",
+        "绿色冶金与废弃物增值利用领域研究"
+      ],
+      "email": "hanchao@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6324.htm"
+    },
+    {
+      "id": "cl-54",
+      "name": "贺甜甜",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "教学与科研工作",
+        "现为河南科技大学副教授",
+        "硕士生导师"
+      ],
+      "email": "tthe@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/14319.htm"
+    },
+    {
+      "id": "cl-55",
+      "name": "赫玉欣",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "纤维增强聚合物基复合材料成型加工-结构-性能关系",
+        "柔性导电高分子复合材料及其应用等方面的研究工作"
+      ],
+      "email": "heyx@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10179.htm"
+    },
+    {
+      "id": "cl-56",
+      "name": "皇涛",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "高性能金属材料制备加工",
+        "精确塑性成形以及先进塑性成形工艺理论",
+        "建模仿真与优化技术研究"
+      ],
+      "email": "huangtao@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6356.htm"
+    },
+    {
+      "id": "cl-57",
+      "name": "李新利",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "硅基薄膜材料",
+        "太阳能电池"
+      ],
+      "email": "lilymaomimi@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6333.htm"
+    },
+    {
+      "id": "cl-58",
+      "name": "李秀青",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "(1) 纳米结构与功能材料开发"
+      ],
+      "email": "xqli@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/8142.htm"
+    },
+    {
+      "id": "cl-59",
+      "name": "李想",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "讲师",
+      "degreeType": "硕导",
+      "directions": [
+        "锂离子电池正极材料",
+        "催化剂制备及性能调控"
+      ],
+      "email": "lixiang@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13359.htm"
+    },
+    {
+      "id": "cl-60",
+      "name": "刘伟",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "(1) 钨钼功能粉体开发"
+      ],
+      "email": "liuwei@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13999.htm"
+    },
+    {
+      "id": "cl-61",
+      "name": "柳勇",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "新能源关键材料与器件的研究与开发",
+        "研究领域主要包括锂金属固态电池",
+        "锂硫电池",
+        "锌金属电池和锂（钠）离子电池等"
+      ],
+      "email": "liuyong209@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6352.htm"
+    },
+    {
+      "id": "cl-62",
+      "name": "马景灵",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "铝合金及腐蚀与防护方面的研究工作",
+        "作为主要研究人员参与完成了多项省部级课题",
+        "Electrochimica Acta",
+        "Inter"
+      ],
+      "email": "majingling@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6359.htm"
+    },
+    {
+      "id": "cl-63",
+      "name": "石红信",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "（1）表面工程"
+      ],
+      "email": "hyhx66@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13989.htm"
+    },
+    {
+      "id": "cl-64",
+      "name": "宋晨飞",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "交通",
+        "航天",
+        "船舶",
+        "电磁发射等极端服役条件下材料摩擦磨损与防护研究"
+      ],
+      "email": "cfsong@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10129.htm"
+    },
+    {
+      "id": "cl-65",
+      "name": "孙乐民",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "材料制备技术",
+        "材料摩擦磨损规律及机理等方面的研究工作"
+      ],
+      "email": "Sunlm@mail.haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6372.htm"
+    },
+    {
+      "id": "cl-66",
+      "name": "汪宙",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "（1）低碳冶金工艺研发与过程模拟仿真"
+      ],
+      "email": "wangzhou29@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6343.htm"
+    },
+    {
+      "id": "cl-67",
+      "name": "杨斌",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "有色金属先进加工",
+        "高强铝合金半固态流变成形",
+        "铝基复合材料设计与制备",
+        "高纯金属提纯"
+      ],
+      "email": "yangbin@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/8333.htm"
+    },
+    {
+      "id": "cl-68",
+      "name": "杨正海",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "贵金属的成形及载流摩擦",
+        "塑性加工中的摩擦磨损",
+        "材料干摩擦"
+      ],
+      "email": "yzh772029@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/11759.htm"
+    },
+    {
+      "id": "cl-69",
+      "name": "姚大虎",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "1.功能高分子材料"
+      ],
+      "email": "ydh7402@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10199.htm"
+    },
+    {
+      "id": "cl-70",
+      "name": "姚怀",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "1.镁合金加工与制备"
+      ],
+      "email": "yaohuai@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/17469.htm"
+    },
+    {
+      "id": "cl-71",
+      "name": "尹丹青",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "焊接结构",
+        "金属 3D 打印",
+        "高熵合金设计",
+        "材料加工数值模拟"
+      ],
+      "email": "yindanqing@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6325.htm"
+    },
+    {
+      "id": "cl-72",
+      "name": "张国赏",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [],
+      "email": "",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6347.htm"
+    },
+    {
+      "id": "cl-73",
+      "name": "张凌峰",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [],
+      "email": "zh_lingfeng@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6360.htm"
+    },
+    {
+      "id": "cl-74",
+      "name": "张鹏飞",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "特种陶瓷",
+        "陶瓷基复合材料"
+      ],
+      "email": "zhangpengfei@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6365.htm"
+    },
+    {
+      "id": "cl-75",
+      "name": "张清",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "先进镁合金研究",
+        "涉及高强度耐热",
+        "耐蚀",
+        "变形镁合金"
+      ],
+      "email": "foxzq@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6339.htm"
+    },
+    {
+      "id": "cl-76",
+      "name": "张万红",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "新能源材料（锂离子电池正负极材料）"
+      ],
+      "email": "zhangwh@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6346.htm"
+    },
+    {
+      "id": "cl-77",
+      "name": "张学宾",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "材料成形领域的数值模拟及优化技术研究"
+      ],
+      "email": "zhangxb317@aliyun.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6329.htm"
+    },
+    {
+      "id": "cl-78",
+      "name": "张占领",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "金属基复合材料研制",
+        "钛合金等难焊材料焊接技术",
+        "铸造过程数值模拟等方面的研究"
+      ],
+      "email": "zzling@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6374.htm"
+    },
+    {
+      "id": "cl-79",
+      "name": "张鑫",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "绿色软钎料合金",
+        "高速干摩擦磨损",
+        "表面工程"
+      ],
+      "email": "zhangxin_sdha@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6338.htm"
+    },
+    {
+      "id": "cl-80",
+      "name": "周孟",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "高性能铜合金开发及应用",
+        "铜基",
+        "铝基复合材料的构型化设计与制备"
+      ],
+      "email": "zhoumeng@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13739.htm"
+    },
+    {
+      "id": "cl-81",
+      "name": "周玉成",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "高级工程师",
+      "degreeType": "",
+      "directions": [
+        "1.钼（钨）合金精密制备",
+        "性能优化及精深加工技术研发"
+      ],
+      "email": "zycwlm@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13059.htm"
+    },
+    {
+      "id": "cl-82",
+      "name": "朱宏喜",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "材料的织构与各项异性"
+      ],
+      "email": "zhuhx2004@126.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6337.htm"
+    },
+    {
+      "id": "cl-83",
+      "name": "朱锦洪",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "讲师",
+      "degreeType": "",
+      "directions": [
+        "教学与科研"
+      ],
+      "email": "zhjh@mail.haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6349.htm"
+    },
+    {
+      "id": "cl-84",
+      "name": "傅丽华",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "金属基耐磨复合材料",
+        "高性能轴承材料的设计及摩擦学基础研究"
+      ],
+      "email": "flhustb@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13749.htm"
+    },
+    {
+      "id": "cl-85",
+      "name": "张磊涛",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "硕导",
+      "directions": [
+        "博士后研究",
+        "并于2019年入职河南科技大学"
+      ],
+      "email": "zhanglt880405@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13349.htm"
+    },
+    {
+      "id": "cl-86",
+      "name": "张金平",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "纳米含能材料反应特性",
+        "金属材料结构与性能模拟研究"
+      ],
+      "email": "jinping213@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10219.htm"
+    },
+    {
+      "id": "cl-87",
+      "name": "樊燕鸽",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副研究员",
+      "degreeType": "",
+      "directions": [
+        "功能性药用高分子材料和抗肿瘤药物的合成研究"
+      ],
+      "email": "fanyange163@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10259.htm"
+    },
+    {
+      "id": "cl-88",
+      "name": "张忠良",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "研究员",
+      "degreeType": "",
+      "directions": [
+        "地面建筑核生化灾害防御与环境安全保障技术研究",
+        "密闭空间环境控制与生命保障技术研究",
+        "车辆等机动平台的核生化防护与环境控"
+      ],
+      "email": "",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/10329.htm"
+    },
+    {
+      "id": "cl-89",
+      "name": "周延军",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "博士后研究工作",
+        "现任河南省先进导体材料重点实验室主任",
+        "新乡市金龙精密钢管制造有限公司科技副总"
+      ],
+      "email": "dazhou456@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13969.htm"
+    },
+    {
+      "id": "cl-90",
+      "name": "李海涛",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "功能陶瓷及相关材料的研究与开发",
+        "研究领域主要包括无铅压电陶瓷",
+        "介电陶瓷",
+        "纳米粉体及纳米晶"
+      ],
+      "email": "lihaitao@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13959.htm"
+    },
+    {
+      "id": "cl-91",
+      "name": "相楠",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "板材成形方法和理论研究",
+        "主持国家自然科学基金面上项目",
+        "青年项目",
+        "河南省自然科学基金优秀青年基金项目"
+      ],
+      "email": "xiangnan-87@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6322.htm"
+    },
+    {
+      "id": "cl-92",
+      "name": "肖娜",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "主要从事摩擦磨损材料研究"
+      ],
+      "email": "201608156@hhstu.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/14169.htm"
+    },
+    {
+      "id": "cl-93",
+      "name": "毛丰",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "大型铸锻件智能制造技术",
+        "铝合金凝固行为与组织控制研究"
+      ],
+      "email": "maofeng718@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/16309.htm"
+    },
+    {
+      "id": "cl-94",
+      "name": "张程",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副研究员",
+      "degreeType": "硕导",
+      "directions": [
+        "博士后研究工作"
+      ],
+      "email": "chengzhang@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/16359.htm"
+    },
+    {
+      "id": "cl-95",
+      "name": "陈冲",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "新型耐磨材料与难熔金属研究"
+      ],
+      "email": "chenchong8812@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/16319.htm"
+    },
+    {
+      "id": "cl-96",
+      "name": "王长记",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1. 难熔金属及其高熵合金强韧化"
+      ],
+      "email": "wchj_1989@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/16329.htm"
+    },
+    {
+      "id": "cl-97",
+      "name": "江涛",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "金属材料强韧化与摩擦磨损研究"
+      ],
+      "email": "tedivy@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/16369.htm"
+    },
+    {
+      "id": "cl-98",
+      "name": "马窦琴",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "（1）高性能耐磨陶瓷涂层材料设计及制备关键技术"
+      ],
+      "email": "madouqin1987@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/16379.htm"
+    },
+    {
+      "id": "cl-99",
+      "name": "柳培",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "研究工作",
+        "2021年6月博士后出站",
+        "2023年12月晋升副教授",
+        "2025年12月破格晋升教授"
+      ],
+      "email": "liupei@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/8501.htm"
+    },
+    {
+      "id": "cl-100",
+      "name": "毛志平",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副研究员",
+      "degreeType": "硕导",
+      "directions": [
+        "层状金属复合材料",
+        "硬质合金和合金铸钢等方面研究工作"
+      ],
+      "email": "zpmao@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/17439.htm"
+    },
+    {
+      "id": "cl-101",
+      "name": "王沛",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "研究员",
+      "degreeType": "",
+      "directions": [
+        "1.先进增材制造用材料设计"
+      ],
+      "email": "wangpei001hi@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/19329.htm"
+    },
+    {
+      "id": "cl-102",
+      "name": "刘建",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "材料损伤与防护",
+        "高性能轴承材料的设计与摩擦学基础研究"
+      ],
+      "email": "lixinliu@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/19609.htm"
+    },
+    {
+      "id": "cl-103",
+      "name": "岳赟",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1.高承载轻质轴承材料设计与开发"
+      ],
+      "email": "yueyunbw@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/19619.htm"
+    },
+    {
+      "id": "cl-104",
+      "name": "李韶林",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "硕导",
+      "directions": [
+        "1. 高性能铜基复合材料开发"
+      ],
+      "email": "lsl0379@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/19629.htm"
+    },
+    {
+      "id": "cl-105",
+      "name": "程秋丽",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "1. 响应型高分子功能材料"
+      ],
+      "email": "chengql2012@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/13379.htm"
+    },
+    {
+      "id": "cl-106",
+      "name": "王帅",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1. 粉末冶金耐磨润滑材料"
+      ],
+      "email": "swang@haust.edu.cn",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/19729.htm"
+    },
+    {
+      "id": "cl-107",
+      "name": "靳东亮",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "硕导",
+      "directions": [
+        "钢铁材料热处理技术研究",
+        "材料表面强化（耐磨损",
+        "抗氧化-腐蚀",
+        "氢脆）技术研究及防护涂层材料研发工作"
+      ],
+      "email": "ziranheping@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/20039.htm"
+    },
+    {
+      "id": "cl-108",
+      "name": "逯峙",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1.过渡金属基电催化材料"
+      ],
+      "email": "luzhi02013@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/6341.htm"
+    },
+    {
+      "id": "cl-109",
+      "name": "王悔改",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1. 先进微连接材料与技术"
+      ],
+      "email": "hgwang_80@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/20399.htm"
+    },
+    {
+      "id": "cl-110",
+      "name": "王要利",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "",
+      "degreeType": "硕导",
+      "directions": [
+        "先进连接材料及连接方法"
+      ],
+      "email": "wangyaoli001@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/20409.htm"
+    },
+    {
+      "id": "cl-111",
+      "name": "游龙",
+      "collegeId": "cl",
+      "collegeName": "材料科学与工程学院",
+      "collegeShort": "材料学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1.耐磨铸钢组织与性能研究"
+      ],
+      "email": "youlong25@163.com",
+      "homepageUrl": "https://cl.haust.edu.cn/info/1283/20549.htm"
+    },
+    {
+      "id": "cd-1",
+      "name": "高建平",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "新能源汽车",
+        "自动驾驶汽车"
+      ],
+      "email": "gaojp@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/27584.htm"
+    },
+    {
+      "id": "cd-2",
+      "name": "郭志军",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "车辆系统动力学与智能控制"
+      ],
+      "email": "cdxyyb@mail.haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6933.htm"
+    },
+    {
+      "id": "cd-3",
+      "name": "梁坤峰",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "复杂多相系统理论及热过程控制"
+      ],
+      "email": "lkf@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6971.htm"
+    },
+    {
+      "id": "cd-4",
+      "name": "马志豪",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "1. 发动机工作过程研究"
+      ],
+      "email": "mazhihao@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6960.htm"
+    },
+    {
+      "id": "cd-5",
+      "name": "王学涛",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "固废热转化与资源化利用",
+        "高效清洁燃烧及热转化过程污染物控制",
+        "生物质热转化综合利用",
+        "新能源高效利用技术"
+      ],
+      "email": "wxt7682@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6966.htm"
+    },
+    {
+      "id": "cd-6",
+      "name": "徐斌",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "能源与动力装置中的能源清洁及高效利用"
+      ],
+      "email": "hkdxb@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6963.htm"
+    },
+    {
+      "id": "cd-7",
+      "name": "徐立友",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "",
+      "degreeType": "博导",
+      "directions": [
+        "车辆新型传动理论与控制技术"
+      ],
+      "email": "xlyou@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6926.htm"
+    },
+    {
+      "id": "cd-8",
+      "name": "刘春梅",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "1. 微型电源中关键工程热物理问题"
+      ],
+      "email": "42955967@qq.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6964.htm"
+    },
+    {
+      "id": "cd-9",
+      "name": "郭志军",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "车辆新型传动理论与智能控制",
+        "电动车辆理论与智能控制",
+        "车辆振动噪声与控制",
+        "车辆无人驾驶技术"
+      ],
+      "email": "guozhanzheng@126.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6932.htm"
+    },
+    {
+      "id": "cd-10",
+      "name": "曹付义",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "车辆混合动力传动系统控制及优化技术",
+        "车辆动力传动系统设计理论及方法",
+        "特种车辆技术等"
+      ],
+      "email": "cfy0908@sina.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6927.htm"
+    },
+    {
+      "id": "cd-11",
+      "name": "徐锐良",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "驱动桥设计",
+        "汽车整车设计",
+        "车架设计"
+      ],
+      "email": "lyxrl@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6925.htm"
+    },
+    {
+      "id": "cd-12",
+      "name": "马心坦",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "1. 车辆现代设计技术"
+      ],
+      "email": "maxintan@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6936.htm"
+    },
+    {
+      "id": "cd-13",
+      "name": "李忠利",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [],
+      "email": "lylzl69@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6934.htm"
+    },
+    {
+      "id": "cd-14",
+      "name": "高春艳",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "讲师",
+      "degreeType": "硕导",
+      "directions": [
+        "1．车辆现代设计理论与方法"
+      ],
+      "email": "gaochuny163@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6930.htm"
+    },
+    {
+      "id": "cd-15",
+      "name": "高爱云",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "混合动力汽车传动系统的建模与仿真",
+        "参数优化匹配能量管理策略",
+        "动态协调控制",
+        "智能车辆动力学与控制等方面的理论和应用研究"
+      ],
+      "email": "gao_cloud@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6944.htm"
+    },
+    {
+      "id": "cd-16",
+      "name": "闫祥海",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "拖拉机动力传动控制理论与试验验证技术"
+      ],
+      "email": "9905167@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6939.htm"
+    },
+    {
+      "id": "cd-17",
+      "name": "吴静波",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "车辆工程",
+        "新能源汽车整车控制及电驱系统研究"
+      ],
+      "email": "wubocn2005@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/22954.htm"
+    },
+    {
+      "id": "cd-18",
+      "name": "张帅",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "汽车领域轻量化设计&动力学分析应用研究"
+      ],
+      "email": "boreke@126.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6942.htm"
+    },
+    {
+      "id": "cd-19",
+      "name": "席志强",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "新型车辆传动系统及装备研发"
+      ],
+      "email": "xzq@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6937.htm"
+    },
+    {
+      "id": "cd-20",
+      "name": "刘攀",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "车辆工程",
+        "车辆主被动安全"
+      ],
+      "email": "liupan@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6935.htm"
+    },
+    {
+      "id": "cd-21",
+      "name": "杨晴霞",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "讲师",
+      "degreeType": "",
+      "directions": [
+        "新能源车辆创新优化设计"
+      ],
+      "email": "qx_yang@sina.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6940.htm"
+    },
+    {
+      "id": "cd-22",
+      "name": "郑景阳",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "大型轴承力学建模",
+        "动力学",
+        "信号处理",
+        "智能运维"
+      ],
+      "email": "jingyang.zheng@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/21204.htm"
+    },
+    {
+      "id": "cd-23",
+      "name": "李玉如",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "主要从事铁道车辆系统动力",
+        "车辆碰撞安全防护技术",
+        "重载铁路货车动力学",
+        "智能监测成套设备开发"
+      ],
+      "email": "lyr@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/22904.htm"
+    },
+    {
+      "id": "cd-24",
+      "name": "张俊江",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "电动",
+        "智能车辆动力学建模及控制研究",
+        "主持及参与国家级",
+        "省部级项目 10 余 项"
+      ],
+      "email": "zhangjunjiang2020@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/23034.htm"
+    },
+    {
+      "id": "cd-25",
+      "name": "李根生",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "车辆电子",
+        "自动控制",
+        "工业自动化"
+      ],
+      "email": "Lgs911@126.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/22914.htm"
+    },
+    {
+      "id": "cd-26",
+      "name": "邢利利",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "1. 燃烧与能源研究中的化学动力学"
+      ],
+      "email": "xingll2018@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6967.htm"
+    },
+    {
+      "id": "cd-27",
+      "name": "李健",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "余热发电",
+        "燃料电池水",
+        "热管理",
+        "流体机械性能及内流分析"
+      ],
+      "email": "janlee127@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/22884.htm"
+    },
+    {
+      "id": "cd-28",
+      "name": "李浩杰",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "（1）固态",
+        "液态储氢介质高效释氢性能及机制",
+        "（2）氢气输运",
+        "存储性能和安全防护"
+      ],
+      "email": "haojl1221@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/16724.htm"
+    },
+    {
+      "id": "cd-29",
+      "name": "刘梦杰",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [],
+      "email": "liumj2021@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/7582.htm"
+    },
+    {
+      "id": "cd-30",
+      "name": "李民",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "硕导",
+      "directions": [
+        "动力机械振动噪声控制",
+        "内燃机结构优化设计",
+        "内燃机CAE分析等方面研究"
+      ],
+      "email": "limin@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6958.htm"
+    },
+    {
+      "id": "cd-31",
+      "name": "杜慧勇",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "内燃机工作过程研究",
+        "CFD研究",
+        "内燃机排放及后处理研究"
+      ],
+      "email": "dhy@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6956.htm"
+    },
+    {
+      "id": "cd-32",
+      "name": "刘方杰",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [],
+      "email": "liufangjie@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6959.htm"
+    },
+    {
+      "id": "cd-33",
+      "name": "王鑫",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "",
+      "degreeType": "",
+      "directions": [
+        "1. 发动机尾气催化材料创制及性能研究"
+      ],
+      "email": "xin_wang@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/23054.htm"
+    },
+    {
+      "id": "cd-34",
+      "name": "范晨阳",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "1. 氢氨替代燃料高效燃烧理论"
+      ],
+      "email": "fanchenyang@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/23144.htm"
+    },
+    {
+      "id": "cd-35",
+      "name": "王清洁",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "讲师",
+      "degreeType": "",
+      "directions": [
+        "聚焦氢能与陶瓷燃料电池",
+        "电解池材料和相关器件研究"
+      ],
+      "email": "wangqingjie67@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/23044.htm"
+    },
+    {
+      "id": "cd-36",
+      "name": "王志远",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "",
+      "directions": [
+        "制冷产品设计"
+      ],
+      "email": "cdxyyb@mail.haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6974.htm"
+    },
+    {
+      "id": "cd-37",
+      "name": "芮胜军",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "讲师",
+      "degreeType": "",
+      "directions": [
+        "制冷装置性能优化及节能",
+        "新型高效换热器设计及传热",
+        "环保混合制冷剂热物理性能研究"
+      ],
+      "email": "sjrui@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6973.htm"
+    },
+    {
+      "id": "cd-38",
+      "name": "周训",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "空天飞行器热防护与热管理",
+        "动力电池热管理",
+        "航空发动机燃油雾化",
+        "储能等领域的研究工作"
+      ],
+      "email": "xunzhou@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6975.htm"
+    },
+    {
+      "id": "cd-39",
+      "name": "吴延峰",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "1. 智能网联汽车决策与控制"
+      ],
+      "email": "yfwu@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6949.htm"
+    },
+    {
+      "id": "cd-40",
+      "name": "李金辉",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "交通运输工程方面的教学和科研工作",
+        "主要研究兴趣为：智能交通",
+        "智慧物流",
+        "智能电动汽车技术等"
+      ],
+      "email": "jtljh@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6945.htm"
+    },
+    {
+      "id": "cd-41",
+      "name": "赵伟",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "智能网联车辆信息感知和识别",
+        "人-车-路系统安全控制及系统研发"
+      ],
+      "email": "zhaowei@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6954.htm"
+    },
+    {
+      "id": "cd-42",
+      "name": "郗建国",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "",
+      "degreeType": "硕导",
+      "directions": [
+        "新能源与智能网联汽车",
+        "交通运输规划等方面的研究"
+      ],
+      "email": "hkdxjg@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6950.htm"
+    },
+    {
+      "id": "cd-43",
+      "name": "周志刚",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "教授",
+      "degreeType": "博导",
+      "directions": [
+        "1. 分布式驱动电动汽车稳定性与协调控制"
+      ],
+      "email": "zhigangzhou@haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6993.htm"
+    },
+    {
+      "id": "cd-44",
+      "name": "卫沅",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "",
+      "directions": [
+        "及实验设备"
+      ],
+      "email": "cdxyyb@mail.haust.edu.cn",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6989.htm"
+    },
+    {
+      "id": "cd-45",
+      "name": "董振乐",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "讲师",
+      "degreeType": "",
+      "directions": [
+        "1. 底盘智能主动悬架技术（应用于重载车辆",
+        "农业机械的减振与姿态控制）"
+      ],
+      "email": "dong_zhenle@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/22594.htm"
+    },
+    {
+      "id": "cd-46",
+      "name": "路菲",
+      "collegeId": "cd",
+      "collegeName": "车辆与交通工程学院",
+      "collegeShort": "车辆学院",
+      "title": "副教授",
+      "degreeType": "硕导",
+      "directions": [
+        "教学与科研工作",
+        "现为河南科技大学副教授",
+        "硕士生导师",
+        "机械原理及机械设计教研室副主任"
+      ],
+      "email": "lufei_hkd@163.com",
+      "homepageUrl": "https://cd.haust.edu.cn/info/1065/6985.htm"
+    }
+  ]
+}

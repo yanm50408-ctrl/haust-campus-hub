@@ -271,6 +271,26 @@ public class SchoolBrowserPlugin extends Plugin {
                     @Override
                     public void onPageFinished(WebView view, String u) {
                         if (u != null && u.equals(view.getUrl()) && !overlayUrl.startsWith("load-error:")) overlayUrl = u;
+                        // 对非静默阅读窗口（学习通详情、学院师资官网）注入手机自适应与去浮窗样式
+                        if (!silent && view != null) {
+                            String injectJs =
+                                "(function(){" +
+                                "try{" +
+                                "var m=document.querySelector('meta[name=viewport]');" +
+                                "if(!m){m=document.createElement('meta');m.name='viewport';document.head&&document.head.appendChild(m);}" +
+                                "if(m)m.setAttribute('content','width=device-width,initial-scale=1.0,maximum-scale=5.0,user-scalable=yes');" +
+                                "var id='__hekehui_reader_css__';" +
+                                "if(!document.getElementById(id)&&document.head){" +
+                                "var s=document.createElement('style');s.id=id;" +
+                                "s.textContent='html,body{max-width:100vw!important;overflow-x:hidden!important;-webkit-text-size-adjust:100%!important;}" +
+                                "img,table,iframe,video,svg{max-width:100%!important;height:auto!important;}" +
+                                "[class*=\"smartPlan\"],[class*=\"aiPlan\"],[class*=\"floatPlan\"],[class*=\"float-ad\"],[class*=\"ad-banner\"],.ai-assistant-float,.study-plan-float{display:none!important;}';" +
+                                "document.head.appendChild(s);" +
+                                "}" +
+                                "}catch(e){}" +
+                                "})();";
+                            view.evaluateJavascript(injectJs, null);
+                        }
                     }
 
                     @Override
