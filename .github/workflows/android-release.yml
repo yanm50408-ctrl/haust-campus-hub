@@ -97,3 +97,52 @@ jobs:
         with:
           files: release-artifacts/*.apk
           generate_release_notes: true
+
+      - name: Publish update-manifest.json for in-app updates
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          APK_FILE=$(ls release-artifacts/*.apk | head -n 1)
+          APK_NAME=$(basename "$APK_FILE")
+          APK_SIZE=$(stat -c%s "$APK_FILE")
+          APK_SHA=$(sha256sum "$APK_FILE" | awk '{print $1}')
+          TAG_NAME="${{ steps.apk.outputs.tag }}"
+          VER_NAME="${TAG_NAME#v}"
+          VER_CODE=$(grep -E 'versionCode\s+[0-9]+' android/app/build.gradle | head -n 1 | awk '{print $2}')
+          NOW_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/${APK_NAME}"
+
+          git fetch origin feat/kexiaomiao-arch || true
+          git checkout -B feat/kexiaomiao-arch origin/feat/kexiaomiao-arch || git checkout -B feat/kexiaomiao-arch
+
+          node -e "
+            const fs = require('fs');
+            const entry = {
+              channel: '${VER_NAME}'.includes('beta') ? 'beta' : 'stable',
+              versionCode: Number('${VER_CODE}'),
+              versionName: '${VER_NAME}',
+              apkUrl: '${APK_URL}',
+              mirrors: [
+                'https://edgeone.gh-proxy.com/${APK_URL}',
+                'https://gh-proxy.com/${APK_URL}',
+                'https://ghfast.top/${APK_URL}'
+              ],
+              size: Number('${APK_SIZE}'),
+              sha256: '${APK_SHA}',
+              publishedAt: '${NOW_ISO}',
+              notes: '版本 ${TAG_NAME}：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。'
+            };
+            const manifest = {
+              schemaVersion: 1,
+              updatedAt: '${NOW_ISO}',
+              stable: { ...entry, channel: 'stable' },
+              beta: { ...entry, channel: 'beta' },
+              changelog: [entry]
+            };
+            fs.writeFileSync('update-manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+          "
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update-manifest.json
+          git commit -m "chore(release): publish update-manifest.json for ${TAG_NAME}" || true
+          git push origin feat/kexiaomiao-arch

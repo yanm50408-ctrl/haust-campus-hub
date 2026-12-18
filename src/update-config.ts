@@ -8,8 +8,8 @@ const ENV_REPO =
     ? String((import.meta as any).env.VITE_UPDATE_REPO).trim()
     : ''
 
-export const UPDATE_GITHUB_REPO = ENV_REPO || 'asweopqvcbmbko-cmyk/kexiaomiao'
-export const UPDATE_MANIFEST_BRANCH = 'main'
+export const UPDATE_GITHUB_REPO = ENV_REPO || 'yanm50408-ctrl/haust-campus-hub'
+export const UPDATE_MANIFEST_BRANCH = 'feat/kexiaomiao-arch'
 export const UPDATE_MANIFEST_FILE = 'update-manifest.json'
 export const SPONSORS_MANIFEST_FILE = 'sponsors.json'
 
