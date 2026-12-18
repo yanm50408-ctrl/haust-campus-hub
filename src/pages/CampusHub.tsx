@@ -10,6 +10,10 @@ import {
   type MapCampusId
 } from '../campus-map'
 import { KaiyuanMap } from '../components/KaiyuanMap'
+import mentorsData from '../data/mentors.json'
+
+const MENTOR_TOTAL = (mentorsData.mentors || []).length
+const MENTOR_COLLEGE_COUNT = (mentorsData.colleges || []).length
 
 export type CampusHubProps = {
   campusId: MapCampusId
@@ -89,7 +93,7 @@ export function CampusHub(props: CampusHubProps) {
     {
       key: 'mentors',
       title: '导师查询',
-      desc: '276 位原生卡片',
+      desc: `${MENTOR_TOTAL} 位 · ${MENTOR_COLLEGE_COUNT} 院`,
       icon: 'user',
       tone: 'indigo',
       onClick: props.onOpenMentors
@@ -166,7 +170,7 @@ export function CampusHub(props: CampusHubProps) {
           showBadges={false}
           viewMode="3d"
           resetSeq={0}
-          bottomPaddingPx={340}
+          bottomPaddingPx={316}
           onSelect={() => undefined}
           onTapEmpty={() => props.onCloseToHome?.()}
         />
@@ -198,13 +202,13 @@ export function CampusHub(props: CampusHubProps) {
           <button
             type="button"
             className="iconbtn home-top-bell"
-            aria-label="刷新数据"
+            aria-label="搜索导师与学院"
             onClick={() => {
               haptic('light')
-              props.onRefresh()
+              props.onOpenMentors()
             }}
           >
-            <Icon name="refresh" className={props.refreshing ? 'spin' : undefined} />
+            <Icon name="search" />
           </button>
           <button
             type="button"

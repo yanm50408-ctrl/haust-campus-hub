@@ -21,18 +21,31 @@ type MentorItem = {
   hasProfile?: boolean
 }
 
-const ALL_MENTORS = (mentorsData.mentors || []) as MentorItem[]
-const MENTOR_COLLEGES = (mentorsData.colleges || []) as Array<{
+type MentorCollegeMeta = {
   id: string
   name: string
   shortName: string
+  group?: CollegeGroup
   listUrl: string
-}>
+}
+
+const ALL_MENTORS = (mentorsData.mentors || []) as MentorItem[]
+const MENTOR_COLLEGES = (mentorsData.colleges || []) as MentorCollegeMeta[]
 
 const FAV_MENTORS_KEY = 'haust:mentors_fav_items_v1'
 const FAV_COLLEGES_KEY = 'haust:mentors_fav_colleges_v1'
 
-const FACULTY_PATH_MAP: Record<string, string> = Object.fromEntries(MENTOR_COLLEGES.map((c) => [c.id, c.listUrl]))
+const FACULTY_PATH_MAP: Record<string, string> = Object.fromEntries(
+  MENTOR_COLLEGES.map((c) => [c.id, c.listUrl])
+)
+
+const COLLEGE_COUNT_MAP: Record<string, number> = {}
+for (const m of ALL_MENTORS) {
+  COLLEGE_COUNT_MAP[m.collegeId] = (COLLEGE_COUNT_MAP[m.collegeId] || 0) + 1
+}
+
+const PHD_TOTAL = ALL_MENTORS.filter((m) => m.degreeType === '博导').length
+const MASTER_TOTAL = ALL_MENTORS.filter((m) => m.degreeType === '硕导').length
 
 function getFacultyUrl(college: CollegeSource): string {
   return FACULTY_PATH_MAP[college.id] || `https://${college.host}/`
@@ -65,20 +78,9 @@ const GROUP_TONE: Record<CollegeGroup, string> = {
   特色与书院: 'violet'
 }
 
-const COLLEGE_TONE: Record<string, string> = {
-  jd: 'cyan',
-  cl: 'indigo',
-  cd: 'teal',
-  dx: 'violet',
-  hgzy: 'amber',
-  spsw: 'green',
-  dk: 'teal',
-  yg: 'rose',
-  zs: 'amber',
-  yssj: 'violet'
-}
-
-const MENTOR_COLLEGE_SUMMARY = MENTOR_COLLEGES.map((c) => c.shortName.replace(/学院$/, '')).join('/')
+const COLLEGE_TONE: Record<string, string> = Object.fromEntries(
+  COLLEGES.map((c) => [c.id, GROUP_TONE[c.group] || 'indigo'])
+)
 
 export function MentorsPage(props: {
   onBack: () => void
@@ -88,6 +90,7 @@ export function MentorsPage(props: {
   const [query, setQuery] = useState('')
   const [collegeFilter, setCollegeFilter] = useState<string>('all')
   const [degreeFilter, setDegreeFilter] = useState<'all' | '博导' | '硕导' | 'fav'>('all')
+  const [collegesExpanded, setCollegesExpanded] = useState(false)
   const [group, setGroup] = useState<'全部' | CollegeGroup>('全部')
   const [favMentors, setFavMentors] = useState<string[]>(() => readIds(FAV_MENTORS_KEY))
   const [favColleges, setFavColleges] = useState<string[]>(() => readIds(FAV_COLLEGES_KEY))
@@ -132,6 +135,15 @@ export function MentorsPage(props: {
     } catch {
       props.onToast?.(email)
     }
+  }
+
+  const jumpToCollegeCards = (collegeId: string) => {
+    haptic('light')
+    setCollegeFilter(collegeId)
+    setDegreeFilter('all')
+    setQuery('')
+    setVisibleCount(40)
+    setMode('cards')
   }
 
   const filteredMentors = useMemo(() => {
@@ -182,13 +194,17 @@ export function MentorsPage(props: {
   const renderCollegeRow = (college: CollegeSource) => {
     const tone = GROUP_TONE[college.group]
     const isFav = favCollegeSet.has(college.id)
-    const hasDirect = Boolean(FACULTY_PATH_MAP[college.id])
+    const count = COLLEGE_COUNT_MAP[college.id] || 0
     return (
       <div key={college.id} className="mentor-college-row">
         <button
           type="button"
           className="mentor-college-main"
-          onClick={() => openUrl(getFacultyUrl(college), `${college.shortName} · 师资队伍`)}
+          onClick={() =>
+            count > 0
+              ? jumpToCollegeCards(college.id)
+              : openUrl(getFacultyUrl(college), `${college.shortName} · 师资队伍`)
+          }
         >
           <span className={`campus-hub-ico is-${tone}`} aria-hidden="true">
             <Icon name="user" />
@@ -196,11 +212,25 @@ export function MentorsPage(props: {
           <span className="mentor-college-copy">
             <b>{college.fullName}</b>
             <small>
-              {college.host} · {hasDirect ? '直达导师名录' : '学院官网'}
+              {count > 0 ? `已收录 ${count} 位 · 点击查看卡片` : `${college.host} · 学院官网`}
             </small>
           </span>
-          <Icon name="arrow" className="campus-hub-arrow" />
+          {count > 0 ? (
+            <span className="mentor-college-pill">{count} 位</span>
+          ) : (
+            <Icon name="arrow" className="campus-hub-arrow" />
+          )}
         </button>
+        {count > 0 ? (
+          <button
+            type="button"
+            className="mentor-fav-btn"
+            aria-label={`打开${college.shortName}官网名录`}
+            onClick={() => openUrl(getFacultyUrl(college), `${college.shortName} · 师资名录`)}
+          >
+            <Icon name="external" />
+          </button>
+        ) : null}
         <button
           type="button"
           className={`mentor-fav-btn${isFav ? ' is-fav' : ''}`}
@@ -218,10 +248,12 @@ export function MentorsPage(props: {
       <div className="campus-hub-ambient" aria-hidden="true" />
       <PageHeader
         title="导师查询"
-        sub={`原生卡片 ${ALL_MENTORS.length} 位 · 全校 ${COLLEGES.length} 学院 · 更新于 ${mentorsData.updatedAt}`}
+        sub={`${MENTOR_COLLEGES.length} 学院 · ${ALL_MENTORS.length} 位师资 · 同步于 ${mentorsData.updatedAt}`}
         eyebrow="FACULTY & MENTORS"
         refreshing={false}
-        onRefresh={() => props.onToast?.(`已加载本地结构化导师库（${ALL_MENTORS.length} 位，支持离线秒搜）`)}
+        onRefresh={() =>
+          props.onToast?.(`已加载本地导师库（${MENTOR_COLLEGES.length} 学院 ${ALL_MENTORS.length} 位，离线秒搜）`)
+        }
         onBack={props.onBack}
       />
 
@@ -263,7 +295,7 @@ export function MentorsPage(props: {
             setQuery(e.target.value)
             setVisibleCount(40)
           }}
-          placeholder={mode === 'cards' ? '搜姓名、研究方向（如 轴承、视觉、新能源…）' : '搜索学院名称…'}
+          placeholder={mode === 'cards' ? '搜姓名、研究方向（如 轴承、视觉、新能源、法学…）' : '搜索学院名称…'}
           aria-label="搜索导师或学院"
         />
         {query ? (
@@ -280,7 +312,56 @@ export function MentorsPage(props: {
 
       {mode === 'cards' ? (
         <>
-          <div className="mentor-group-chips" role="tablist" aria-label="按学院筛选">
+          <div className="mentor-stats-bar" role="tablist" aria-label="按类型快速筛选">
+            {(
+              [
+                ['all', '全部', ALL_MENTORS.length],
+                ['博导', '博导', PHD_TOTAL],
+                ['硕导', '硕导', MASTER_TOTAL],
+                ['fav', '收藏', favMentors.length]
+              ] as const
+            ).map(([k, label, num]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={degreeFilter === k}
+                className={`mentor-stat-pill${degreeFilter === k ? ' is-active' : ''}`}
+                onClick={() => {
+                  haptic('light')
+                  setDegreeFilter(k)
+                  setVisibleCount(40)
+                }}
+              >
+                <b>{num}</b>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="mentor-college-filter-head">
+            <span className="mentor-filter-hint">
+              {collegeFilter === 'all'
+                ? `已覆盖 ${MENTOR_COLLEGES.length} 学院 · 匹配 ${filteredMentors.length} 位`
+                : `${MENTOR_COLLEGES.find((c) => c.id === collegeFilter)?.name || ''} · ${filteredMentors.length} 位`}
+            </span>
+            <button
+              type="button"
+              className="mentor-filter-toggle"
+              onClick={() => {
+                haptic('light')
+                setCollegesExpanded((v) => !v)
+              }}
+            >
+              {collegesExpanded ? '收起学院' : '展开全部'}
+            </button>
+          </div>
+
+          <div
+            className={`mentor-group-chips${collegesExpanded ? ' is-wrap' : ''}`}
+            role="tablist"
+            aria-label="按学院筛选"
+          >
             <button
               type="button"
               className={`mentor-chip${collegeFilter === 'all' ? ' is-active' : ''}`}
@@ -292,44 +373,24 @@ export function MentorsPage(props: {
             >
               全部学院
             </button>
-            {MENTOR_COLLEGES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`mentor-chip${collegeFilter === c.id ? ' is-active' : ''}`}
-                onClick={() => {
-                  haptic('light')
-                  setCollegeFilter(c.id)
-                  setVisibleCount(40)
-                }}
-              >
-                {c.shortName}
-              </button>
-            ))}
-          </div>
-
-          <div className="mentor-group-chips" role="tablist" aria-label="按类型筛选">
-            {(
-              [
-                ['all', `全部 (${filteredMentors.length})`],
-                ['博导', '博导'],
-                ['硕导', '硕导'],
-                ['fav', `已收藏 (${favMentors.length})`]
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className={`mentor-chip${degreeFilter === k ? ' is-active' : ''}`}
-                onClick={() => {
-                  haptic('light')
-                  setDegreeFilter(k)
-                  setVisibleCount(40)
-                }}
-              >
-                {label}
-              </button>
-            ))}
+            {MENTOR_COLLEGES.map((c) => {
+              const cnt = COLLEGE_COUNT_MAP[c.id] || 0
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`mentor-chip${collegeFilter === c.id ? ' is-active' : ''}`}
+                  onClick={() => {
+                    haptic('light')
+                    setCollegeFilter(c.id)
+                    setVisibleCount(40)
+                  }}
+                >
+                  <span>{c.shortName.replace(/学院$/, '')}</span>
+                  <em>{cnt}</em>
+                </button>
+              )
+            })}
           </div>
 
           {shownMentors.length > 0 ? (
@@ -387,7 +448,7 @@ export function MentorsPage(props: {
                         </button>
                       ) : (
                         <span className="mentor-action-empty">
-                          {m.hasProfile === false ? '官网仅公开姓名' : '官网未公开邮箱'}
+                          {m.hasProfile === false ? '官网仅公开名录' : '官网未公开邮箱'}
                         </span>
                       )}
                       <button
@@ -469,7 +530,9 @@ export function MentorsPage(props: {
         </>
       )}
 
-      <p className="footer-note">仅收录各学院官网公开导师信息 · 已覆盖{MENTOR_COLLEGE_SUMMARY} {MENTOR_COLLEGES.length} 院共 {ALL_MENTORS.length} 位 · 每周自动同步</p>
+      <p className="footer-note">
+        仅收录各学院官网公开师资信息 · 已覆盖 {MENTOR_COLLEGES.length} 学院共 {ALL_MENTORS.length} 位 · 每周自动同步
+      </p>
     </div>
   )
 }

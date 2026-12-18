@@ -48,7 +48,7 @@ jobs:
           d = json.load(open("src/data/mentors.json", encoding="utf-8"))
           n = len(d["mentors"])
           print("mentors:", n, "colleges:", len(d["colleges"]))
-          assert n >= 300, "mentor count dropped unexpectedly"
+          assert n >= 800, "mentor count dropped unexpectedly"
           PY
 
       - name: Commit if changed
