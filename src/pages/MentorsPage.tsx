@@ -17,6 +17,8 @@ type MentorItem = {
   directions: string[]
   email: string
   homepageUrl: string
+  /** false 表示官网仅公开姓名表，homepageUrl 指向学院导师名录页 */
+  hasProfile?: boolean
 }
 
 const ALL_MENTORS = (mentorsData.mentors || []) as MentorItem[]
@@ -30,12 +32,7 @@ const MENTOR_COLLEGES = (mentorsData.colleges || []) as Array<{
 const FAV_MENTORS_KEY = 'haust:mentors_fav_items_v1'
 const FAV_COLLEGES_KEY = 'haust:mentors_fav_colleges_v1'
 
-const FACULTY_PATH_MAP: Record<string, string> = {
-  jd: 'https://jd.haust.edu.cn/szdw/dsml.htm',
-  cl: 'https://cl.haust.edu.cn/szdw/dsml.htm',
-  cd: 'https://cd.haust.edu.cn/szdw/dsml.htm',
-  dx: 'https://dx.haust.edu.cn/szdw/dsml.htm'
-}
+const FACULTY_PATH_MAP: Record<string, string> = Object.fromEntries(MENTOR_COLLEGES.map((c) => [c.id, c.listUrl]))
 
 function getFacultyUrl(college: CollegeSource): string {
   return FACULTY_PATH_MAP[college.id] || `https://${college.host}/`
@@ -71,8 +68,17 @@ const GROUP_TONE: Record<CollegeGroup, string> = {
 const COLLEGE_TONE: Record<string, string> = {
   jd: 'cyan',
   cl: 'indigo',
-  cd: 'teal'
+  cd: 'teal',
+  dx: 'violet',
+  hgzy: 'amber',
+  spsw: 'green',
+  dk: 'teal',
+  yg: 'rose',
+  zs: 'amber',
+  yssj: 'violet'
 }
+
+const MENTOR_COLLEGE_SUMMARY = MENTOR_COLLEGES.map((c) => c.shortName.replace(/学院$/, '')).join('/')
 
 export function MentorsPage(props: {
   onBack: () => void
@@ -380,15 +386,22 @@ export function MentorsPage(props: {
                           <span>{m.email}</span>
                         </button>
                       ) : (
-                        <span className="mentor-action-empty">官网未公开邮箱</span>
+                        <span className="mentor-action-empty">
+                          {m.hasProfile === false ? '官网仅公开姓名' : '官网未公开邮箱'}
+                        </span>
                       )}
                       <button
                         type="button"
                         className="mentor-action-btn is-primary"
-                        onClick={() => openUrl(m.homepageUrl, `${m.name} · ${m.collegeShort}`)}
+                        onClick={() =>
+                          openUrl(
+                            m.homepageUrl,
+                            m.hasProfile === false ? `${m.collegeShort} · 导师名录` : `${m.name} · ${m.collegeShort}`
+                          )
+                        }
                       >
                         <Icon name="external" />
-                        <span>官网主页</span>
+                        <span>{m.hasProfile === false ? '官网名录' : '官网主页'}</span>
                       </button>
                     </div>
                   </article>
@@ -456,7 +469,7 @@ export function MentorsPage(props: {
         </>
       )}
 
-      <p className="footer-note">仅收录各学院官网公开导师信息 · 首期覆盖机电/材料/车辆 3 院共 {ALL_MENTORS.length} 位</p>
+      <p className="footer-note">仅收录各学院官网公开导师信息 · 已覆盖{MENTOR_COLLEGE_SUMMARY} {MENTOR_COLLEGES.length} 院共 {ALL_MENTORS.length} 位 · 每周自动同步</p>
     </div>
   )
 }

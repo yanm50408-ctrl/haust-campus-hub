@@ -6041,6 +6041,10 @@ b, strong { font-weight: 650; }
 .mentor-avatar.is-cyan { background: linear-gradient(135deg, #0284c7, #38bdf8); }
 .mentor-avatar.is-indigo { background: linear-gradient(135deg, #4f46e5, #818cf8); }
 .mentor-avatar.is-teal { background: linear-gradient(135deg, #0d9488, #2dd4bf); }
+.mentor-avatar.is-violet { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
+.mentor-avatar.is-amber { background: linear-gradient(135deg, #d97706, #fbbf24); }
+.mentor-avatar.is-green { background: linear-gradient(135deg, #16a34a, #4ade80); }
+.mentor-avatar.is-rose { background: linear-gradient(135deg, #e11d48, #fb7185); }
 .mentor-card-meta {
   flex: 1;
   min-width: 0;
