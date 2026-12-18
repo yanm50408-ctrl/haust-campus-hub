@@ -6132,6 +6132,65 @@ b, strong { font-weight: 650; }
   font-size: 12.5px;
   font-weight: 650;
 }
+
+/* 校园 Tab 真 3D 地图透视毛玻璃面板（严格对齐方案图状态 02） */
+.campus-glass-stage {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--safe-top, 0px) + 12px) 14px calc(var(--nav-h) + var(--safe-bottom) + 14px);
+  box-sizing: border-box;
+}
+.campus-glass-map-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+.campus-glass-topbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.campus-glass-topbar > * {
+  pointer-events: auto;
+}
+.campus-glass-sheet {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 18px 16px 14px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 20px 56px rgba(15, 23, 42, 0.22);
+  animation: homeSvcRise 240ms var(--ik-spring) both;
+}
+[data-theme="dark"] .campus-glass-sheet {
+  background: rgba(16, 24, 38, 0.56);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 24px 64px rgba(0, 0, 0, 0.50);
+}
+.campus-glass-orb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 6px;
+}
 .campus-hub-ico.is-cyan {
   color: #38bdf8;
   background: radial-gradient(circle at 32% 28%, rgba(56, 189, 248, 0.30), rgba(14, 165, 233, 0.10));

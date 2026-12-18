@@ -2603,6 +2603,8 @@ export default function App() {
       return (
         <CampusHub
           campusId={savedCampus}
+          dateText={dateText}
+          dayText={dayText}
           week={currentWeek}
           noticeUnread={unreadNotices.length}
           chargers={chView}
@@ -2627,6 +2629,7 @@ export default function App() {
           }}
           onOpenMentors={() => setCampusSub('mentors')}
           onOpenUjing={() => void data.openExternal('weixin://scanqrcode')}
+          onCloseToHome={() => go('home')}
         />
       )
     }
@@ -3044,11 +3047,11 @@ export default function App() {
           </div>
         </aside>
         <main
-          className={`content${sub === 'schedule' ? ' schedule-page' : ''}${!sub && tab === 'home' ? ' home-map-mode' : ''}`}
+          className={`content${sub === 'schedule' ? ' schedule-page' : ''}${!sub && (tab === 'home' || (tab === 'chargers' && !campusSub)) ? ' home-map-mode' : ''}`}
           id="content"
         >
           <PullToRefresh
-            disabled={!!modal || !!sub || tab === 'profile' || tab === 'home'}
+            disabled={!!modal || !!sub || tab === 'profile' || tab === 'home' || (tab === 'chargers' && !campusSub)}
             refreshing={tab === 'dashboard' ? chaoxingLoading : refreshing}
             onRefresh={() => (tab === 'dashboard' ? refreshChaoxing({ force: true }) : manualRefresh())}
           >
