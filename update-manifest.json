@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T03:20:17Z",
+  "stable": {
+    "channel": "stable",
+    "versionCode": 11,
+    "versionName": "1.3.0-beta.7",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+    "mirrors": [
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk"
+    ],
+    "size": 8901699,
+    "sha256": "bde398653734359f81568910677ed6ef7f386c012d0fc2ab81f5c12f6ae930ca",
+    "publishedAt": "2026-12-18T03:20:17Z",
+    "notes": "版本 v1.3.0-beta.7：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+  },
+  "beta": {
+    "channel": "beta",
+    "versionCode": 11,
+    "versionName": "1.3.0-beta.7",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+    "mirrors": [
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk"
+    ],
+    "size": 8901699,
+    "sha256": "bde398653734359f81568910677ed6ef7f386c012d0fc2ab81f5c12f6ae930ca",
+    "publishedAt": "2026-12-18T03:20:17Z",
+    "notes": "版本 v1.3.0-beta.7：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+  },
+  "changelog": [
+    {
+      "channel": "beta",
+      "versionCode": 11,
+      "versionName": "1.3.0-beta.7",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.7/hekehui-v1.3.0-beta.7.apk"
+      ],
+      "size": 8901699,
+      "sha256": "bde398653734359f81568910677ed6ef7f386c012d0fc2ab81f5c12f6ae930ca",
+      "publishedAt": "2026-12-18T03:20:17Z",
+      "notes": "版本 v1.3.0-beta.7：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+    }
+  ]
+}
