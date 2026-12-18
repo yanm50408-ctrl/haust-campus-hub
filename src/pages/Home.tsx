@@ -53,6 +53,7 @@ type HomeProps = {
   onOpenExternal?: (url: string) => Promise<boolean> | void
   onOpenGuide?: () => void
   onOpenHekehui?: () => void
+  onOpenGpa?: () => void
   refreshing: boolean
   syncMessage?: string
   initialSkeleton?: boolean
@@ -812,38 +813,35 @@ export function Home(props: HomeProps) {
         />
       </div>
 
-      {/* 2. 地图顶层悬浮栏：单行极简顶栏（校区切换 + 日期 + 搜索 + 通知）+ 单枚合并提醒胶囊 + 右侧 3D/定位圆钮 */}
+      {/* 2. 地图顶层悬浮栏：统一双行校园胶囊（校名校区 + 日期周次）+ 搜索/通知 + 单枚合并提醒胶囊 + 右侧 3D/定位圆钮 */}
       <div
         ref={topbarRef}
-        className={`home-map-topbar home-topbar-v2${searchOpen ? ' is-searching' : ''}${sheetOpen || servicesOpen ? ' is-pushed' : ''}`}
+        className={`home-map-topbar home-topbar-v2${searchOpen ? ' is-searching' : ''}${sheetOpen ? ' is-pushed' : ''}`}
       >
         <div className="home-topbar-row home-topbar-row-v2">
           {!searchOpen ? (
             <div className="home-topbar-pills">
               <button
                 type="button"
-                className="home-campus-pill"
+                className="home-campus-header-pill"
                 onClick={() => {
                   haptic('light')
                   switchCampus(campusId === 'kaiyuan' ? 'xiyuan' : 'kaiyuan', true)
                 }}
-                aria-label={`当前${CAMPUS_SHORT_LABEL[campusId]}校区，点击切换至${campusId === 'kaiyuan' ? '西苑' : '开元'}校区`}
+                aria-label={`当前河南科技大学${CAMPUS_SHORT_LABEL[campusId]}校区，点击切换至${campusId === 'kaiyuan' ? '西苑' : '开元'}校区`}
               >
                 <span className="home-campus-badge" aria-hidden="true">
                   <Icon name="home" />
                 </span>
-                <b>{CAMPUS_SHORT_LABEL[campusId]}校区</b>
-                <span className="home-campus-caret" aria-hidden="true">▾</span>
-              </button>
-
-              <button
-                type="button"
-                className="home-date-pill home-date-pill-v2"
-                onClick={resetMapCamera}
-                aria-label={`重置${CAMPUS_SHORT_LABEL[campusId]}校区地图视角`}
-              >
-                <b>{props.dayText}</b>
-                <span>{props.dateText} · 第{props.week}周</span>
+                <span className="home-campus-header-copy">
+                  <span className="home-campus-header-main">
+                    <b>河南科技大学 · {CAMPUS_SHORT_LABEL[campusId]}校区</b>
+                    <span className="home-campus-caret" aria-hidden="true">▾</span>
+                  </span>
+                  <span className="home-campus-header-sub">
+                    {props.dayText} {props.dateText} · 第{props.week}周
+                  </span>
+                </span>
               </button>
             </div>
           ) : null}
@@ -935,7 +933,7 @@ export function Home(props: HomeProps) {
           </section>
         ) : null}
 
-        {!searchOpen ? (
+        {!searchOpen && !servicesOpen ? (
           <div className="home-topbar-body">
             {/* 左上角单行合并提醒胶囊（释放 75%+ 3D 地图视野） */}
             <div className="home-left-stack">
@@ -1028,7 +1026,7 @@ export function Home(props: HomeProps) {
 
       {/* 3. 地图态底部：选中建筑浮卡（去掉多余充电桩按钮，高德直跳 App）+ 快递/澡堂/充电桩三枚原位变形胶囊 */}
       <div
-        className={`home-map-dock${sheetOpen ? ' is-hidden' : ''}`}
+        className={`home-map-dock${sheetOpen || servicesOpen ? ' is-hidden' : ''}`}
         onTouchStart={(e) => beginDrag(e, 'dock')}
         onTouchMove={moveDrag}
         onTouchEnd={endDrag}
@@ -1392,17 +1390,21 @@ export function Home(props: HomeProps) {
                       onTap: () => props.onOpenCard()
                     },
                 {
-                  key: 'exam',
-                  label: '考试日程',
-                  sub: exam ? (exam.days == null ? '时间待定' : `${exam.days} 天后`) : '暂无安排',
+                  key: 'gpa',
+                  label: '绩点GPA',
+                  sub: '学分计算',
                   icon: 'cap',
-                  tone: 'fp-rose',
-                  onTap: () => props.onExam()
+                  tone: 'fp-violet',
+                  onTap: () => {
+                    if (props.onOpenGpa) props.onOpenGpa()
+                    else if (props.onOpenHekehui) props.onOpenHekehui()
+                    else props.onExam()
+                  }
                 },
                 {
                   key: 'notices',
-                  label: '校园通知',
-                  sub: props.noticeUnread > 0 ? `${props.noticeUnread} 条未读` : '全部已读',
+                  label: '校园资讯',
+                  sub: props.noticeUnread > 0 ? `${props.noticeUnread} 条未读` : '校内通知',
                   icon: 'bell',
                   tone: 'fp-rose',
                   onTap: () => props.onOpenNotices()
@@ -1444,7 +1446,7 @@ export function Home(props: HomeProps) {
                 openFullSheet()
               }}
             >
-              <span>展开今日卡片总览</span>
+              <span>今日卡片与电费总览</span>
               <Icon name="chevronUp" />
             </button>
           </div>

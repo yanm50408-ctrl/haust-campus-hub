@@ -547,6 +547,8 @@ export default function App() {
   const [locateSeq, setLocateSeq] = useState(0)
   const [classroomInitBuilding, setClassroomInitBuilding] = useState<string | undefined>(undefined)
   const [classroomInitCampus, setClassroomInitCampus] = useState<string | undefined>(undefined)
+  const [hekehuiInitTab, setHekehuiInitTab] = useState<'resources' | 'ai' | 'gpa' | undefined>(undefined)
+  const [hekehuiRefreshSeq, setHekehuiRefreshSeq] = useState(0)
 
   const [modal, setModal] = useState<
     | null
@@ -2551,9 +2553,16 @@ export default function App() {
             sub="河科汇 · 9 大学科资料库、AI 专区与 GPA 计算"
             eyebrow="HEKEHUI HUB"
             refreshing={refreshing}
-            onRefresh={manualRefresh}
+            onRefresh={() => {
+              setHekehuiRefreshSeq((n) => n + 1)
+              manualRefresh()
+            }}
           />
-          <HekehuiHub onToast={toast} />
+          <HekehuiHub
+            onToast={toast}
+            initialTab={hekehuiInitTab}
+            refreshSignal={hekehuiRefreshSeq}
+          />
         </div>
       )
     if (!sub && tab === 'chargers')
@@ -2721,6 +2730,11 @@ export default function App() {
             })
           }}
           onOpenHekehui={() => {
+            setHekehuiInitTab('resources')
+            go('resources')
+          }}
+          onOpenGpa={() => {
+            setHekehuiInitTab('gpa')
             go('resources')
           }}
           onOpenChargers={() => {
