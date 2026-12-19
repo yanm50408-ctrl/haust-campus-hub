@@ -5,6 +5,7 @@ import {
   driveAuth, failAuth, inspectAuthPage, waitForAuthInput
 } from './auth-flow.ts'
 import type { AuthBrowser } from './auth-flow.ts'
+import { diagError, diagLog, sanitizeDiagnosticUrl } from '../../lib/diagnostics.ts'
 
 export const CHAOXING_LAST_ACCOUNT_KEY = 'haust:chaoxing_last_account_v1'
 
@@ -49,10 +50,14 @@ export async function driveChaoxingAuth(
   background = false
 ) {
   const { signal, onProgress } = options
+  diagLog('auth:chaoxing', `start mode=${request.mode} background=${background}`)
   onProgress({ type: 'stage', message: request.mode === 'qr' ? '正在获取学习通登录二维码…' : '正在连接学习通…' })
   const entryUrl = request.mode === 'sms' ? CHAOXING_SMS_LOGIN_URL : CHAOXING_LOGIN_URL
+  try {
   await driveAuth(browser, run, options, entryUrl, '超星学习通', async ({ execute, readUrl, setRisk }) => {
     let submitted = false
+    let submittedAt = 0
+    let manualReveal = false
     let smsRequested = false
     let smsSendAttempts = 0
     let lastSmsSendAt = 0
@@ -75,6 +80,7 @@ export async function driveChaoxingAuth(
       const url = await readUrl()
       if (isChaoxingDestination(url)) {
         await setRisk(false)
+        diagLog('auth:chaoxing', `success url=${sanitizeDiagnosticUrl(url)}`)
         if (request.mode === 'qr') onProgress({ type: 'qr', status: 'confirmed', dataUrl: qrImage, refresh })
         onProgress({ type: 'stage', message: '正在校验学习通会话…' })
         await authDelay(background ? 450 : 1200, signal)
@@ -105,7 +111,7 @@ export async function driveChaoxingAuth(
           await authDelay(450, signal)
           continue
         }
-        if (riskUrl) {
+        if (riskUrl && !manualReveal) {
           await setRisk(false)
           riskUrl = ''
           buttonDeadline = Date.now() + 25_000
@@ -191,10 +197,27 @@ export async function driveChaoxingAuth(
             }))
             if (result === 'submitted') {
               submitted = true
-              submissionDeadline = Date.now() + 25_000
+              submittedAt = Date.now()
+              submissionDeadline = Date.now() + 45_000
+              diagLog('auth:chaoxing', 'password submitted')
             }
+          } else if (!background && !manualReveal && !riskUrl && submittedAt > 0 && Date.now() - submittedAt > 10_000) {
+            diagLog('auth:chaoxing', `stuck after password submit, auto reveal url=${sanitizeDiagnosticUrl(url)}`, 'warn')
+            manualReveal = true
+            await setRisk(true)
+            riskUrl = url
+            submissionDeadline = Date.now() + 180_000
           }
-          if (!submitted && Date.now() > buttonDeadline) failAuth('verification', '无法读取学习通登录表单，请重试')
+          if (!submitted && Date.now() > buttonDeadline) {
+            if (!background) {
+              diagLog('auth:chaoxing', `form missing, auto reveal url=${sanitizeDiagnosticUrl(url)}`, 'warn')
+              await setRisk(true)
+              riskUrl = url
+              buttonDeadline = Date.now() + 180_000
+              continue
+            }
+            failAuth('verification', '无法读取学习通登录表单，请重试')
+          }
         }
       }
       if (submissionDeadline && Date.now() > submissionDeadline) failAuth('timeout', '学习通登录超时，请重试')
@@ -202,4 +225,8 @@ export async function driveChaoxingAuth(
     }
     failAuth('timeout', '学习通登录超时，请重试')
   }, true)
+  } catch (err) {
+    diagError('auth:chaoxing', `fail mode=${request.mode} background=${background}`, err)
+    throw err
+  }
 }

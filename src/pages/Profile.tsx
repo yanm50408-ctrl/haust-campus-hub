@@ -3,14 +3,26 @@ import type { Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../icons'
 import { haptic } from '../haptics'
+import { useAndroidBack } from '../hooks'
 import { readDauEnabled, writeDauEnabled } from '../lib/dau'
+import {
+  buildDiagnosticReport,
+  buildGitHubIssueUrl,
+  clearDiagnosticLogs,
+  readDiagnosticLogs
+} from '../lib/diagnostics'
 import { data, supportsSaveImageToGallery } from '../api'
 import { PushSettingsView } from '../components/PushSettingsView'
+import { WidgetSettingsView } from '../components/WidgetSettingsView'
 import { AppGlassButton, AppHeader } from '../components/AppGlassKit'
+import { LiquidSegmented } from '../components/LiquidSegmented'
+import { saveImageAssetToGallery } from '../components/ContributorSupport'
+import { Modal } from '../components/ui'
+import { CONTRIBUTORS, getContributor, type ContributorId } from '../contributors'
 import type { NativePushPrefs, NativePushScheduleItem } from '../android/lib/native-push'
+import { isAndroidWidgetSupported, type WidgetSnapshot } from '../android/lib/campus-widget'
 import {
   DEFAULT_SPONSORS_MANIFEST,
-  REWARD_QR_IMAGE,
   SPONSORS,
   fetchRemoteSponsors,
   readCachedSponsors,
@@ -22,7 +34,7 @@ import type { Theme } from '../theme'
 import type { SessionStatus } from '../types'
 import './profile-system.css'
 
-export type ProfileSubPage = 'root' | 'about' | 'privacy' | 'support' | 'feedback' | 'notifications' | 'security' | 'charge-device'
+export type ProfileSubPage = 'root' | 'about' | 'privacy' | 'support' | 'feedback' | 'notifications' | 'widgets' | 'security' | 'charge-device'
 
 const QQ_GROUP_NAME = '科小喵校园助手交流群'
 const QQ_GROUP_NUMBER = '1091433495'
@@ -87,6 +99,7 @@ type ProfileProps = {
   pushScheduledCount?: number
   pushNextItem?: NativePushScheduleItem | null
   hasCourses?: boolean
+  widgetSnapshot?: WidgetSnapshot | null
   onChangePushPrefs?: (next: NativePushPrefs) => Promise<void> | void
   onForceSyncPush?: () => Promise<void> | void
 }
@@ -174,44 +187,53 @@ const credits: Row[] = [
 
 const privacySections = [
   {
-    title: '1. 本地优先与零第三方服务器',
-    body: '科小喵是一款纯本地运行的开源校园助手。你的教务课表、考试安排、通知缓存、电费读数、校园卡余额与学习通待办均直接与河南科技大学官方系统或超星官方接口通信，不经过任何第三方中转服务器，我们不会收集、上传或统计你的任何个人数据。'
+    title: '1. 本地优先与零教务中转服务器',
+    body: '科小喵是一款纯本地运行的开源校园助手。你的教务课表、考试安排、通知缓存、电费读数、校园卡余额与学习通待办均由本机直接与河南科技大学官方系统或超星官方接口通信，不经过开发者或任何第三方中转服务器，开发者在物理上无法接触、查看或存储你的任何校园账号与个人业务数据。'
   },
   {
-    title: '2. 账号凭据本机加密存储',
-    body: '当你主动勾选「保存密码」时，统一身份认证账号密码与学习通凭据仅保存在本机 Android Keystore 加密存储区中，用于断网重连、应用升级后静默续登与电费认证换票。未勾选保存密码时，凭据仅用于当次登录流程，不落盘留存。'
+    title: '2. 账号凭据本机硬件加密存储',
+    body: '当你主动勾选「保存密码」时，统一身份认证账号密码与学习通凭据仅保存在本机 Android Keystore（AES-256-GCM）硬件加密存储区中，且应用已禁用系统云备份（allowBackup=false），仅用于断网重连、应用升级后静默续登与电费认证换票。未勾选保存密码时，凭据仅用于当次登录流程，不落盘留存。'
   },
   {
     title: '3. 联网访问范围说明',
-    body: '应用仅在必要时访问以下合法域名：学校官方教务/通知/统一认证/统一支付平台（*.haust.edu.cn）、校园电控平台（17wanxiao.com）、校园充电桩实时状态接口、超星学习通官方接口（*.chaoxing.com）以及 GitHub / jsDelivr 云端版本更新清单。'
+    body: '应用仅在必要时访问以下合法域名：学校官方教务/通知/统一认证/统一支付平台（*.haust.edu.cn）、校园电控平台（17wanxiao.com）、超星学习通官方接口（*.chaoxing.com）、充电桩聚合接口（charge.qianze.top，匿名设备凭证与校园账号完全隔离）、河科汇公开资料库（files.luoyangcampus.cn）、可关闭的匿名统计（cloud.umami.is）以及 GitHub / jsDelivr 云端版本更新清单。'
   },
   {
     title: '4. 权限最小化原则',
-    body: '应用不申请通讯录、短信、通话记录、定位或后台常驻权限。仅在你主动点击「保存图片到相册」或「应用内安装更新」时，按系统规范申请对应的相册写入或未知来源安装权限。'
+    body: '应用不申请通讯录、短信、通话记录、相机或麦克风等敏感权限。定位权限仅在你主动点击地图定位或充电桩步行测距时按需请求，且绝不上传位置坐标；相册写入、通知提醒与未知来源安装权限仅在你使用对应功能时按系统规范申请。'
   },
   {
     title: '5. 匿名活跃与功能热度统计（可一键关闭）',
-    body: '为帮助作者了解每日使用人数与常用功能以便优先维护，应用默认仅发送本机随机生成的匿名 ID、版本号与页面热度计数，绝不采集学号、姓名、Cookie、IP、定位或设备硬件号。你可以在下方随时一键关闭。'
+    body: '为帮助作者了解每日使用人数与常用功能以便优先维护，应用默认仅发送匿名页面路径、版本号与白名单功能热度计数，绝不采集学号、姓名、Cookie、精准定位或设备硬件号。你可以在下方随时一键关闭，关闭后零统计请求。'
   },
   {
     title: '6. 随时可控与彻底清除',
-    body: '你可以随时在「设置 → 退出学习通」单独清除学习通会话与缓存，或在「设置 → 清除登录凭据」一键彻底销毁本机所有已保存凭据、Cookie 与账号缓存。项目全部源代码以 MIT 协议公开，欢迎随时审计。'
+    body: '你可以随时在「设置 → 退出学习通」单独清除学习通会话与缓存，或在「设置 → 清除登录凭据」一键彻底销毁本机所有已保存凭据、Cookie、诊断日志、桌面小组件数据与账号缓存。项目全部源代码以 MIT 协议公开，欢迎随时审计。'
+  },
+  {
+    title: '7. 非官方开源声明与校方沟通渠道',
+    body: '科小喵为河科大学生自发维护的非官方开源第三方工具，免费无广告，与河南科技大学官方及超星官方无隶属关系。如学校信息中心、相关部门或任何权益方对接口访问方式、数据展示或合规事宜有建议或调整要求，欢迎通过 GitHub 仓库（asweopqvcbmbko-cmyk/kexiaomiao）提交 Issue 联系，我们将第一时间积极响应并配合整改或下架。'
   }
 ]
 
 const depthOf = (page: ProfileSubPage) =>
-  (page === 'root' ? 0 : page === 'about' || page === 'support' || page === 'feedback' || page === 'notifications' ? 1 : 2)
+  (page === 'root' ? 0 : page === 'privacy' ? 2 : 1)
 
 export function Profile(props: ProfileProps) {
   const [internalPage, setInternalPage] = useState<ProfileSubPage>('root')
   const [transitionDir, setTransitionDir] = useState<'none' | 'enter' | 'exit'>('none')
   const [query, setQuery] = useState('')
+  const [supportTarget, setSupportTarget] = useState<ContributorId>('kexiaomiao')
   const [savingQr, setSavingQr] = useState(false)
   const [qrSaved, setQrSaved] = useState(false)
   const [sponsorGuideOpen, setSponsorGuideOpen] = useState(false)
   const [savingGroupQr, setSavingGroupQr] = useState(false)
   const [groupQrSaved, setGroupQrSaved] = useState(false)
   const [groupCopied, setGroupCopied] = useState(false)
+  const [diagCopied, setDiagCopied] = useState(false)
+  const [diagRev, setDiagRev] = useState(0)
+  const [accountModalOpen, setAccountModalOpen] = useState(false)
+  const [credSavedState, setCredSavedState] = useState<boolean | null>(null)
   const [analyticsEnabled, setAnalyticsEnabled] = useState<boolean>(() => readDauEnabled())
   const [sponsorsState, setSponsorsState] = useState<{
     manifest: SponsorsManifest
@@ -312,30 +334,31 @@ export function Profile(props: ProfileProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [sponsorGuideOpen])
 
-  const saveImageAssetToGallery = async (assetUrl: string, filePrefix: string) => {
-    const resp = await fetch(assetUrl)
-    const blob = await resp.blob()
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result || ''))
-      reader.onerror = () => reject(new Error('read failed'))
-      reader.readAsDataURL(blob)
-    })
-    return data.saveImageToGallery(dataUrl, filePrefix)
-  }
+  useAndroidBack(() => {
+    if (!sponsorGuideOpen) return false
+    setSponsorGuideOpen(false)
+    return true
+  })
+
+  const activeContributor = getContributor(supportTarget)
 
   const saveQrToGallery = async () => {
-    if (!REWARD_QR_IMAGE || savingQr) return
+    const targetQr = activeContributor.qrImage
+    if (!targetQr || savingQr) return
     haptic('light')
     setSavingQr(true)
     try {
-      const res = await saveImageAssetToGallery(REWARD_QR_IMAGE, 'KeXiaoMiao-Reward-QR')
+      const res = await saveImageAssetToGallery(targetQr, activeContributor.qrFilePrefix)
       if (res.saved) {
         haptic('success')
         setQrSaved(true)
         if (qrSavedTimer.current !== null) window.clearTimeout(qrSavedTimer.current)
         qrSavedTimer.current = window.setTimeout(() => setQrSaved(false), 2400)
-        setSponsorGuideOpen(true)
+        if (activeContributor.id === 'kexiaomiao') {
+          setSponsorGuideOpen(true)
+        } else {
+          props.onToast?.(`${activeContributor.authorName}的赞赏码已保存到相册`)
+        }
       } else {
         props.onToast?.(res.message || '保存失败，请直接截屏识别')
       }
@@ -509,39 +532,24 @@ export function Profile(props: ProfileProps) {
 
   const groups: { title?: string; rows: Row[] }[] = [
     {
+      title: '账号与安全',
       rows: [
-        { title: '教务账号', value: accountValue, icon: 'user', tone: 'blue', dot: loggedIn, onClick: props.onLogin },
+        {
+          title: '教务账号',
+          value: accountValue,
+          icon: 'user',
+          tone: 'blue',
+          dot: loggedIn,
+          onClick: () => {
+            if (!loggedIn) {
+              props.onLogin()
+              return
+            }
+            setAccountModalOpen(true)
+            void data.credStatus().then((res) => setCredSavedState(Boolean(res?.saved))).catch(() => setCredSavedState(null))
+          }
+        },
         { title: '数据同步', value: syncValue, icon: 'sync', tone: 'green', syncing: props.refreshing, onClick: props.onRefresh },
-        { title: '外观主题', value: themeLabels[props.theme], icon: 'sun', tone: 'amber', dialog: true, onClick: props.onOpenTheme },
-        ...(props.pushPrefs && props.onChangePushPrefs ? [{
-          title: '推送与提醒',
-          value: pushValue,
-          icon: 'bell',
-          tone: 'red' as const,
-          badge: !pushEnabled && Boolean(props.hasCourses),
-          dot: pushEnabled,
-          onClick: () => navigate('notifications')
-        }] : []),
-        { title: '软件更新', value: updateValue, icon: 'refresh', tone: 'violet', badge: props.hasUpdate, onClick: props.onOpenUpdateSettings }
-      ]
-    },
-    {
-      rows: [
-        ...(props.onOpenGuide ? [{
-          title: '河科大生存指北',
-          value: '开源指南',
-          icon: 'book',
-          tone: 'teal' as const,
-          onClick: props.onOpenGuide
-        }] : []),
-        ...(props.chargeDevice ? [{
-          title: '充电设备与实况',
-          value: chargeSummaryValue,
-          icon: 'bolt',
-          tone: 'teal' as const,
-          dot: props.chargeDevice.activated && !props.chargeDevice.revoked,
-          onClick: () => navigate('charge-device')
-        }] : []),
         {
           title: '存储与账号安全',
           value: '缓存与凭据',
@@ -552,10 +560,41 @@ export function Profile(props: ProfileProps) {
       ]
     },
     {
+      title: '体验与组件',
+      rows: [
+        { title: '外观主题', value: themeLabels[props.theme], icon: 'sun', tone: 'amber', dialog: true, onClick: props.onOpenTheme },
+        ...(props.pushPrefs && props.onChangePushPrefs ? [{
+          title: '推送与提醒',
+          value: pushValue,
+          icon: 'bell',
+          tone: 'red' as const,
+          badge: !pushEnabled && Boolean(props.hasCourses),
+          dot: pushEnabled,
+          onClick: () => navigate('notifications')
+        }] : []),
+        ...(isAndroidWidgetSupported() ? [{
+          title: '桌面小组件',
+          value: '3 款可添加',
+          icon: 'grid',
+          tone: 'blue' as const,
+          onClick: () => navigate('widgets')
+        }] : []),
+        ...(props.chargeDevice ? [{
+          title: '充电设备与实况',
+          value: chargeSummaryValue,
+          icon: 'bolt',
+          tone: 'teal' as const,
+          dot: props.chargeDevice.activated && !props.chargeDevice.revoked,
+          onClick: () => navigate('charge-device')
+        }] : [])
+      ]
+    },
+    {
+      title: '支持与更多',
       rows: [
         {
           title: '支持开发者',
-          value: '致谢',
+          value: '共建致谢',
           icon: 'heart',
           tone: 'pink' as const,
           onClick: () => navigate('support')
@@ -566,9 +605,24 @@ export function Profile(props: ProfileProps) {
           icon: 'chat',
           tone: 'sky' as const,
           onClick: () => navigate('feedback')
-        }
+        },
+        ...(props.onOpenGuide ? [{
+          title: '河科大生存指北',
+          value: '开源指南',
+          icon: 'book',
+          tone: 'teal' as const,
+          onClick: props.onOpenGuide
+        }] : []),
+        { title: '软件更新', value: updateValue, icon: 'refresh', tone: 'violet', badge: props.hasUpdate, onClick: props.onOpenUpdateSettings }
       ]
     }
+  ]
+
+  const searchableGroups: { title?: string; rows: Row[] }[] = [
+    ...groups,
+    { title: '存储与账号安全', rows: securityRows },
+    ...(chargeDeviceRows.length ? [{ title: '充电设备与实况', rows: chargeDeviceRows }] : []),
+    { title: '关于应用', rows: [{ title: '重新查看新手引导', icon: 'book', tone: 'blue', onClick: props.onReplayOnboarding }] }
   ]
 
   const aboutRow: Row = {
@@ -587,7 +641,7 @@ export function Profile(props: ProfileProps) {
   }
   const searchActive = searchTerms.length > 0
   const matchingRows = searchActive
-    ? groups.flatMap(({ title, rows }) => rows.filter((row) => matches(row, title || '')))
+    ? searchableGroups.flatMap(({ title, rows }) => rows.filter((row) => matches(row, title || '')))
     : []
   const aboutMatches = searchActive && matches(aboutRow)
 
@@ -602,6 +656,18 @@ export function Profile(props: ProfileProps) {
         scheduledCount={props.pushScheduledCount ?? 0}
         onChangePrefs={props.onChangePushPrefs}
         onForceSync={props.onForceSyncPush ?? (() => {})}
+        onBack={() => navigate('root')}
+        onToast={props.onToast}
+        animClass={pageAnimClass}
+      />
+    )
+  }
+
+  /* ── 安卓桌面小组件子页 ── */
+  if (page === 'widgets') {
+    return (
+      <WidgetSettingsView
+        snapshot={props.widgetSnapshot ?? null}
         onBack={() => navigate('root')}
         onToast={props.onToast}
         animClass={pageAnimClass}
@@ -675,17 +741,27 @@ export function Profile(props: ProfileProps) {
       <div key="support" className={`profile-system pf-page ${pageAnimClass}`}>
         <AppHeader title="捐赠支持" onBack={() => navigate('root')} backLabel="返回设置" />
 
+        <div style={{ marginBottom: 12 }}>
+          <LiquidSegmented
+            ariaLabel="选择支持的作者"
+            value={supportTarget}
+            onChange={(next) => {
+              setSupportTarget(next as ContributorId)
+              setQrSaved(false)
+            }}
+            options={CONTRIBUTORS.map((c) => ({ value: c.id, label: c.tabLabel }))}
+          />
+        </div>
+
         <section className="pf-card pf-support-note">
-          <h2>感谢支持</h2>
-          <p>
-            科小喵将继续保持简洁、免费开源和无广告打扰。你的赞赏会用于测试设备、应用维护和后续校园新功能适配。捐赠完全自愿，不会影响任何功能使用。
-          </p>
+          <h2>{activeContributor.id === 'kexiaomiao' ? '感谢支持' : `${activeContributor.moduleName} · ${activeContributor.authorName}`}</h2>
+          <p>{activeContributor.supportNote}</p>
         </section>
 
-        <section className="pf-card pf-qr-card" aria-label="开发者赞赏码">
-          {REWARD_QR_IMAGE ? (
+        <section className="pf-card pf-qr-card" aria-label={`${activeContributor.authorName}赞赏码`}>
+          {activeContributor.qrImage ? (
             <>
-              <img className="pf-qr-full-img" src={REWARD_QR_IMAGE} alt="科小喵开发者微信赞赏码" />
+              <img className="pf-qr-full-img" src={activeContributor.qrImage} alt={`${activeContributor.authorName}微信赞赏码`} />
               {supportsSaveImageToGallery() ? (
                 <div className="pf-qr-action-bar">
                   <AppGlassButton
@@ -703,8 +779,8 @@ export function Profile(props: ProfileProps) {
           ) : (
             <div className="pf-qr-stage">
               <div className="pf-qr-placeholder">
-                <img className="pf-qr-placeholder-icon" src={appIconUrl} alt="科小喵" />
-                <b>微信赞赏码即将上线</b>
+                <img className="pf-qr-placeholder-icon" src={appIconUrl} alt={activeContributor.moduleName} />
+                <b>{activeContributor.authorName}的微信赞赏码即将上线</b>
                 <small>将采用隐藏实名的微信赞赏码，安全保护双方隐私</small>
               </div>
             </div>
@@ -718,7 +794,7 @@ export function Profile(props: ProfileProps) {
           </p>
         </section>
 
-        {manifest.published ? (
+        {activeContributor.id === 'kexiaomiao' && manifest.published ? (
           <section className="pf-card pf-sponsor-card" aria-label="感谢投喂">
             <div className="pf-sponsor-head-row">
               <div className="pf-sponsor-head">
@@ -847,9 +923,94 @@ export function Profile(props: ProfileProps) {
 
   /* ── 反馈交流子页 ── */
   if (page === 'feedback') {
+    void diagRev
+    const diagCount = readDiagnosticLogs().length
+    const diagReport = buildDiagnosticReport({
+      appVersion: version,
+      platform: supportsSaveImageToGallery() ? 'android' : 'desktop',
+      schoolLoggedIn: Boolean(props.status?.loggedIn),
+      chaoxingLoggedIn: Boolean(props.chaoxingLoggedIn)
+    })
+    const copyDiagReport = async () => {
+      haptic('light')
+      try {
+        await navigator.clipboard.writeText(diagReport)
+        setDiagCopied(true)
+        props.onToast?.('已复制脱敏诊断报告，可直接发到 QQ 群或 Issue')
+        setTimeout(() => setDiagCopied(false), 2000)
+      } catch {
+        props.onToast?.('复制失败，请展开下方预览手动复制')
+      }
+    }
+    const openIssueWithDiag = () => {
+      haptic('light')
+      const url = buildGitHubIssueUrl(diagReport)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
+    const handleClearDiag = () => {
+      haptic('light')
+      clearDiagnosticLogs()
+      setDiagRev((n) => n + 1)
+      props.onToast?.('已清空本地诊断日志')
+    }
+
     return (
       <div key="feedback" className={`profile-system pf-page ${pageAnimClass}`}>
         <AppHeader title="反馈交流" onBack={() => navigate('root')} backLabel="返回设置" />
+
+        <section className="pf-card pf-support-note">
+          <h2>问题诊断与 Bug 反馈</h2>
+          <p>
+            遇到教务/学习通登不上、同步异常或闪退时，点下方一键复制脱敏诊断报告再发群或提 Issue，我能一眼定位原因。当前已记录 <strong>{diagCount}</strong> 条日志（已自动抹除学号、手机号、密码、Cookie 与 URL 参数）。
+          </p>
+          <div className="pf-qr-action-bar pf-qr-action-stack" style={{ marginTop: 12 }}>
+            <AppGlassButton
+              variant="primary"
+              block
+              icon={<Icon name={diagCopied ? 'check' : 'copy'} />}
+              onClick={() => void copyDiagReport()}
+            >
+              {diagCopied ? '已复制脱敏诊断报告' : '一键复制脱敏诊断报告'}
+            </AppGlassButton>
+            <AppGlassButton
+              variant="secondary"
+              block
+              icon={<Icon name="external" />}
+              onClick={openIssueWithDiag}
+            >
+              去 GitHub 提交 Issue（自动带摘要）
+            </AppGlassButton>
+          </div>
+          <details style={{ marginTop: 12, fontSize: 12, color: 'var(--muted)' }}>
+            <summary style={{ cursor: 'pointer', userSelect: 'none' }}>查看脱敏报告内容 / 清空日志</summary>
+            <pre
+              style={{
+                marginTop: 8,
+                padding: 10,
+                borderRadius: 10,
+                background: 'rgba(15, 23, 42, 0.06)',
+                overflowX: 'auto',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                fontSize: 11,
+                lineHeight: 1.5,
+                maxHeight: 220
+              }}
+            >
+              {diagReport}
+            </pre>
+            {diagCount > 0 && (
+              <button
+                type="button"
+                className="softbtn"
+                style={{ marginTop: 8, fontSize: 12 }}
+                onClick={handleClearDiag}
+              >
+                清空本地日志
+              </button>
+            )}
+          </details>
+        </section>
 
         <section className="pf-card pf-support-note">
           <h2>{QQ_GROUP_NAME}</h2>
@@ -898,13 +1059,7 @@ export function Profile(props: ProfileProps) {
     return (
       <div key="security" className={`profile-system pf-page ${pageAnimClass}`}>
         <AppHeader title="存储与账号安全" onBack={() => navigate('root')} backLabel="返回设置" />
-        <section className="pf-group" aria-label="存储与账号安全">
-          <div className="pf-list">
-            {securityRows.map((row) => (
-              <SettingsRow key={row.title} row={row} iosBadge />
-            ))}
-          </div>
-        </section>
+        <SettingsGroup rows={securityRows} iosBadge />
       </div>
     )
   }
@@ -914,13 +1069,7 @@ export function Profile(props: ProfileProps) {
     return (
       <div key="charge-device" className={`profile-system pf-page ${pageAnimClass}`}>
         <AppHeader title="充电设备与实况" onBack={() => navigate('root')} backLabel="返回设置" />
-        <section className="pf-group" aria-label="充电匿名设备">
-          <div className="pf-list">
-            {chargeDeviceRows.map((row) => (
-              <SettingsRow key={row.title} row={row} iosBadge />
-            ))}
-          </div>
-        </section>
+        <SettingsGroup rows={chargeDeviceRows} iosBadge />
       </div>
     )
   }
@@ -969,6 +1118,7 @@ export function Profile(props: ProfileProps) {
         ]} />
 
         <SettingsGroup rows={[
+          { title: '重新查看新手引导', icon: 'book', tone: 'blue', onClick: props.onReplayOnboarding },
           { title: '隐私许可', tone: 'green', onClick: () => navigate('privacy') },
           { title: '开源许可', value: 'MIT License', tone: 'violet' }
         ]} />
@@ -1051,6 +1201,56 @@ export function Profile(props: ProfileProps) {
           ))}
         </>
       )}
+      {accountModalOpen && loggedIn ? (
+        <Modal title="教务账号管理" onClose={() => setAccountModalOpen(false)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="detailrows">
+              <p>
+                <span>当前状态</span>
+                <strong style={{ color: 'var(--teal, #1e9b72)' }}>已登录{props.status?.studentName ? ` · ${props.status.studentName}` : ''}</strong>
+              </p>
+              <p>
+                <span>自动续登</span>
+                {credSavedState === null ? '检测中…' : credSavedState ? '已通过本机 Keystore 加密保存密码' : '未保存密码（过期需手动登录）'}
+              </p>
+            </div>
+            <p className="bodycopy" style={{ margin: 0 }}>
+              当前教务会话有效，无需重复登录（短时间频繁登录可能触发学校统一认证风控）。
+            </p>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setAccountModalOpen(false)
+                props.onRefresh()
+              }}
+            >
+              立即同步教务数据
+            </button>
+            <button
+              type="button"
+              className="softbtn"
+              onClick={() => {
+                setAccountModalOpen(false)
+                props.onLogin()
+              }}
+            >
+              切换其他教务账号
+            </button>
+            <button
+              type="button"
+              className="softbtn"
+              style={{ color: 'var(--danger, #e14d43)' }}
+              onClick={() => {
+                setAccountModalOpen(false)
+                props.onClearCred()
+              }}
+            >
+              退出登录并清除凭据
+            </button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   )
 }

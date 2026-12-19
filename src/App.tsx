@@ -29,7 +29,7 @@ import { Onboarding } from './components/Onboarding'
 import { HekehuiHub } from './components/HekehuiHub'
 import { CampusHub } from './pages/CampusHub'
 import { MentorsPage } from './pages/MentorsPage'
-import { readDauEnabled, startDailyActiveReporter, subscribeDauEnabled, trackAppEvent } from './lib/dau'
+import { readDauEnabled, setDauAppVersion, startDailyActiveReporter, subscribeDauEnabled, trackAppEvent } from './lib/dau'
 import { Dashboard, useChaoxingCourseData } from './pages/Dashboard'
 import {
   CHAOXING_EXAM_SAFE_EVENT,
@@ -671,7 +671,8 @@ export default function App() {
   }, [onboardingOpen, appVersion.versionName, dauEnabled])
 
   useEffect(() => {
-    if (onboardingOpen || !dauEnabled) return
+    if (onboardingOpen || !dauEnabled || !appVersion.versionName) return
+    setDauAppVersion(appVersion.versionName)
     if (sub === 'schedule') trackAppEvent('open_schedule')
     else if (sub === 'classrooms') trackAppEvent('open_classrooms')
     else if (sub === 'notices') trackAppEvent('open_notices')
@@ -992,11 +993,14 @@ export default function App() {
           if (demoModeRef.current || session !== schoolSession.current) return
           if (nt) {
             const items = nt.items || []
+            const authReq = !!((nt as any).authRequired || (nt as any).portalAuthRequired)
             setNotices(items)
             setNoticesStale(!!nt.stale)
-            setNoticesAuthRequired(!!((nt as any).authRequired || (nt as any).portalAuthRequired))
-            // 订阅保存后，旧请求完成时须保留待刷新的状态。
-            if (subscriptionRevision === noticeSubscriptionRevision.current) times.notices = Date.now()
+            setNoticesAuthRequired(authReq)
+            // 仅在新鲜且未过期时记录刷新时间戳，避免失败/陈旧缓存把接下来 10 分钟的自动重试挡掉
+            if (!nt.stale && !authReq && subscriptionRevision === noticeSubscriptionRevision.current) {
+              times.notices = Date.now()
+            }
             updateFingerprint('notices', fingerprintNotices(items), true)
           }
           didAny = true
@@ -1937,8 +1941,9 @@ export default function App() {
   /* ---------------- 登录（首页提示条 / 课表空状态 / 我的页共用同一套） ---------------- */
   const loginRunning = useRef(false)
   const nativeAttempt = useRef<AbortSignal | null>(null)
-  const loginSchool = useCallback(async (options?: SchoolLogin) => {
-    if (loginRunning.current) return undefined
+  const loginSchool = useCallback(async (options?: SchoolLogin, forceManual = false) => {
+    // 从原生登录页切换至手动网页登录时，可能上一轮刚 abort 的 nativeAuth 尚未落完 finally，此处强制接管
+    if (loginRunning.current && !forceManual) return undefined
     loginRunning.current = true
     setSyncStage('logging_in')
     const wasDemo = demoModeRef.current
@@ -1967,7 +1972,7 @@ export default function App() {
         return st
       }
       setSyncStage('')
-      if (st && !wasDemo) setStatus(st)
+      if (st && !wasDemo && st.verified) setStatus(st)
       const where = (/url=(\S+)/.exec(st?.hint || '') || [])[1] || ''
       const host = where ? where.replace(/^https?:\/\//, '').split(/[/?#]/)[0] : ''
       toast(host ? `还没登录成功（停在 ${host}），请再试一次` : '登录未完成或已取消，请再试一次')
