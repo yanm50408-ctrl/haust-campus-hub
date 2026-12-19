@@ -927,4 +927,224 @@ async function fetchExamsFast(http: EamsHttpClient) {
   return { fetchedAt: parsed.fetchedAt, pageUrl: parsed.pageUrl, term: parsed.term, exams: parsed.exams }
 }
 
-export { fetchCourseTable, fetchExams, fetchCourseTableFast, fetchExamsFast, COURSE_URL, EXAM_URL }
+const GRADE_ENDPOINT_STORAGE_KEY = 'haust.eams.gradeUrl'
+
+export function readConfiguredGradeUrl(): string {
+  try {
+    if (typeof localStorage === 'undefined') return ''
+    const raw = String(localStorage.getItem(GRADE_ENDPOINT_STORAGE_KEY) || '').trim()
+    if (!raw) return ''
+    const parsed = new URL(raw)
+    const allowedOrigin = new URL(COURSE_URL).origin
+    if (parsed.origin !== allowedOrigin || !parsed.pathname.startsWith('/eams/')) return ''
+    return parsed.toString()
+  } catch (_) {
+    return ''
+  }
+}
+
+export function writeConfiguredGradeUrl(url: string): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false
+    const raw = String(url || '').trim()
+    if (!raw) {
+      localStorage.removeItem(GRADE_ENDPOINT_STORAGE_KEY)
+      return true
+    }
+    const parsed = new URL(raw)
+    const allowedOrigin = new URL(COURSE_URL).origin
+    if (parsed.origin !== allowedOrigin || !parsed.pathname.startsWith('/eams/')) return false
+    localStorage.setItem(GRADE_ENDPOINT_STORAGE_KEY, parsed.toString())
+    return true
+  } catch (_) {
+    return false
+  }
+}
+
+function parseScoreText(raw: string): number | null {
+  const s = String(raw || '').replace(/\s+/g, '').trim()
+  if (!s || /^(?:--|-|缺考|缓考|免修|取消|未考|无)$/.test(s)) return null
+  const num = Number(s)
+  if (Number.isFinite(num) && num >= 0 && num <= 100) return num
+  if (/^优秀?$/.test(s)) return 95
+  if (/^良好?$/.test(s)) return 85
+  if (/^中等?$/.test(s)) return 75
+  if (/^(?:及格|合格|通过)$/.test(s)) return 65
+  if (/^(?:不及格|不合格|未通过|不通过)$/.test(s)) return 0
+  return null
+}
+
+function parseNullableNumber(raw: string): number | null {
+  const s = String(raw || '').replace(/\s+/g, '').trim()
+  if (!s || /^(?:--|-)$/.test(s)) return null
+  const num = Number(s)
+  return Number.isFinite(num) ? num : null
+}
+
+export function parseGradesHtml(html: string, pageUrl = '') {
+  const doc = parseDocFromHtml(html)
+  if (!doc) return null
+  const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim()
+  const cellText = (el) => norm(el?.textContent || '')
+  const tables = [...doc.querySelectorAll('table')]
+  const text = doc.body?.textContent || ''
+  const login = /请(?:先|重新)登录|登录已(?:失效|过期)/.test(text) || !!doc.querySelector('input[type="password"]')
+  const emptyPattern = /(?:暂无|没有)(?:相关|任何)?(?:成绩|记录|数据)/
+
+  const tb = tables.find((t) => {
+    if (!t.rows.length) return false
+    const head = norm(t.rows[0].textContent || '')
+    const hasName = head.indexOf('课程名称') >= 0
+    const hasCredit = head.indexOf('学分') >= 0
+    const hasScore = head.indexOf('成绩') >= 0 || head.indexOf('最终') >= 0 || head.indexOf('总评') >= 0
+    return hasName && hasCredit && hasScore
+  })
+
+  const items = []
+  const termSet = new Set<string>()
+  const pick = (obj, keys) => {
+    for (const k of keys) {
+      if (obj[k] !== undefined && obj[k] !== '') return obj[k]
+    }
+    return ''
+  }
+
+  if (tb) {
+    const head = [...tb.rows[0].cells].map(cellText)
+    for (const row of [...tb.rows].slice(1)) {
+      const cells = [...row.cells].map(cellText)
+      if (!cells.some(Boolean)) continue
+      const rowText = cells.join('')
+      if (emptyPattern.test(rowText) || /^(?:暂无数据|没有数据)$/.test(rowText)) continue
+      const obj: Record<string, string> = {}
+      head.forEach((h, i) => {
+        if (h && obj[h] === undefined) obj[h] = cells[i] || ''
+      })
+      const name = pick(obj, ['课程名称'])
+      if (!name || name === '课程名称') continue
+      const term = pick(obj, ['学年学期', '学期'])
+      const code = pick(obj, ['课程代码', '课程序号'])
+      const category = pick(obj, ['课程类别', '课程性质', '修读方式'])
+      const credits = parseNullableNumber(pick(obj, ['学分'])) ?? 0
+      const scoreText = pick(obj, ['最终', '最终成绩', '总评成绩', '总评', '总成绩', '成绩'])
+      const gpa = parseNullableNumber(pick(obj, ['绩点']))
+      const examType = pick(obj, ['考核方式', '考试情况', '修读类别'])
+      const note = pick(obj, ['备注'])
+      if (term) termSet.add(term)
+      items.push({
+        term,
+        code,
+        name,
+        category,
+        credits,
+        scoreText,
+        score: parseScoreText(scoreText),
+        gpa,
+        examType: examType || undefined,
+        note: note || undefined
+      })
+    }
+  }
+
+  const terms = [...termSet].sort((a, b) => b.localeCompare(a))
+  const recognized = tb ? true : emptyPattern.test(text)
+  return {
+    fetchedAt: new Date().toISOString(),
+    pageUrl,
+    items,
+    terms,
+    recognized,
+    login
+  }
+}
+
+function requireGradeUrl(): string {
+  const url = readConfiguredGradeUrl()
+  if (!url) {
+    throw Object.assign(
+      new Error('尚未配置教务成绩页地址，请先在真机浏览器中确认实测成绩页面 URL 后填入'),
+      { code: 'GRADE_ENDPOINT_UNCONFIGURED' }
+    )
+  }
+  return url
+}
+
+async function fetchGradesFast(http: EamsHttpClient) {
+  const gradeUrl = requireGradeUrl()
+  const cookie = (await http.getCookies?.(COURSE_URL)) || ''
+  if (!cookie.trim()) {
+    throw Object.assign(new Error('教务登录已失效'), { code: 'NO_SESSION' })
+  }
+  const headers = { Cookie: cookie, Referer: COURSE_URL }
+  let res = await http.get(gradeUrl, { headers, timeoutMs: 12000 })
+  if (isEamsAuthFailure(res)) {
+    throw Object.assign(new Error('教务登录已失效'), { code: 'NO_SESSION' })
+  }
+  if (String(res.data || '').includes('请不要过快点击')) {
+    await sleep(2200)
+    res = await http.get(gradeUrl, { headers, timeoutMs: 12000 })
+    if (isEamsAuthFailure(res)) {
+      throw Object.assign(new Error('教务登录已失效'), { code: 'NO_SESSION' })
+    }
+  }
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error('EAMS grades HTTP ' + res.status)
+  }
+  const parsed = parseGradesHtml(res.data, res.url || gradeUrl)
+  if (!parsed) throw new Error('DOMParser unavailable')
+  if (parsed.login) throw Object.assign(new Error('教务登录已失效'), { code: 'NO_SESSION' })
+  if (!parsed.recognized) throw new Error('EAMS grades HTML unrecognized')
+  return {
+    fetchedAt: parsed.fetchedAt,
+    pageUrl: parsed.pageUrl,
+    items: parsed.items,
+    terms: parsed.terms
+  }
+}
+
+async function fetchGrades(engine) {
+  const gradeUrl = requireGradeUrl()
+  let landed = await engine.load(gradeUrl, 15000)
+  assertSession(landed)
+  if (await tooFast(engine)) {
+    await sleep(2500)
+    landed = await engine.load(gradeUrl, 15000)
+    assertSession(landed)
+  }
+  const rawHtml = await engine.waitFor(
+    `(() => {
+      const text = document.body?.innerText || '';
+      const hasPwd = !!document.querySelector('input[type="password"]');
+      const hasLogin = /请(?:先|重新)登录|登录已(?:失效|过期)/.test(text) || hasPwd;
+      const hasEmpty = /(?:暂无|没有)(?:相关|任何)?(?:成绩|记录|数据)/.test(text);
+      const hasTable = [...document.querySelectorAll('table')].some((t) => {
+        const h = t.rows[0] ? (t.rows[0].textContent || '') : '';
+        return h.indexOf('课程名称') >= 0 && h.indexOf('学分') >= 0 && (h.indexOf('成绩') >= 0 || h.indexOf('最终') >= 0 || h.indexOf('总评') >= 0);
+      });
+      return hasLogin || hasEmpty || hasTable ? document.documentElement.outerHTML : false;
+    })()`,
+    10000,
+    300
+  )
+  const parsed = parseGradesHtml(String(rawHtml || ''), landed)
+  if (!parsed) throw new Error('DOMParser unavailable')
+  if (parsed.login) throw Object.assign(new Error('教务登录已失效'), { code: 'NO_SESSION' })
+  if (!parsed.recognized) throw new Error('无法识别教务成绩表')
+  return {
+    fetchedAt: parsed.fetchedAt,
+    pageUrl: parsed.pageUrl,
+    items: parsed.items,
+    terms: parsed.terms
+  }
+}
+
+export {
+  fetchCourseTable,
+  fetchExams,
+  fetchGrades,
+  fetchCourseTableFast,
+  fetchExamsFast,
+  fetchGradesFast,
+  COURSE_URL,
+  EXAM_URL
+}

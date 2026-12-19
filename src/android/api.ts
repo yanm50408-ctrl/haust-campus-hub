@@ -289,7 +289,7 @@ function clearAccountCache() {
   resetClassroomCache()
   eams.clearCachedEamsMeta()
   ;(readAircon as { reset?: () => void } | undefined)?.reset?.()
-  for (const key of ['courses', 'exams', 'card', 'session', 'aircon.jwt', 'aircon.session.v1']) {
+  for (const key of ['courses', 'exams', 'grades', 'card', 'session', 'aircon.jwt', 'aircon.session.v1']) {
     try {
       localStorage.removeItem(K(key))
     } catch (_) {}
@@ -2025,6 +2025,13 @@ export const androidApi = {
     'high'
   ),
 
+  refreshGrades: () => refreshSchoolDataFast(
+    'grades',
+    () => eams.fetchGradesFast(noticeHttp),
+    () => eams.fetchGrades(engine),
+    'high'
+  ),
+
   refreshNotices: () => {
     const version = noticeSessionVersion
     return single('notices:' + version, async () => {
@@ -2224,6 +2231,7 @@ export const androidApi = {
     return {
       courses: read('courses'),
       exams: read('exams'),
+      grades: read('grades'),
       notices: noticeCache,
       chargers: cachedChargers ? { ...(cachedChargers as object), localCache: true } : cachedChargers,
       card: read('card'),

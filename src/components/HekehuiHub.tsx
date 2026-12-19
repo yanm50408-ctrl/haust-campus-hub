@@ -5,10 +5,12 @@ import { LiquidSegmented } from './LiquidSegmented'
 import { haptic } from '../haptics'
 import { data } from '../api'
 import { trackAppEvent } from '../lib/dau'
+import { readConfiguredGradeUrl, writeConfiguredGradeUrl } from '../android/lib/eams'
 import {
   STUDY_DISCIPLINES,
   fetchDocumentArrayBuffer,
   formatBytes,
+  mergeEamsGradesToGpaEntries,
   readCachedHekehuiCatalog,
   readGpaCourses,
   readHekehuiFavorites,
@@ -333,6 +335,11 @@ export function HekehuiHub(props: {
   const [newCourseName, setNewCourseName] = useState('')
   const [newCourseCredits, setNewCourseCredits] = useState('3')
   const [newCourseScore, setNewCourseScore] = useState('85')
+  const [gradeSyncing, setGradeSyncing] = useState(false)
+  const [gradeTerm, setGradeTerm] = useState<string>('全部')
+  const [gradeSyncedAt, setGradeSyncedAt] = useState<string | null>(null)
+  const [gradeEndpointOpen, setGradeEndpointOpen] = useState(false)
+  const [gradeEndpointInput, setGradeEndpointInput] = useState<string>(() => readConfiguredGradeUrl())
 
   const refreshCatalog = useCallback(async (force = false) => {
     setSyncing(true)
@@ -430,7 +437,75 @@ export function HekehuiHub(props: {
   }, [catalog.aiNews, aiCategory])
 
   const hasCampusExtras = catalog.announcements.length > 0 || catalog.jobs.length > 0
-  const gpaSummary = useMemo(() => summarizeGpa(gpaCourses), [gpaCourses])
+  const gpaTerms = useMemo(() => {
+    const terms = new Set<string>()
+    for (const c of gpaCourses) {
+      if (c.term) terms.add(c.term)
+    }
+    return [...terms].sort((a, b) => b.localeCompare(a))
+  }, [gpaCourses])
+  const visibleGpaCourses = useMemo(() => {
+    if (gradeTerm === '全部') return gpaCourses
+    return gpaCourses.filter((c) => c.term === gradeTerm)
+  }, [gpaCourses, gradeTerm])
+  const gpaSummary = useMemo(() => summarizeGpa(visibleGpaCourses), [visibleGpaCourses])
+
+  const handleSaveGradeEndpoint = () => {
+    const ok = writeConfiguredGradeUrl(gradeEndpointInput)
+    if (!ok) {
+      props.onToast?.('请输入同域教务系统的 /eams/ 成绩页面地址')
+      return
+    }
+    haptic('light')
+    setGradeEndpointOpen(false)
+    props.onToast?.(gradeEndpointInput.trim() ? '已保存教务成绩地址' : '已清除教务成绩地址')
+  }
+
+  const handleSyncEamsGrades = async () => {
+    if (gradeSyncing) return
+    const bridge = typeof window !== 'undefined' ? window.haust : undefined
+    if (!bridge?.refreshGrades) {
+      props.onToast?.('当前环境未接入教务成绩同步，请在 Android 真机中使用')
+      return
+    }
+    if (!readConfiguredGradeUrl()) {
+      setGradeEndpointOpen(true)
+      props.onToast?.('请先填入在教务系统中实测确认的成绩页 URL')
+      return
+    }
+    setGradeSyncing(true)
+    haptic('light')
+    try {
+      const table = await bridge.refreshGrades()
+      const { next, importedCount, skippedCount } = mergeEamsGradesToGpaEntries(table.items || [], gpaCourses)
+      if (importedCount === 0) {
+        props.onToast?.(table.items?.length ? '未发现可用于试算的有效数值/等级成绩' : '教务成绩表暂无记录')
+        return
+      }
+      setGpaCourses(next)
+      writeGpaCourses(next)
+      setGradeTerm('全部')
+      setGradeSyncedAt(table.fetchedAt || new Date().toISOString())
+      props.onToast?.(
+        skippedCount > 0
+          ? `已同步 ${importedCount} 门课程成绩（跳过 ${skippedCount} 条无分/无学分项）`
+          : `已同步 ${importedCount} 门课程成绩`
+      )
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code
+      const msg = err instanceof Error ? err.message : ''
+      if (code === 'GRADE_ENDPOINT_UNCONFIGURED') {
+        setGradeEndpointOpen(true)
+        props.onToast?.('请先填入教务成绩页 URL')
+      } else if (code === 'NO_SESSION') {
+        props.onToast?.('教务登录已失效，请先在「我的」中重新登录校园账号')
+      } else {
+        props.onToast?.(msg || '教务成绩同步失败，请稍后重试')
+      }
+    } finally {
+      setGradeSyncing(false)
+    }
+  }
 
   const handleAddGpaCourse = () => {
     const name = newCourseName.trim() || `课程 ${gpaCourses.length + 1}`
@@ -692,6 +767,75 @@ export function HekehuiHub(props: {
             </div>
           </div>
 
+          <div className="card hk-gpa-sync-card">
+            <div className="hk-gpa-sync-row">
+              <div className="hk-gpa-sync-meta">
+                <b>教务系统成绩同步</b>
+                <small>
+                  {gradeSyncedAt
+                    ? `最近同步：${new Date(gradeSyncedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                    : readConfiguredGradeUrl()
+                      ? '复用现有教务登录 Cookie 抓取并导入'
+                      : '首次使用需填入实测的教务 /eams/ 成绩页地址'}
+                </small>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="hk-gpa-sync-btn"
+                  onClick={() => setGradeEndpointOpen((v) => !v)}
+                >
+                  {gradeEndpointOpen ? '收起' : '地址'}
+                </button>
+                <button
+                  type="button"
+                  className="hk-gpa-sync-btn"
+                  disabled={gradeSyncing}
+                  onClick={() => { void handleSyncEamsGrades() }}
+                >
+                  {gradeSyncing ? '同步中…' : '从教务导入'}
+                </button>
+              </div>
+            </div>
+
+            {gradeEndpointOpen ? (
+              <div className="hk-gpa-endpoint-form">
+                <input
+                  type="url"
+                  value={gradeEndpointInput}
+                  onChange={(e) => setGradeEndpointInput(e.target.value)}
+                  placeholder="粘贴同域教务 /eams/ 成绩页面完整 URL"
+                  aria-label="教务成绩页面地址"
+                />
+                <button type="button" className="hk-gpa-sync-btn" onClick={handleSaveGradeEndpoint}>
+                  保存
+                </button>
+              </div>
+            ) : null}
+
+            {gpaTerms.length > 0 ? (
+              <div className="hk-gpa-term-pills">
+                <button
+                  type="button"
+                  className={`hk-gpa-term-pill${gradeTerm === '全部' ? ' is-active' : ''}`}
+                  onClick={() => setGradeTerm('全部')}
+                >
+                  全部 ({gpaCourses.length})
+                </button>
+                {gpaTerms.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    className={`hk-gpa-term-pill${gradeTerm === term ? ' is-active' : ''}`}
+                    onClick={() => setGradeTerm(term)}
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
           <div className="card hk-gpa-form">
             <input
               type="text"
@@ -729,28 +873,33 @@ export function HekehuiHub(props: {
             </div>
           </div>
 
-          {gpaCourses.length === 0 ? (
-            <Empty title="还没有课程记录" sub="在上方输入课程学分与百分制成绩即可实时试算绩点。" icon="cap" />
+          {visibleGpaCourses.length === 0 ? (
+            <Empty title="还没有课程记录" sub="在上方从教务导入成绩，或手动输入课程学分与百分制成绩试算绩点。" icon="cap" />
           ) : (
             <div className="hk-card-list">
-              {gpaCourses.map((c) => (
-                <div key={c.id} className="card hk-gpa-item">
-                  <div className="hk-gpa-item-main">
-                    <b>{c.name}</b>
-                    <small>
-                      {c.credits} 学分 · {c.score} 分 · 5.0 绩点 {scoreToGpa5(c.score).toFixed(2)}
-                    </small>
+              {visibleGpaCourses.map((c) => {
+                const displayGpa = typeof c.eamsGpa === 'number' && Number.isFinite(c.eamsGpa) ? c.eamsGpa : scoreToGpa5(c.score)
+                return (
+                  <div key={c.id} className="card hk-gpa-item">
+                    <div className="hk-gpa-item-main">
+                      <b>{c.name}</b>
+                      <small>
+                        {c.term ? `${c.term} · ` : ''}
+                        {c.credits} 学分 · {c.scoreText || `${c.score} 分`} · 绩点 {displayGpa.toFixed(2)}
+                        {c.source === 'eams' ? ' · 教务' : ''}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="iconbtn"
+                      aria-label={`删除 ${c.name}`}
+                      onClick={() => handleRemoveGpaCourse(c.id)}
+                    >
+                      <Icon name="close" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="iconbtn"
-                    aria-label={`删除 ${c.name}`}
-                    onClick={() => handleRemoveGpaCourse(c.id)}
-                  >
-                    <Icon name="close" />
-                  </button>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

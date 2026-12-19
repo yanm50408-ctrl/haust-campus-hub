@@ -103,6 +103,12 @@ export interface GpaCourseEntry {
   name: string
   credits: number
   score: number
+  term?: string
+  code?: string
+  category?: string
+  scoreText?: string
+  eamsGpa?: number | null
+  source?: 'manual' | 'eams'
 }
 
 const CATALOG_DATA_KEY = 'hekehui:catalog:data:v1'
@@ -376,7 +382,8 @@ export function summarizeGpa(courses: GpaCourseEntry[]) {
     if (c.credits <= 0) continue
     totalCredits += c.credits
     weightedScore += c.score * c.credits
-    weightedGpa5 += scoreToGpa5(c.score) * c.credits
+    const g5 = typeof c.eamsGpa === 'number' && Number.isFinite(c.eamsGpa) ? c.eamsGpa : scoreToGpa5(c.score)
+    weightedGpa5 += g5 * c.credits
     weightedGpa4 += scoreToGpa4(c.score) * c.credits
   }
   return {
@@ -384,5 +391,61 @@ export function summarizeGpa(courses: GpaCourseEntry[]) {
     avgScore: totalCredits > 0 ? weightedScore / totalCredits : 0,
     gpa5: totalCredits > 0 ? weightedGpa5 / totalCredits : 0,
     gpa4: totalCredits > 0 ? weightedGpa4 / totalCredits : 0
+  }
+}
+
+export function mergeEamsGradesToGpaEntries(
+  items: Array<{
+    term: string
+    code: string
+    name: string
+    category: string
+    credits: number
+    scoreText: string
+    score: number | null
+    gpa: number | null
+  }>,
+  existing: GpaCourseEntry[]
+): { next: GpaCourseEntry[]; importedCount: number; skippedCount: number } {
+  // 若当前全是默认示例数据，首次同步教务成绩时自动替换掉示例数据
+  const isOnlyDefault =
+    existing.length === DEFAULT_GPA_COURSES.length &&
+    existing.every((c, idx) => c.id === DEFAULT_GPA_COURSES[idx].id && c.source !== 'eams')
+  const manualEntries = isOnlyDefault ? [] : existing.filter((c) => c.source !== 'eams')
+
+  const imported: GpaCourseEntry[] = []
+  const seen = new Set<string>()
+  let skippedCount = 0
+
+  for (const item of items) {
+    if (!item || !item.name || !Number.isFinite(item.credits) || item.credits <= 0) {
+      skippedCount += 1
+      continue
+    }
+    if (item.score === null || !Number.isFinite(item.score)) {
+      skippedCount += 1
+      continue
+    }
+    const key = `${item.term}|${item.code}|${item.name}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    imported.push({
+      id: `eams-${item.term || 't'}-${item.code || item.name}`.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, '_'),
+      name: item.name,
+      credits: item.credits,
+      score: item.score,
+      term: item.term || undefined,
+      code: item.code || undefined,
+      category: item.category || undefined,
+      scoreText: item.scoreText || undefined,
+      eamsGpa: item.gpa,
+      source: 'eams'
+    })
+  }
+
+  return {
+    next: [...imported, ...manualEntries],
+    importedCount: imported.length,
+    skippedCount
   }
 }

@@ -196,6 +196,26 @@ export type CourseTable = {
   practice: Array<Record<string, string>>
 }
 
+export type GradeItem = {
+  term: string
+  code: string
+  name: string
+  category: string
+  credits: number
+  scoreText: string
+  score: number | null
+  gpa: number | null
+  examType?: string
+  note?: string
+}
+
+export type GradeTable = {
+  fetchedAt: string
+  pageUrl?: string
+  items: GradeItem[]
+  terms: string[]
+}
+
 export type SchoolLogin = { username: string; password: string; remember: boolean }
 
 export type SessionStatus = {
