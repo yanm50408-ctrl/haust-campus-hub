@@ -1,8 +1,26 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-18T12:03:03+08:00",
+  "updatedAt": "2026-12-19T12:05:20+08:00",
   "featured": [],
   "announcements": [
+    {
+      "id": "ann-19409",
+      "title": "关于校对2026-2027学年第二学期课表的通知",
+      "department": "教务处",
+      "content": "河南科技大学教务处2026年12月18日发布：关于校对2026-2027学年第二学期课表的通知。课表核对详情见原文。原文链接：https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19409",
+      "sourceName": "河南科技大学教务处",
+      "sourceUrl": "https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19409",
+      "publishedAt": "2026-12-18"
+    },
+    {
+      "id": "ann-348401",
+      "title": "关于举办河南科技大学2027年元旦长跑比赛的通知",
+      "department": "学校官网",
+      "content": "河南科技大学官网2026年12月18日发布：关于举办河南科技大学2027年元旦长跑比赛的通知。比赛安排详情见原文。原文链接：https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=348401",
+      "sourceName": "河南科技大学官网",
+      "sourceUrl": "https://www.haust.edu.cn/dyfxgndetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1049&wbnewsid=348401",
+      "publishedAt": "2026-12-18"
+    },
     {
       "id": "ann-19389",
       "title": "关于2026-2027学年第一学期期末考试安排的通知",
