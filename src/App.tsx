@@ -2829,50 +2829,54 @@ export default function App() {
       )
     if (tab === 'dashboard' || tab === 'resources') {
       const activeStudy = tab === 'resources' ? 'resources' : studySection
+      const todoCount = (chaoxingDash?.works?.length || 0) + (chaoxingDash?.exams?.length || 0)
+      const studySwitcher = (
+        <div className="study-hub-switcher" role="tablist" aria-label="学习功能切换">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeStudy === 'chaoxing'}
+            className={`study-hub-tab${activeStudy === 'chaoxing' ? ' is-active' : ''}`}
+            onClick={() => {
+              haptic('light')
+              setStudySection('chaoxing')
+              if (tab === 'resources') setTab('dashboard')
+            }}
+          >
+            <Icon name="book" />
+            <span>任务</span>
+            {todoCount > 0 ? <em className="study-hub-badge">{todoCount}</em> : null}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeStudy === 'resources'}
+            className={`study-hub-tab${activeStudy === 'resources' ? ' is-active' : ''}`}
+            onClick={() => {
+              haptic('light')
+              setStudySection('resources')
+              if (tab === 'resources') setTab('dashboard')
+            }}
+          >
+            <Icon name="folder" />
+            <span>资料</span>
+          </button>
+        </div>
+      )
       return (
         <div className="study-hub">
-          <div className="study-hub-switcher" role="tablist" aria-label="学习功能切换">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeStudy === 'chaoxing'}
-              className={`study-hub-tab${activeStudy === 'chaoxing' ? ' is-active' : ''}`}
-              onClick={() => {
-                haptic('light')
-                setStudySection('chaoxing')
-                if (tab === 'resources') setTab('dashboard')
-              }}
-            >
-              <Icon name="book" />
-              <span>学习通</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeStudy === 'resources'}
-              className={`study-hub-tab${activeStudy === 'resources' ? ' is-active' : ''}`}
-              onClick={() => {
-                haptic('light')
-                setStudySection('resources')
-                if (tab === 'resources') setTab('dashboard')
-              }}
-            >
-              <Icon name="folder" />
-              <span>资料 · 河科汇</span>
-            </button>
-          </div>
           {activeStudy === 'resources' ? (
             <div className="dashboard">
               <PageHeader
-                title="资料"
+                title="学习助手"
                 sub="河科汇 · 9 大学科资料库、AI 专区与 GPA 计算"
-                eyebrow="HEKEHUI HUB"
                 refreshing={refreshing}
                 onRefresh={() => {
                   setHekehuiRefreshSeq((n) => n + 1)
                   manualRefresh()
                 }}
               />
+              {studySwitcher}
               <HekehuiHub
                 onToast={toast}
                 initialTab={hekehuiInitTab}
@@ -2893,6 +2897,7 @@ export default function App() {
               onRefresh={() => void refreshChaoxing({ force: true })}
               onLogin={() => void loginChaoxing()}
               onLogout={() => setModal({ kind: 'logoutChaoxing' })}
+              topSlot={studySwitcher}
               onOpenItem={openChaoxingItem}
               onLaunchApp={() => void launchChaoxingApp()}
             />
