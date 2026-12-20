@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import { AboutModal, ConflictModal, CourseModal, ThemeModal } from './components/InfoModals'
@@ -67,6 +67,9 @@ import {
   hasSeenReleaseWelcome,
   markReleaseWelcomeSeen
 } from './components/ReleaseWelcomeModal'
+import { markNewYear2027Seen, shouldAutoShowNewYear2027 } from './lib/newyear2027'
+
+const NewYear2027Splash = lazy(() => import('./components/NewYear2027Splash'))
 import { data, events, isConnected, isNativePlatform, supportsChaoxing, supportsChargeBackend, supportsDormElectricity, supportsNativeAuth } from './api'
 import { createChargeNotifyPoller, createNativeNotifier } from './android/lib/charge-notify-poller'
 import { clearChargeTrackerQueue, createChargeTracker, setChargeTracker } from './android/lib/charge-track'
@@ -551,6 +554,9 @@ export default function App() {
   const [hekehuiInitTab, setHekehuiInitTab] = useState<'resources' | 'ai' | 'gpa' | undefined>(undefined)
   const [hekehuiRefreshSeq, setHekehuiRefreshSeq] = useState(0)
   const [campusSub, setCampusSub] = useState<null | 'chargers' | 'mentors' | 'chaoxing'>(null)
+  const [newYearSplashMode, setNewYearSplashMode] = useState<'off' | 'auto' | 'preview'>(() =>
+    shouldAutoShowNewYear2027() ? 'auto' : 'off'
+  )
 
   const [modal, setModal] = useState<
     | null
@@ -1150,6 +1156,11 @@ export default function App() {
         return immersiveUpdateBackRef.current()
       }
       setImmersiveUpdateOpen(false)
+      return true
+    }
+    if (newYearSplashMode !== 'off') {
+      if (newYearSplashMode === 'auto') markNewYear2027Seen()
+      setNewYearSplashMode('off')
       return true
     }
     if (releaseWelcomeOpen) {
@@ -2880,6 +2891,7 @@ export default function App() {
         onRefresh={manualRefresh}
         onLogin={onLoginTap}
         onReplayOnboarding={replayOnboarding}
+        onPreviewNewYear={() => setNewYearSplashMode('preview')}
         chaoxingSupported={supportsChaoxing()}
         chaoxingLoggedIn={!!chaoxingDash?.loggedIn && !demoMode}
         onLogoutChaoxing={() => setModal({ kind: 'logoutChaoxing' })}
@@ -2990,7 +3002,18 @@ export default function App() {
           onStartDemo={handleOnboardingDemo}
           onSkip={handleOnboardingSkip}
         />
-        {toastMsg ? <div className="toast" role="status" aria-live="polite">{toastMsg}</div> : null}
+        {newYearSplashMode !== 'off' && !onboardingOpen ? (
+        <Suspense fallback={null}>
+          <NewYear2027Splash
+            previewMode={newYearSplashMode === 'preview'}
+            onFinish={() => {
+              if (newYearSplashMode === 'auto') markNewYear2027Seen()
+              setNewYearSplashMode('off')
+            }}
+          />
+        </Suspense>
+      ) : null}
+      {toastMsg ? <div className="toast" role="status" aria-live="polite">{toastMsg}</div> : null}
       </>
     )
   }
@@ -3118,6 +3141,17 @@ export default function App() {
         onClose={() => setImmersiveUpdateOpen(false)}
         backHandlerRef={immersiveUpdateBackRef}
       />
+      {newYearSplashMode !== 'off' && !onboardingOpen ? (
+        <Suspense fallback={null}>
+          <NewYear2027Splash
+            previewMode={newYearSplashMode === 'preview'}
+            onFinish={() => {
+              if (newYearSplashMode === 'auto') markNewYear2027Seen()
+              setNewYearSplashMode('off')
+            }}
+          />
+        </Suspense>
+      ) : null}
       {toastMsg ? <div className="toast" role="status" aria-live="polite">{toastMsg}</div> : null}
     </>
   )
