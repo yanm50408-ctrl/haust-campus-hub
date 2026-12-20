@@ -1,51 +1,51 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-19T10:46:22Z",
+  "updatedAt": "2026-12-20T09:22:06Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 26,
-    "versionName": "1.3.0-beta.22",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
+    "versionCode": 27,
+    "versionName": "1.3.0-beta.23",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk"
     ],
-    "size": 13457769,
-    "sha256": "f0da469c74436dc86a95905788d035937df480179844eec1031ca2fbf2a941d1",
-    "publishedAt": "2026-12-19T10:46:22Z",
-    "notes": "版本 v1.3.0-beta.22：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+    "size": 13457937,
+    "sha256": "4073e44e743995655c20b3959e53418ee5362542268763b293eb06c6bd228469",
+    "publishedAt": "2026-12-20T09:22:06Z",
+    "notes": "版本 v1.3.0-beta.23：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 26,
-    "versionName": "1.3.0-beta.22",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
+    "versionCode": 27,
+    "versionName": "1.3.0-beta.23",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk"
     ],
-    "size": 13457769,
-    "sha256": "f0da469c74436dc86a95905788d035937df480179844eec1031ca2fbf2a941d1",
-    "publishedAt": "2026-12-19T10:46:22Z",
-    "notes": "版本 v1.3.0-beta.22：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+    "size": 13457937,
+    "sha256": "4073e44e743995655c20b3959e53418ee5362542268763b293eb06c6bd228469",
+    "publishedAt": "2026-12-20T09:22:06Z",
+    "notes": "版本 v1.3.0-beta.23：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
   },
   "changelog": [
     {
       "channel": "beta",
-      "versionCode": 26,
-      "versionName": "1.3.0-beta.22",
-      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
+      "versionCode": 27,
+      "versionName": "1.3.0-beta.23",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
       "mirrors": [
-        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
-        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk",
-        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.22/hekehui-v1.3.0-beta.22.apk"
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.23/hekehui-v1.3.0-beta.23.apk"
       ],
-      "size": 13457769,
-      "sha256": "f0da469c74436dc86a95905788d035937df480179844eec1031ca2fbf2a941d1",
-      "publishedAt": "2026-12-19T10:46:22Z",
-      "notes": "版本 v1.3.0-beta.22：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+      "size": 13457937,
+      "sha256": "4073e44e743995655c20b3959e53418ee5362542268763b293eb06c6bd228469",
+      "publishedAt": "2026-12-20T09:22:06Z",
+      "notes": "版本 v1.3.0-beta.23：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
     }
   ]
 }
