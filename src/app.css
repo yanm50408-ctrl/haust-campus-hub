@@ -6878,3 +6878,19 @@ b, strong { font-weight: 650; }
   border-color: rgba(255, 255, 255, 0.10);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 24px rgba(0, 0, 0, 0.30);
 }
+
+/* 4. 校园页立体地图暗夜电影晕影过渡（与悬浮微晶玻璃无缝衔接） */
+[data-theme="dark"] .campus-glass-map-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 9, 15, 0.52) 0%,
+    rgba(6, 9, 15, 0.04) 24%,
+    rgba(6, 9, 15, 0.22) 58%,
+    rgba(5, 8, 13, 0.78) 100%
+  );
+}
