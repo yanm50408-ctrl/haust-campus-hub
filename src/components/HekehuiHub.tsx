@@ -11,10 +11,12 @@ import {
   fetchDocumentArrayBuffer,
   formatBytes,
   formatResourceAttribution,
+  getConfiguredUgcWorkerUrl,
   mergeEamsGradesToGpaEntries,
   readCachedHekehuiCatalog,
   readGpaCourses,
   readHekehuiFavorites,
+  reportUgcResource,
   scoreToGpa5,
   shouldAutoSyncHekehui,
   summarizeGpa,
@@ -108,6 +110,7 @@ function DocumentPreviewModal(props: {
   onToggleFavorite: (id: string) => void
   onClose: () => void
   onToast?: (msg: string) => void
+  onQuarantined?: (id: string) => void
 }) {
   const { resource } = props
   const [loading, setLoading] = useState(false)
@@ -116,6 +119,8 @@ function DocumentPreviewModal(props: {
   const [pdfPageDataUrl, setPdfPageDataUrl] = useState('')
   const [pdfPage, setPdfPage] = useState(1)
   const [pdfTotalPages, setPdfTotalPages] = useState(0)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const pdfDocRef = useRef<any>(null)
 
   const renderPdfPage = useCallback(async (doc: any, pageNum: number) => {
@@ -222,6 +227,26 @@ function DocumentPreviewModal(props: {
 
   if (!resource) return null
   const previewAttr = formatResourceAttribution(resource)
+  const canReportUgc = resource.sourceType === 'ugc' && Boolean(getConfiguredUgcWorkerUrl())
+
+  const handleReportReason = async (reason: string) => {
+    if (reporting) return
+    setReporting(true)
+    haptic('light')
+    try {
+      const res = await reportUgcResource(resource.id, reason)
+      props.onToast?.(res.message)
+      setReportOpen(false)
+      if (res.quarantined) {
+        props.onQuarantined?.(resource.id)
+        props.onClose()
+      }
+    } catch (err) {
+      props.onToast?.(err instanceof Error ? err.message : '举报提交失败')
+    } finally {
+      setReporting(false)
+    }
+  }
 
   return (
     <Modal title={resource.title} onClose={props.onClose}>
@@ -318,6 +343,33 @@ function DocumentPreviewModal(props: {
           <Icon name="external" /> 下载原文件
         </button>
       </div>
+
+      {canReportUgc ? (
+        <div className="hk-report-bar">
+          <button
+            type="button"
+            className="hk-report-toggle"
+            onClick={() => setReportOpen((v) => !v)}
+          >
+            <Icon name="warning" /> {reportOpen ? '收起举报' : '内容异常？举报该投稿'}
+          </button>
+          {reportOpen ? (
+            <div className="hk-report-reasons">
+              {['广告引流', '疑似侵权教材', '文件损坏/打不开', '与课程不符'].map((reason) => (
+                <button
+                  key={reason}
+                  type="button"
+                  disabled={reporting}
+                  className="hk-report-chip"
+                  onClick={() => void handleReportReason(reason)}
+                >
+                  {reason}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </Modal>
   )
 }
@@ -1062,6 +1114,12 @@ export function HekehuiHub(props: {
         onToggleFavorite={toggleFavorite}
         onClose={() => setPreviewItem(null)}
         onToast={props.onToast}
+        onQuarantined={(id) => {
+          setCatalog((prev) => ({
+            ...prev,
+            resources: prev.resources.filter((r) => r.id !== id)
+          }))
+        }}
       />
 
       <HekehuiUgcModal
@@ -1070,6 +1128,13 @@ export function HekehuiHub(props: {
         resources={catalog.resources}
         onClose={() => setUgcOpen(false)}
         onToast={props.onToast}
+        onPublished={(resource) => {
+          setCatalog((prev) => ({
+            ...prev,
+            updatedAt: new Date().toISOString(),
+            resources: [resource, ...prev.resources.filter((r) => r.id !== resource.id)]
+          }))
+        }}
       />
 
       {openAiItem ? (
