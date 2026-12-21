@@ -17,6 +17,7 @@ import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
+import java.security.ProviderException;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -50,18 +51,48 @@ public class SchoolCredentialsPlugin extends Plugin {
         readFrom(call, KEY_ALIAS, PREFS);
     }
 
+    private SecretKey getOrCreateKey(String alias, boolean reset) throws Exception {
+        KeyStore store = keyStore();
+        if (reset) {
+            try {
+                store.deleteEntry(alias);
+            } catch (Exception ignored) {}
+        } else {
+            SecretKey existing = (SecretKey) store.getKey(alias, null);
+            if (existing != null) return existing;
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE);
+        generator.init(new KeyGenParameterSpec.Builder(alias,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build());
+        return generator.generateKey();
+    }
+
     private void readFrom(PluginCall call, String alias, String prefsName) {
+        SharedPreferences prefs = getContext().getSharedPreferences(prefsName, Context.MODE_PRIVATE);
         try {
-            SharedPreferences prefs = getContext().getSharedPreferences(prefsName, Context.MODE_PRIVATE);
             String ciphertext = prefs.getString(CIPHERTEXT, null);
             if (ciphertext == null) {
                 call.resolve(new JSObject());
                 return;
             }
+            String ivRaw = prefs.getString(IV, null);
+            if (ivRaw == null || ivRaw.isEmpty()) {
+                prefs.edit().clear().commit();
+                call.resolve(new JSObject());
+                return;
+            }
             SecretKey key = (SecretKey) keyStore().getKey(alias, null);
-            if (key == null) throw new GeneralSecurityException("Credential key unavailable");
+            if (key == null) {
+                prefs.edit().clear().commit();
+                call.resolve(new JSObject());
+                return;
+            }
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            byte[] iv = Base64.decode(prefs.getString(IV, ""), Base64.NO_WRAP);
+            byte[] iv = Base64.decode(ivRaw, Base64.NO_WRAP);
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
             byte[] data = cipher.doFinal(Base64.decode(ciphertext, Base64.NO_WRAP));
             JSONObject payload = new JSONObject(new String(data, StandardCharsets.UTF_8));
@@ -69,6 +100,9 @@ public class SchoolCredentialsPlugin extends Plugin {
             result.put("username", payload.getString("username"));
             result.put("password", payload.getString("password"));
             call.resolve(result);
+        } catch (GeneralSecurityException | IllegalArgumentException | ProviderException e) {
+            prefs.edit().clear().commit();
+            call.resolve(new JSObject());
         } catch (Exception e) {
             call.reject("Could not read saved school credentials");
         }
@@ -87,21 +121,22 @@ public class SchoolCredentialsPlugin extends Plugin {
             return;
         }
         try {
-            SecretKey key = (SecretKey) keyStore().getKey(alias, null);
-            if (key == null) {
-                KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE);
-                generator.init(new KeyGenParameterSpec.Builder(alias,
-                        KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                        .setKeySize(256)
-                        .build());
-                key = generator.generateKey();
-            }
             JSONObject payload = new JSONObject().put("username", username).put("password", password);
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, key);
-            byte[] data = cipher.doFinal(payload.toString().getBytes(StandardCharsets.UTF_8));
+            byte[] plainBytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+            Cipher cipher;
+            byte[] data;
+            try {
+                SecretKey key = getOrCreateKey(alias, false);
+                cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.ENCRYPT_MODE, key);
+                data = cipher.doFinal(plainBytes);
+            } catch (GeneralSecurityException | ProviderException brokenKey) {
+                getContext().getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().clear().commit();
+                SecretKey rebuilt = getOrCreateKey(alias, true);
+                cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.ENCRYPT_MODE, rebuilt);
+                data = cipher.doFinal(plainBytes);
+            }
             boolean saved = getContext().getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit()
                     .putString(CIPHERTEXT, Base64.encodeToString(data, Base64.NO_WRAP))
                     .putString(IV, Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
@@ -143,7 +178,9 @@ public class SchoolCredentialsPlugin extends Plugin {
             if (!getContext().getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().clear().commit()) {
                 throw new GeneralSecurityException("Credential removal failed");
             }
-            keyStore().deleteEntry(alias);
+            try {
+                keyStore().deleteEntry(alias);
+            } catch (Exception ignored) {}
             call.resolve();
         } catch (Exception e) {
             call.reject("Could not clear saved school credentials");

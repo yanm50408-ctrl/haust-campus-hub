@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: '河科汇',
   webDir: 'dist',
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
     webContentsDebuggingEnabled: false,
     loggingBehavior: 'none',
   },
