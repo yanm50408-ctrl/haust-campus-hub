@@ -37,3 +37,4 @@ android/local.properties
 .env
 .env.*
 !.env.example
+workers/*/wrangler.toml

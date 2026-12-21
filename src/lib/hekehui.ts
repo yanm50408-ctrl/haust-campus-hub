@@ -3,6 +3,7 @@ import fallbackCatalogRaw from '../../data/catalog.json'
 
 export const HEKEHUI_CATALOG_ENDPOINT = 'https://files.luoyangcampus.cn/catalog.json'
 export const HEKEHUI_UGC_CATALOG_ENDPOINT = 'https://files.luoyangcampus.cn/ugc-catalog.json'
+export const HEKEHUI_DEFAULT_UGC_WORKER_URL = 'https://ugc.luoyangcampus.cn'
 
 export const STUDY_DISCIPLINES = [
   '高等数学与理化',
@@ -758,10 +759,13 @@ export function buildUgcGithubIssueUrl(payload: UgcSubmissionPayload): string {
   return `${UGC_REPO_ISSUE_BASE}?${params.toString()}`
 }
 
-/** 读取已配置的 P1 Cloudflare Worker 端点（未配置时自动降级为 P0 审核流） */
+/** 读取已配置的 P1 Cloudflare Worker 端点（默认直连 ugc.luoyangcampus.cn，可通过环境变量覆盖） */
 export function getConfiguredUgcWorkerUrl(): string {
   const envUrl = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_HEKEHUI_UGC_WORKER_URL
-  return typeof envUrl === 'string' ? envUrl.trim().replace(/\/+$/, '') : ''
+  if (typeof envUrl === 'string' && envUrl.trim()) {
+    return envUrl.trim().replace(/\/+$/, '')
+  }
+  return HEKEHUI_DEFAULT_UGC_WORKER_URL
 }
 
 export function readSavedTrustCode(): string {
