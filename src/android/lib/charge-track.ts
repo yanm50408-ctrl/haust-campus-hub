@@ -362,4 +362,9 @@ export function clearChargeTrackerQueue(): void {
   try {
     activeTracker?.clear()
   } catch (_) {}
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(TRACK_QUEUE_KEY)
+    }
+  } catch (_) {}
 }

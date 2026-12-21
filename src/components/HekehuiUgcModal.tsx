@@ -210,13 +210,18 @@ function HekehuiUgcModalInner(props: {
   }
 
   const handleWorkerSubmit = async () => {
+    if (submitting) return
     const payload = buildValidatedPayload()
     if (!payload) return
     setSubmitting(true)
     haptic('light')
-    writeSavedTrustCode(trustCode)
     try {
       const res = await submitUgcViaWorker(payload, selectedFile)
+      if (res.reviewMode === 'trust-code' && trustCode.trim()) {
+        writeSavedTrustCode(trustCode)
+      } else if (!trustCode.trim()) {
+        writeSavedTrustCode('')
+      }
       recordSubmission(
         {
           ...payload,

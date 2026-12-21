@@ -26,6 +26,7 @@ import { browser, engine, overlay } from './engine'
 import { CapacitorHttp, ExceptionCode, registerPlugin } from '@capacitor/core'
 import { retireStudyData } from './retired-study-data'
 import { createEngineQueue, canOpenInAppOverlay, type EnginePriority } from './lib/engine-queue'
+import { readDauEnabled } from '../lib/dau'
 import { createAirconElectricityService } from './lib/aircon-electricity'
 import { CWPAY_APP_REFERER, CWPAY_CAS_LOGIN_URL, CWPAY_ORIGIN, createDormElectricityService } from './lib/dorm-electricity'
 import type { NoticeHttpClient } from './lib/notices'
@@ -515,15 +516,16 @@ const deviceAuth = registerPlugin<{
 }>('DeviceAuth')
 // 凭证仅交给原生安全存储，插件不可用时向调用方返回错误。
 const deviceStore = createDeviceStore(deviceAuth)
-const chargeVisitorId = getOrCreateVisitorId(typeof localStorage !== 'undefined' ? localStorage : null)
+const resolveChargeVisitorId = () =>
+  readDauEnabled() ? getOrCreateVisitorId(typeof localStorage !== 'undefined' ? localStorage : null) : ''
 export const chargeBackend = createChargeBackend({
   http: createCapacitorChargeHttp(CapacitorHttp),
   store: deviceStore,
   platform: 'android',
   deviceModel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 120) : 'unknown',
-  appVersion: '0.3.4',
+  appVersion: '1.3.0',
   clientSource: 'kexiaomiao-android',
-  visitorId: chargeVisitorId
+  visitorId: resolveChargeVisitorId
 })
 let autoLoginTripped = false
 let chaoxingAutoLoginTripped = false
@@ -1232,8 +1234,13 @@ async function ensureCwpayInHiddenWebView(): Promise<boolean> {
   if (isCwpayReadyUrl(landed)) return true
   if (isCasPage(landed)) {
     if (autoLoginTripped) return false
+    const now = Date.now()
+    if (now - readLastAutoLoginAt() < AUTO_LOGIN_COOLDOWN_MS) return false
     const cred = await readCred().catch(() => null)
     if (!cred?.username || !cred?.password) return false
+    const activeAccount = (() => { try { return localStorage.getItem(SCHOOL_IDENTITY_KEY) } catch (_) { return null } })()
+    if (activeAccount && activeAccount !== cred.username) return false
+    writeLastAutoLoginAt(now)
     const fillRes = await engine.run(fillJs(cred)).catch(() => 'error')
     if (fillRes === 'abort-risk' || fillRes === 'abort-captcha') {
       autoLoginTripped = true
@@ -2209,7 +2216,7 @@ export const androidApi = {
   chargeDeviceState: () => chargeBackend.deviceState(),
   chargeAppConfig: () => chargeBackend.appConfig(),
   chargeTrackEvents: (payload: ChargeTrackBatchPayload) => chargeBackend.trackEvents(payload),
-  chargeVisitorId: () => chargeVisitorId,
+  chargeVisitorId: () => resolveChargeVisitorId(),
 
   cached: () => withEngine(async () => {
     const buildChanged = await checkRuntimeVersion()
