@@ -2859,6 +2859,10 @@ export default function App() {
         />
       )
     if (tab === 'dashboard' || tab === 'resources') {
+      const localChaoxingCourses =
+        chaoxingCourseData.cache?.progress?.courses?.length
+          ? chaoxingCourseData.cache.progress.courses
+          : chaoxingCourseData.cache?.activities?.courses || []
       return (
         <div className="dashboard">
           <PageHeader
@@ -2874,6 +2878,22 @@ export default function App() {
             onToast={toast}
             initialTab={hekehuiInitTab}
             refreshSignal={hekehuiRefreshSeq}
+            exams={exams}
+            chaoxingExams={chaoxingDash?.exams || []}
+            chaoxingCourses={localChaoxingCourses}
+            timetableCourses={table?.courses || []}
+            onOpenChaoxingCourse={(course, examUrl) => {
+              if (examUrl && /^https?:\/\//i.test(examUrl)) {
+                void data.openInApp(examUrl, course?.courseName || '学习通考试')
+                return
+              }
+              setSub(null)
+              setCampusSub('chaoxing')
+              setTab('chargers')
+              if (course?.courseName) {
+                toast(`已切换至学习通 · 可在课程列表查看《${course.courseName}》`)
+              }
+            }}
           />
         </div>
       )

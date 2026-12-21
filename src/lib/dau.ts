@@ -27,6 +27,7 @@ export type AppEventName =
   | 'hk_preview'
   | 'hk_ai'
   | 'hk_gpa'
+  | 'hk_ugc_submit'
 
 const EVENT_META: Record<AppEventName, { url: string; title: string; customEvent?: string }> = {
   tab_home: { url: '/home', title: '首页地图' },
@@ -42,7 +43,8 @@ const EVENT_META: Record<AppEventName, { url: string; title: string; customEvent
   open_card: { url: '/tool/card', title: '校园卡', customEvent: '校园卡' },
   hk_preview: { url: '/resources/preview', title: '资料在线预览', customEvent: '资料在线预览' },
   hk_ai: { url: '/resources/ai', title: 'AI 专区', customEvent: 'AI 专区' },
-  hk_gpa: { url: '/resources/gpa', title: 'GPA 计算器', customEvent: 'GPA 计算器' }
+  hk_gpa: { url: '/resources/gpa', title: 'GPA 计算器', customEvent: 'GPA 计算器' },
+  hk_ugc_submit: { url: '/resources/ugc', title: '资料投稿', customEvent: '资料投稿' }
 }
 
 const DAU_LAST_DAY_KEY = 'haust:dau_last_day_v2'
