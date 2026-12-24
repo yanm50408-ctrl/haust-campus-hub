@@ -1,8 +1,17 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-19T12:05:20+08:00",
+  "updatedAt": "2026-12-24T12:04:53+08:00",
   "featured": [],
   "announcements": [
+    {
+      "id": "ann-19459",
+      "title": "关于开展2026-2027学年第一学期学生评教工作的通知",
+      "department": "教务处",
+      "content": "河南科技大学教务处2026年12月24日发布：关于开展2026-2027学年第一学期学生评教工作的通知。评教安排详情见原文。原文链接：https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19459",
+      "sourceName": "河南科技大学教务处",
+      "sourceUrl": "https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19459",
+      "publishedAt": "2026-12-24"
+    },
     {
       "id": "ann-19409",
       "title": "关于校对2026-2027学年第二学期课表的通知",
