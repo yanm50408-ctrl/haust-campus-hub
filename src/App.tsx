@@ -3063,17 +3063,6 @@ export default function App() {
           onStartDemo={handleOnboardingDemo}
           onSkip={handleOnboardingSkip}
         />
-        {newYearSplashMode !== 'off' && !onboardingOpen ? (
-        <Suspense fallback={null}>
-          <NewYear2027Splash
-            previewMode={newYearSplashMode === 'preview'}
-            onFinish={() => {
-              if (newYearSplashMode === 'auto') markNewYear2027Seen()
-              setNewYearSplashMode('off')
-            }}
-          />
-        </Suspense>
-      ) : null}
       {toastMsg ? <div className="toast" role="status" aria-live="polite">{toastMsg}</div> : null}
       </>
     )
@@ -3202,7 +3191,7 @@ export default function App() {
         onClose={() => setImmersiveUpdateOpen(false)}
         backHandlerRef={immersiveUpdateBackRef}
       />
-      {newYearSplashMode !== 'off' && !onboardingOpen ? (
+      {newYearSplashMode !== 'off' ? (
         <Suspense fallback={null}>
           <NewYear2027Splash
             previewMode={newYearSplashMode === 'preview'}
