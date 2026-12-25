@@ -1,8 +1,6 @@
 name: Sync HAUST Mentors Directory
 
-# 每周一 03:30（北京时间）自动抓取各学院官网公开导师名录，有变化才提交 src/data/mentors.json。
-# 注意：GitHub 的 schedule 只会读取「默认分支」上的工作流文件，
-# 因此本文件需同时存在于默认分支（main）才会定时触发；手动触发可在任意分支运行。
+# 每周一 03:30（北京时间）自动抓取各学院官网公开导师名录，有变化才提交 apps/web/src/data/mentors.json。
 on:
   schedule:
     - cron: '30 19 * * 0'
@@ -11,7 +9,7 @@ on:
       target_branch:
         description: '要更新数据的目标分支'
         required: false
-        default: 'feat/kexiaomiao-arch'
+        default: 'main'
 
 permissions:
   contents: write
@@ -24,7 +22,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     env:
-      TARGET_BRANCH: ${{ github.event.inputs.target_branch || 'feat/kexiaomiao-arch' }}
+      TARGET_BRANCH: ${{ github.event.inputs.target_branch || 'main' }}
     steps:
       - name: Checkout target branch
         uses: actions/checkout@v4
@@ -45,7 +43,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          d = json.load(open("src/data/mentors.json", encoding="utf-8"))
+          d = json.load(open("apps/web/src/data/mentors.json", encoding="utf-8"))
           n = len(d["mentors"])
           print("mentors:", n, "colleges:", len(d["colleges"]))
           assert n >= 800, "mentor count dropped unexpectedly"
@@ -53,12 +51,12 @@ jobs:
 
       - name: Commit if changed
         run: |
-          if git diff --quiet -- src/data/mentors.json; then
+          if git diff --quiet -- apps/web/src/data/mentors.json; then
             echo "No mentor changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/mentors.json
+          git add apps/web/src/data/mentors.json
           git commit -m "chore(data): weekly sync mentors.json from HAUST college websites"
           git push origin "HEAD:${TARGET_BRANCH}"

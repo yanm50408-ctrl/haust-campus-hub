@@ -1,40 +1,36 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
+node_modules/
+dist/
+out/
+promo/
+build/
+refs/
 r2-assets/
-logs/
+*.log
+.DS_Store
 
-# Android / Capacitor build artifacts
-android/.gradle/
-android/app/build/
-android/build/
-android/local.properties
+# Android and local tools
+**/build/
+.gradle/
+mobile/android/local.properties
+mobile/android/keystore.properties
+**/keystore.properties
+.idea/
+*.iml
+*.apk
+*.aab
+*.idsig
 *.jks
 *.keystore
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# 环境变量与密钥
+*.p12
 .env
 .env.*
 !.env.example
-workers/*/wrangler.toml
+*.tmp
+Thumbs.db
+
+# Historical Windows packages and local data snapshots
+/apps/desktop/release/
+/prototype/data.js
+/fixtures/courses.json
+/script.py
+/ui.tsx

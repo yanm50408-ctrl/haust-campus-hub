@@ -1,0 +1,8 @@
+﻿packages:
+  - 'apps/*'
+  - '!apps/hekehui'
+  - 'packages/*'
+
+onlyBuiltDependencies:
+  - electron
+  - esbuild

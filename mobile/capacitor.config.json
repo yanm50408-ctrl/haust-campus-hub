@@ -1,0 +1,18 @@
+{
+  "appId": "cn.edu.haust.campusassistant",
+  "appName": "科小喵",
+  "webDir": "../apps/web/dist",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "loggingBehavior": "none"
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}

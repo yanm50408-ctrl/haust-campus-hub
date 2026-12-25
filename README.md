@@ -1,115 +1,120 @@
-# 河科汇 · 河南科技大学校园综合信息服务平台
+# 科小喵（KeXiaoMiao）· 科大校园助手
 
-> 聚合河南科技大学校园优质学习资料、学科竞赛组队与官方考务教务通知，打造极简、快速、纯粹的校园数字化服务站。
+[![CI](https://github.com/asweopqvcbmbko-cmyk/kexiaomiao/actions/workflows/ci.yml/badge.svg)](https://github.com/asweopqvcbmbko-cmyk/kexiaomiao/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/asweopqvcbmbko-cmyk/kexiaomiao?label=Release&color=5548d9)](https://github.com/asweopqvcbmbko-cmyk/kexiaomiao/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-- **线上正式访问地址**：[https://dynamic-sunburst-79ebcd.netlify.app/](https://dynamic-sunburst-79ebcd.netlify.app/)
-- **源码托管仓库**：[https://github.com/yanm50408-ctrl/haust-campus-hub](https://github.com/yanm50408-ctrl/haust-campus-hub)
-- **CI/CD 自动化构建**：GitHub `main` 分支触发 Netlify 云端全自动构建发布
+一款面向河南科技大学同学的轻量级开源校园日常助手，采用 **React + TypeScript + Capacitor Android**（兼顾 Electron 桌面端复用）架构。所有教务、学习通、校园卡与电费请求**全部由用户设备纯本地直连官方服务器**，无任何第三方认证中转或云端存密后台；详见 [《数据流向与隐私安全自查说明》](./docs/SECURITY_AND_PRIVACY_AUDIT.md)。
 
----
+iPhone 用户可使用 [iOS 原生版（SwiftUI）](./apps/ios)，安装包与更新记录见 [Releases 发布页](https://github.com/asweopqvcbmbko-cmyk/kexiaomiao/releases)。
 
-## 📌 平台核心业务板块
+## 应用预览
 
-1. **📚 学习资料区 (`src/views/LearningView.tsx`)**
-   - 历年期末真题、考前公式速记、高分学霸笔记、各学院专业课复习资料。
-   - 支持按校区（开元校区 / 西苑校区）、学科分类、网盘下载方式筛选。
-2. **🏆 竞赛项目区 (`src/views/CompetitionView.tsx`)**
-   - “互联网+”、“挑战杯”、大学生数学建模竞赛、蓝桥杯全国软件大赛等高含金量赛事。
-   - 团队招募功能：招募前端/后端、算法建模、商业计划书负责人，支持校内快速组队。
-3. **📢 官网信息发布 (`src/views/OfficialNoticesView.tsx`)**
-   - 河南科技大学教务处、学工部、校图书馆最新通知公告实时汇总。
-   - 期末考务安排、缓考申请、免修免试、图书馆考前延时闭馆规则直达。
+界面均为演示数据，点击海报可查看原图。
 
----
+<table>
+  <tr>
+    <td><a href="./docs/gallery/01-3d-map.png"><img src="./docs/gallery/01-3d-map.png" alt="双校区离线 3D 校园地图" width="420"></a></td>
+    <td><a href="./docs/gallery/02-schedule-exam.png"><img src="./docs/gallery/02-schedule-exam.png" alt="课程表、考试倒计时与空闲教室" width="420"></a></td>
+  </tr>
+  <tr>
+    <td><a href="./docs/gallery/03-chaoxing.png"><img src="./docs/gallery/03-chaoxing.png" alt="超星学习通仪表盘" width="420"></a></td>
+    <td><a href="./docs/gallery/04-notices.png"><img src="./docs/gallery/04-notices.png" alt="教务处与 30 学院校园通知离线库" width="420"></a></td>
+  </tr>
+  <tr>
+    <td><a href="./docs/gallery/05-chargers-island.png"><img src="./docs/gallery/05-chargers-island.png" alt="四平台聚合充电桩与灵动岛" width="420"></a></td>
+    <td><a href="./docs/gallery/06-resources-mentors.png"><img src="./docs/gallery/06-resources-mentors.png" alt="河科汇学习资料库与导师查询" width="420"></a></td>
+  </tr>
+  <tr>
+    <td><a href="./docs/gallery/07-widgets-power.png"><img src="./docs/gallery/07-widgets-power.png" alt="原生矢量桌面小组件与双表电量" width="420"></a></td>
+    <td><a href="./docs/gallery/08-privacy-theme.png"><img src="./docs/gallery/08-privacy-theme.png" alt="纯端侧直连、开源隐私与明暗外观" width="420"></a></td>
+  </tr>
+</table>
 
-## 🔒 站长专属管理权限体系
+## 核心功能
 
-为保障校园平台纯净，普通师生端完全隐藏管理入口，仅站长拥有全局信息管理与审核权限：
+- **双校区离线 3D 校园地图**：内置开元与西苑校区精细 3D 建筑建模（含昼夜双色光照、建筑屋顶点击定位、校园设施与取件快码/快递/澡堂/空教室/充电桩生活雷达），按需懒加载不拖慢冷启动。
+- **今日课表、考试倒计时与空教室查询**：支持 1–20 周快速选周、日/周视图切换、冲突排查、考试倒计时提醒，以及按教学楼与节次筛选连空自习教室。
+- **超星学习通仪表盘**：原生聚合未交作业、双源考试安排、课程任务与学习进度，支持紧急度分组、直观倒计时徽章、忽略指定课程与一键跳转学习通 App。
+- **全校与 30 学院校园通知离线库**：覆盖教务处、全校通知与 30 个学院/书院多选订阅，原生并发拉取、校内直连 / WebVPN 自动回退，IndexedDB 离线缓存正文秒读。
+- **四平台聚合充电桩 & 实况灵动岛**：支持开元 / 西苑 / 全校分校区筛选、楼栋单插口实时状态与已充时长、实时步行测距、常用站点跨校区收藏、空口后台提醒，并在 Android 16 适配超级岛 / 流体云实时进度胶囊。
+- **河科汇学习资料库 & 导师查询**：原生集成 9 大学科 300+ 份课程讲义（内置 PDF / DOCX 在线预览、AI 专区与 GPA 绩点计算器）；首页上滑菜单直达「导师查询」，收录 21 个学院 1181 位博导/硕导公开信息，离线秒搜、收藏置顶与官网精读模式直达。
+- **三款原生矢量桌面小组件 & 双表电费**：提供「今日课表 4×2」「整周课表 4×4」「校园状态 2×2」三款超清矢量磨砂玻璃小组件，并清晰区分宿舍「空调电 | 照明电」双表电量与校园卡余额。
+- **无感续登、脱敏诊断与在线更新**：Android Keystore 本机加密保存可选凭据，支持应用内多路加速检查更新、SHA-256 校验覆盖安装与一键复制脱敏诊断报告。
 
-- **普通用户视角**：
-  - 顶部导航栏完全无“管理后台”入口，仅展示三大核心服务与搜索、投稿功能。
-- **站长进入方式**：
-  - **专属直达链接**：在访问地址后追加 `?admin` 参数（如 `https://dynamic-sunburst-79ebcd.netlify.app/?admin`）。
-  - **口令验证入口**：在右上方个人中心（陈同学）底部，点击「站长登录」文本，输入站长口令。
-  - **站长口令**：不再硬编码在代码中，只存放于服务器环境变量 `ADMIN_ACCESS_CODE`（本地开发放 `.env`，参考 `.env.example`）。
-    - 口令校验通过后由服务端签发 HMAC 签名令牌（默认 8 小时有效），前端只持有令牌，不再重放口令。
-    - 未配置 `ADMIN_ACCESS_CODE` 时管理功能自动关闭（fail-closed），不会回退到任何默认口令。
-- **后台管理功能**：
-  - 审核全校同学投稿的资料与组队信息（一键通过/驳回）。
-  - 增删改查通知公告、发布置顶校园快讯。
+## 技术栈
 
----
+- **前端 UI**：React 19、TypeScript、Vite、MapLibre GL + Three.js（离线 3D 校园渲染）、原生 CSS 语义变量（浅色 / 深色 / 跟随系统）
+- **移动端**：Capacitor 8 + 原生 Android Java 插件（`SchoolBrowserPlugin`、`SchoolCredentialsPlugin`、`CampusLiveIslandPlugin`、`CampusWidgetPlugin`、`NativePushPlugin`、`AppUpdaterPlugin`）
+- **iOS 端**：独立 SwiftUI + WidgetKit / ActivityKit 原生工程（位于 `apps/ios/`）
+- **桌面端**：Electron（复用同一套 Web 界面与数据门面）
+- **本地存储**：Android Keystore（`AES/GCM/NoPadding` 本机加密凭据）、IndexedDB（校园通知与正文离线库）、`localStorage`（首帧快照与偏好设置）
 
-## 🛠️ 技术栈与目录结构
+## 目录结构
 
-- **前端框架**：React 19 + TypeScript + Vite
-- **UI & 样式**：Tailwind CSS + Lucide Icons
-- **状态与缓存**：Custom React Hook (`useCampusStore`) + `localStorage` 持久化
-
+```text
+.
+├── apps/
+│   ├── web/                # React + TypeScript 主界面与离线单元测试
+│   ├── desktop/            # Electron 桌面端适配
+│   └── ios/                # SwiftUI 原生 iOS 工程
+├── mobile/
+│   └── android/            # Capacitor Android 工程、原生插件与桌面小组件
+├── scripts/
+│   ├── init-release-keystore.ps1  # 一次性生成本地固定 Release 签名密钥
+│   └── release-apk.ps1            # 一键构建固定签名 APK 并推送至 GitHub Releases
+└── docs/
+    ├── gallery/            # 应用宣传海报
+    └── SECURITY_AND_PRIVACY_AUDIT.md  # 数据流向与隐私安全自查说明
 ```
-haust-campus-hub/
-├── public/                 # 静态资源
-├── src/
-│   ├── components/         # 公共组件（Header、SearchModal、PostModal 等）
-│   ├── data/               # 校园初始初始数据（mockData.ts）
-│   ├── hooks/              # 全局状态管理与权限控制（useCampusStore.ts）
-│   ├── views/              # 业务视图页面
-│   │   ├── HomeView.tsx            # 首页精简搜索与核心卡片
-│   │   ├── LearningView.tsx        # 学习资料区
-│   │   ├── CompetitionView.tsx     # 竞赛项目区
-│   │   ├── OfficialNoticesView.tsx # 官网信息发布
-│   │   ├── AdminView.tsx           # 站长管理后台
-│   │   └── UserCenterView.tsx      # 个人中心
-│   ├── App.tsx             # 根组件与路由调度
-│   └── main.tsx            # 应用挂载入口
-├── MUSE_AGENT_GUIDE.md     # 给 Muse / AI 智能管家的操作手册
-├── netlify.toml            # Netlify 自动化部署与 SPA 重定向配置
-└── package.json            # 依赖与脚本
-```
 
----
+## 本地开发与构建
 
-## 🚀 自动化部署机制
-
-本项目已接入 **GitHub + Netlify 自动化部署**：
-- 只要修改代码并推送至 `main` 分支，Netlify 会自动在云端执行 `npm run build` 并秒级发布到生产环境。
-- 无需手动拖拽打包文件夹，无需配置服务器。
-
----
-
-## 🛡️ 攻击防护与安全加固
-
-| 攻击面 | 处置方式 |
-|---|---|
-| 口令泄露 / 源码审计 | 口令移出代码，仅读环境变量；未配置即关闭管理功能（fail-closed） |
-| 口令爆破 / 撞库 | 恒定时间比较 + 每 IP 15 分钟 5 次上限 + 违规累计自动封禁 1 小时 |
-| 会话重放 | 口令只传输一次，之后全部使用 HMAC-SHA256 签名令牌（8 小时过期、防篡改） |
-| 越权操作 | 管理接口强制令牌校验；删帖/删条目仅限作者或管理员；投稿字段走白名单 |
-| 刷帖 / 灌水 / 刷量 | 「IP + 账号 + 动作」三层限流；同账号同标题 5 分钟去重；帖/评论/条目数量上限 |
-| 存储型 XSS | 服务端统一清洗：NFKC 归一化、剥离控制字符与零宽字符、剥离全部 HTML 标签与 `javascript:`/`on*=` |
-| 原型污染 | 请求体过滤 `__proto__` / `constructor` / `prototype` |
-| 请求体膨胀 / DoS | 应用层 256KB 上限（超限断连）、上传 30MB 上限且校验 `%PDF` 魔数、Nginx 2MB |
-| 慢速攻击 | `headersTimeout` / `requestTimeout` / `keepAliveTimeout` + `maxHeadersCount` |
-| 路径穿越 / 文件探测 | 拒绝空字节、`..`、非法编码；缺失静态文件返回 404 而非 `index.html` |
-| 跨站读取 | CORS 由 `*` 改为来源白名单（`ALLOWED_ORIGINS`），默认仅同源 |
-| 数据竞争丢数据 | 所有写操作串行化（进程内命名锁），消除 JSON 读-改-写覆盖 |
-| 信息泄露 | 500 不回显内部异常；`server_tokens off`；隐藏 `X-Powered-By` |
-| 点击劫持 / 嗅探 | `X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy`、`Permissions-Policy`、CSP |
-
-### 环境变量
+### 1. 安装依赖与运行 Web 预览
 
 ```bash
-cp .env.example .env
-# ADMIN_ACCESS_CODE=<强口令，>=6 位，建议 12 位以上>
-# ADMIN_TOKEN_SECRET=$(openssl rand -hex 32)
-# ALLOWED_ORIGINS=https://your-domain.com   # 留空则仅同源
+pnpm install
+pnpm dev:web
 ```
 
-### 回归验证
+浏览器打开 `http://localhost:5173/?preview=1` 可在离线状态下预览全部界面与交互动效。
+
+### 2. 类型检查与离线单元测试
 
 ```bash
-npm run build          # 类型检查 + 前端构建 + 后端 esbuild 打包
-npm run security:test  # 19 项攻击用例（需先启动服务：ADMIN_ACCESS_CODE=... PORT=3000 npm start）
+pnpm typecheck
+pnpm test
 ```
 
-> ⚠️ 剩余边界：站点采用「姓名 + 学院」的轻量登录，没有可信身份体系，`authorId` 仍由客户端声明；防护目标是阻断批量滥用与内容攻击，而非身份伪造。彻底解决需接入统一身份认证或短信验证码。
+### 3. 构建 Android APK
+
+```bash
+pnpm build:web
+cd mobile && npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+### 4. 一键签名发版（云端自动更新）
+
+首次发版前在本机生成固定签名密钥（已加入 `.gitignore`，不会入库）：
+
+```powershell
+.\scripts\init-release-keystore.ps1
+```
+
+发版推送至 GitHub Releases 并自动更新 `update-manifest.json`：
+
+```powershell
+# 发布正式版
+.\scripts\release-apk.ps1 -Channel stable -VersionName 0.4.0 -Notes "更新说明"
+```
+
+## 隐私与免责声明
+
+- 本项目为开源第三方校园工具，与河南科技大学官方及超星学习通无官方隶属关系。
+- 所有教务、学习通、校园卡与电费请求均由用户设备**直接发往官方域名**，不经过任何第三方中转服务器，不收集、不上传任何个人账号、密码、Cookie 或成绩数据。
+- 完整外联域名清单、系统权限说明与抓包复核指引请参阅 [《科小喵数据流向与隐私安全自查说明》](./docs/SECURITY_AND_PRIVACY_AUDIT.md)。
+
+## License
+
+[MIT](./LICENSE)

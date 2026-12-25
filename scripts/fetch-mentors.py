@@ -362,7 +362,7 @@ def enrich_mentor(item: dict) -> dict:
 
 
 def main():
-    out_path = os.path.join(os.path.dirname(__file__), "..", "src", "data", "mentors.json")
+    out_path = os.path.join(os.path.dirname(__file__), "..", "apps", "web", "src", "data", "mentors.json")
     previous: dict = {}
     if os.path.exists(out_path):
         try:
