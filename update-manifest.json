@@ -1,51 +1,51 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20T15:55:47Z",
+  "updatedAt": "2026-12-25T17:09:54Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 31,
-    "versionName": "1.3.0-beta.27",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
+    "versionCode": 50,
+    "versionName": "1.3.0-beta.28",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk"
     ],
-    "size": 13624550,
-    "sha256": "36ea1db5ae06d53c9cdb18971346a20e3faa9023fd84da1cc3bb04defe658639",
-    "publishedAt": "2026-12-20T15:55:47Z",
-    "notes": "版本 v1.3.0-beta.27：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+    "size": 13558947,
+    "sha256": "5bb0132bc72ba9cb81c9ddc6dc493680d7e2e841ad192973ff30799988a8073c",
+    "publishedAt": "2026-12-25T17:09:54Z",
+    "notes": "版本 v1.3.0-beta.28：同步科小喵 v0.4.2 基线；新增苹果磨砂双校区 3D 夜景首页、57 栋宿舍坐标与期末突击模式、下课顺路取快递（本地短信提取分组+通知栏置顶）、学习通 DDL 抢救条（3 小时强提醒）、自动筛选学生校园消息与跨年烟花彩蛋。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 31,
-    "versionName": "1.3.0-beta.27",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
+    "versionCode": 50,
+    "versionName": "1.3.0-beta.28",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk"
     ],
-    "size": 13624550,
-    "sha256": "36ea1db5ae06d53c9cdb18971346a20e3faa9023fd84da1cc3bb04defe658639",
-    "publishedAt": "2026-12-20T15:55:47Z",
-    "notes": "版本 v1.3.0-beta.27：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+    "size": 13558947,
+    "sha256": "5bb0132bc72ba9cb81c9ddc6dc493680d7e2e841ad192973ff30799988a8073c",
+    "publishedAt": "2026-12-25T17:09:54Z",
+    "notes": "版本 v1.3.0-beta.28：同步科小喵 v0.4.2 基线；新增苹果磨砂双校区 3D 夜景首页、57 栋宿舍坐标与期末突击模式、下课顺路取快递（本地短信提取分组+通知栏置顶）、学习通 DDL 抢救条（3 小时强提醒）、自动筛选学生校园消息与跨年烟花彩蛋。"
   },
   "changelog": [
     {
       "channel": "beta",
-      "versionCode": 31,
-      "versionName": "1.3.0-beta.27",
-      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
+      "versionCode": 50,
+      "versionName": "1.3.0-beta.28",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
       "mirrors": [
-        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
-        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk",
-        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.27/hekehui-v1.3.0-beta.27.apk"
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.3.0-beta.28/hekehui-v1.3.0-beta.28.apk"
       ],
-      "size": 13624550,
-      "sha256": "36ea1db5ae06d53c9cdb18971346a20e3faa9023fd84da1cc3bb04defe658639",
-      "publishedAt": "2026-12-20T15:55:47Z",
-      "notes": "版本 v1.3.0-beta.27：已启用应用内自动更新推送、西苑 3D 校园模型、地图勘误、充电桩分校区与「我的」页面精简。"
+      "size": 13558947,
+      "sha256": "5bb0132bc72ba9cb81c9ddc6dc493680d7e2e841ad192973ff30799988a8073c",
+      "publishedAt": "2026-12-25T17:09:54Z",
+      "notes": "版本 v1.3.0-beta.28：同步科小喵 v0.4.2 基线；新增苹果磨砂双校区 3D 夜景首页、57 栋宿舍坐标与期末突击模式、下课顺路取快递（本地短信提取分组+通知栏置顶）、学习通 DDL 抢救条（3 小时强提醒）、自动筛选学生校园消息与跨年烟花彩蛋。"
     }
   ]
 }
