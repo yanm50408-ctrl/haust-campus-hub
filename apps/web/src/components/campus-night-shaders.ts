@@ -207,27 +207,27 @@ if (uNightMix > 0.01) {
     roomColor = sampled * tintShift;
   }
 
-  float intensity = mix(1.05, 1.42, max(max(isGround * 0.72, uIsEntry), uIsLibrary)) * (0.78 + 0.34 * hRoom);
+  float intensity = mix(1.18, 1.56, max(max(isGround * 0.72, uIsEntry), uIsLibrary)) * (0.82 + 0.32 * hRoom);
   // 掠射角玻璃反射略微衰减内部透射，模拟真实物理玻璃透射率 (1 - F)
-  intensity *= mix(1., .42 + .60 * hTone, uRoomVariation);
-  roomColor *= mix(vec3(1.),vec3(1.,.87,.72),uRoomVariation);
-  vec3 litPane = roomColor * intensity * (1.0 - fresnel * 0.38);
+  intensity *= mix(1., .48 + .58 * hTone, uRoomVariation);
+  roomColor *= mix(vec3(1.),vec3(1.,.90,.78),uRoomVariation);
+  vec3 litPane = roomColor * intensity * (1.0 - fresnel * 0.34);
 
-  // 真实深邃夜空玻璃镜面反射（极暗未亮镜面玻璃 vs 温暖纵深室内，拉开极强材质质感反差！）
+  // 高级蓝调通透玻璃镜面反射（清澈暮蓝天际倒影 vs 温润纵深室内，通透高级零泥泞！）
   vec3 reflDirW = reflect(-viewDirW, normalize(vArchWorldNormal));
   float skyH = clamp(reflDirW.y * 0.5 + 0.5, 0.0, 1.0);
-  vec3 envGlass = mix(vec3(0.06, 0.05, 0.04), mix(vec3(0.045, 0.085, 0.16), vec3(0.015, 0.035, 0.075), smoothstep(0.45, 0.92, skyH)), smoothstep(0.32, 0.54, skyH));
-  vec3 darkGlass = envGlass * (0.28 + 1.45 * fresnel);
+  vec3 envGlass = mix(vec3(0.10, 0.085, 0.068), mix(vec3(0.125, 0.225, 0.380), vec3(0.048, 0.098, 0.195), smoothstep(0.45, 0.92, skyH)), smoothstep(0.30, 0.54, skyH));
+  vec3 darkGlass = envGlass * (0.42 + 1.55 * fresnel);
 
-  vec3 verticalGlass = mix(darkGlass, litPane, isLit) + envGlass * fresnel * 0.45;
+  vec3 verticalGlass = mix(darkGlass, litPane, isLit) + envGlass * fresnel * 0.52;
 
-  // 水平玻璃采光顶（开元会议中心圆顶、体育馆天窗）：真实 2D 金属网架格栅 + 克制菲涅尔夜空倒影 + 优雅中庭暖内透
+  // 水平玻璃采光顶（开元会议中心圆顶、体育馆天窗）：2D 金属网架格栅 + 通透蓝调天光倒影 + 典雅中庭暖内透
   vec2 skyCell = floor(vArchWorldPos.xz / 2.6);
   vec2 skyEdge = abs(fract(vArchWorldPos.xz / 2.6) - 0.5);
   float skyMullion = 1.0 - smoothstep(0.42, 0.485, max(skyEdge.x, skyEdge.y));
   float skyVar = archHash3(vec3(skyCell.x, 3.0, skyCell.y));
-  vec3 skyAtrium = mix(vec3(0.008, 0.018, 0.036), vec3(0.105, 0.058, 0.022), smoothstep(0.38, 0.94, skyVar));
-  vec3 skylightGlass = skyMullion * (skyAtrium + envGlass * (0.16 + 0.48 * fresnel)) * step(3.0, wallV);
+  vec3 skyAtrium = mix(vec3(0.024, 0.048, 0.088), vec3(0.165, 0.105, 0.048), smoothstep(0.34, 0.92, skyVar));
+  vec3 skylightGlass = skyMullion * (skyAtrium + envGlass * (0.28 + 0.62 * fresnel)) * step(3.0, wallV);
 
   vec3 glassGlow = mix(skylightGlass, verticalGlass, isVertical);
 
@@ -246,12 +246,12 @@ if (uNightMix > 0.01) {
         `#include <dithering_fragment>
 if (uNightMix > 0.01) {
   float gDist = length(cameraPosition - vArchWorldPos);
-  float gFog = (1.0 - exp(-max(0.0, gDist - 125.0) * 0.0014)) * 0.68 * uNightMix;
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.020, 0.030, 0.048), gFog);
+  float gFog = (1.0 - exp(-max(0.0, gDist - 175.0) * 0.00105)) * 0.46 * uNightMix;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.068, 0.108, 0.175), gFog);
 }`
       )
   }
-  mat.customProgramCacheKey = () => tag
+  mat.customProgramCacheKey = () => 'arch-glass-pbr-v9'
   mat.needsUpdate = true
 }
 
@@ -381,23 +381,23 @@ float fWeather = facMacroNoise(vec2(fWallU, fWallV));
     }
   }
 
-  // 强建筑贴地接触暗角 + 挑檐下压暗（让建筑沉稳压进地面，绝无轻飘模型感）
-  float groundAO = mix(0.38, 1.0, smoothstep(0.0, 2.8, fWallV));
-  float eaveAO = mix(0.74, 1.0, smoothstep(0.0, 1.8, abs(uEaveH - fWallV)));
+  // 适度建筑贴地接触暗角 + 挑檐微阴影（稳重不死黑，保留通透层次）
+  float groundAO = mix(0.56, 1.0, smoothstep(0.0, 2.4, fWallV));
+  float eaveAO = mix(0.80, 1.0, smoothstep(0.0, 1.6, abs(uEaveH - fWallV)));
   diffuseColor.rgb *= groundAO * eaveAO;
 
   if (uNightMix > 0.01) {
     if (abs(uStyleId - 2.0) < 0.25) {
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.055, 0.070, 0.095), uNightMix);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.16, 0.21, 0.28), uNightMix);
     } else if (abs(uStyleId - 1.0) < 0.25) {
       float brickLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-      vec3 mutedBrick = mix(vec3(brickLum), diffuseColor.rgb, 0.52);
-      diffuseColor.rgb = mix(diffuseColor.rgb, mutedBrick * vec3(0.54, 0.35, 0.29), uNightMix);
+      vec3 mutedBrick = mix(vec3(brickLum), diffuseColor.rgb, 0.64);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mutedBrick * vec3(0.76, 0.54, 0.46), uNightMix);
     } else {
       float upFace = smoothstep(0.55, 0.90, vFacadeNormal.y);
-      float courseGroove = 0.86 + 0.14 * smoothstep(0.05, 0.16, abs(fract(fWallV / 3.8) - 0.5));
-      float pilasterGroove = 0.91 + 0.09 * smoothstep(0.04, 0.14, abs(fract((fWallU + 600.0) / 4.2) - 0.5));
-      vec3 nightTint = mix(vec3(0.36, 0.34, 0.32), vec3(0.11, 0.14, 0.20), upFace);
+      float courseGroove = 0.88 + 0.12 * smoothstep(0.05, 0.16, abs(fract(fWallV / 3.8) - 0.5));
+      float pilasterGroove = 0.92 + 0.08 * smoothstep(0.04, 0.14, abs(fract((fWallU + 600.0) / 4.2) - 0.5));
+      vec3 nightTint = mix(vec3(0.58, 0.57, 0.56), vec3(0.30, 0.36, 0.46), upFace);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * nightTint * courseGroove * pilasterGroove, uNightMix);
     }
   }
@@ -444,20 +444,21 @@ if (uNightMix > 0.01) {
     float postLamp = pow(max(0.0, cos(fWallU * 0.9)), 8.0);
     totalEmissiveRadiance += vec3(1.0, 0.74, 0.36) * (railEdge * 0.10 + postLamp * railEdge * 0.18) * uNightMix;
   } else {
-    // 纯漫反射哑光洗墙投光（彻底取消砖石上的宽镜面塑料光斑，改用真实砖石颗粒微漫反射！）
+    // 纯漫反射哑光建筑洗墙投光 + 清冽暮蓝顶檐天光提亮（高级通透且零塑料高光！）
     vec3 uplightDir = normalize(fNXZ * 0.58 + vec3(0.0, -0.82, 0.0));
-    float upNdotL = clamp(dot(fPerturbedWorldN, uplightDir) * 0.90 + 0.34, 0.0, 1.0);
+    float upNdotL = clamp(dot(fPerturbedWorldN, uplightDir) * 0.88 + 0.38, 0.0, 1.0);
 
-    float baseCone = exp(-h * 0.17) * smoothstep(0.0, 0.75, h + 0.15);
-    float pilasterBeam = 0.45 + 0.55 * pow(0.5 + 0.5 * cos(fWallU * 1.44), 2.4);
-    float eaveGlow = smoothstep(uEaveH - 5.5, uEaveH - 1.0, h) * exp(-abs(h - uEaveH) * 0.26) * mix(0.20, 0.68, uIsLandmark);
-    float soffitGlow = downFace * step(3.0, h) * 0.62;
+    float baseCone = exp(-h * 0.135) * smoothstep(0.0, 0.70, h + 0.15);
+    float pilasterBeam = 0.48 + 0.52 * pow(0.5 + 0.5 * cos(fWallU * 1.44), 2.2);
+    float eaveGlow = smoothstep(uEaveH - 5.5, uEaveH - 1.0, h) * exp(-abs(h - uEaveH) * 0.24) * mix(0.24, 0.74, uIsLandmark);
+    float soffitGlow = downFace * step(3.0, h) * 0.68;
+    vec3 skyFill = smoothstep(0.52, 0.96, fPerturbedWorldN.y) * vec3(0.028, 0.046, 0.076);
 
-    vec3 warmTone = abs(uStyleId - 1.0) < 0.25 ? vec3(1.00, 0.70, 0.38) : vec3(1.00, 0.78, 0.46);
-    vec3 diffuseBounce = diffuseColor.rgb * warmTone * 2.25;
+    vec3 warmTone = abs(uStyleId - 1.0) < 0.25 ? vec3(1.00, 0.74, 0.44) : vec3(1.00, 0.82, 0.52);
+    vec3 diffuseBounce = diffuseColor.rgb * warmTone * 2.52;
     vec3 archLight = diffuseBounce * ((baseCone * pilasterBeam * upNdotL + eaveGlow * upNdotL) * verticalFace + soffitGlow) * uWarmStrength;
 
-    totalEmissiveRadiance += archLight * uNightMix;
+    totalEmissiveRadiance += (archLight + skyFill) * uNightMix;
   }
 }`
       )
@@ -466,12 +467,12 @@ if (uNightMix > 0.01) {
         `#include <dithering_fragment>
 if (uNightMix > 0.01) {
   float fDist = length(cameraPosition - vFacadeWorldPos);
-  float fFog = (1.0 - exp(-max(0.0, fDist - 125.0) * 0.0014)) * 0.68 * uNightMix;
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.020, 0.030, 0.048), fFog);
+  float fFog = (1.0 - exp(-max(0.0, fDist - 175.0) * 0.00105)) * 0.46 * uNightMix;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.068, 0.108, 0.175), fFog);
 }`
       )
   }
-  mat.customProgramCacheKey = () => tag
+  mat.customProgramCacheKey = () => 'arch-facade-pbr-v9'
   mat.needsUpdate = true
 }
 
@@ -568,13 +569,13 @@ vec2 rUv = (uIsPitched > 0.5 || rSlopeFace > 0.22)
 vec3 rNormTS = uHasRoofNorm > 0.5 ? (texture2D(uRoofNormal, rUv).rgb * 2.0 - 1.0) : vec3(0.0, 0.0, 1.0);
 float rWeather = roofWeatherFbm(vRoofWorldPos.xz);
 {
-  // 真实哑光深炭石板瓦 / 粗砾石防水卷材屋面（细密颗粒风化 + 零塑料蓝反光）
-  float weatherMod = mix(0.76, 1.16, rWeather);
+  // 高级哑光蓝调石板瓦 / 粗砾石防水卷材屋面（通透利落且温润深邃 + 零塑料油光）
+  float weatherMod = mix(0.78, 1.16, rWeather);
   if (uNightMix > 0.01) {
     vec3 slateBase = uIsPitched > 0.5
-      ? vec3(0.044, 0.052, 0.066)
-      : vec3(0.036, 0.041, 0.050);
-    vec3 weathered = slateBase * mix(0.78, 1.18, rWeather);
+      ? vec3(0.098, 0.122, 0.162)
+      : vec3(0.082, 0.102, 0.136);
+    vec3 weathered = slateBase * mix(0.80, 1.18, rWeather);
     diffuseColor.rgb = mix(diffuseColor.rgb * weatherMod, weathered, uNightMix);
   } else {
     diffuseColor.rgb *= weatherMod;
@@ -610,9 +611,10 @@ if (uNightMix > 0.01) {
   float elevatedRoof = step(3.0, vRoofWorldPos.y);
   float downFace = smoothstep(0.40, 0.85, -rWorldN.y) * elevatedRoof;
   float verticalRim = (1.0 - smoothstep(0.45, 0.85, abs(rWorldN.y))) * elevatedRoof;
-  vec3 soffitWarm = vec3(1.0, 0.72, 0.36) * downFace * mix(0.20, 0.52, uIsLandmark);
-  vec3 corniceEdge = vec3(1.0, 0.75, 0.42) * verticalRim * mix(0.04, 0.09, uIsLandmark) * (1.0 - uIsPitched * 0.88);
-  totalEmissiveRadiance += (soffitWarm + corniceEdge) * uNightMix;
+  vec3 soffitWarm = vec3(1.0, 0.76, 0.42) * downFace * mix(0.24, 0.58, uIsLandmark);
+  vec3 corniceEdge = vec3(1.0, 0.79, 0.48) * verticalRim * mix(0.06, 0.12, uIsLandmark) * (1.0 - uIsPitched * 0.85);
+  vec3 skyAirRim = smoothstep(0.60, 0.98, rWorldN.y) * elevatedRoof * vec3(0.016, 0.026, 0.044);
+  totalEmissiveRadiance += (soffitWarm + corniceEdge + skyAirRim) * uNightMix;
 }`
       )
       .replace(
@@ -620,12 +622,12 @@ if (uNightMix > 0.01) {
         `#include <dithering_fragment>
 if (uNightMix > 0.01) {
   float rDist = length(cameraPosition - vRoofWorldPos);
-  float rFog = (1.0 - exp(-max(0.0, rDist - 125.0) * 0.0014)) * 0.68 * uNightMix;
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.020, 0.030, 0.048), rFog);
+  float rFog = (1.0 - exp(-max(0.0, rDist - 175.0) * 0.00105)) * 0.46 * uNightMix;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.068, 0.108, 0.175), rFog);
 }`
       )
   }
-  mat.customProgramCacheKey = () => tag
+  mat.customProgramCacheKey = () => 'arch-roof-pbr-v9'
   mat.needsUpdate = true
 }
 
@@ -885,8 +887,8 @@ export function patchPoolWaterNight(
         '#include <color_fragment>',
         `#include <color_fragment>
 if (uNightMix > 0.01) {
-  // 深邃静谧的夜色蓝宝泳池水体（与琴湖夜水同级暗调，彻底告别亮青色塑料贴纸）
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004, 0.022, 0.046), uNightMix);
+  // 深邃宝石蓝通透泳池夜水（清澈晶莹不发白、零荧光塑料感）
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.009, 0.036, 0.072), uNightMix);
 }`
       )
       .replace(
@@ -906,16 +908,15 @@ if (uNightMix > 0.01) {
   vec2 wp = vPoolPos.xz;
   vec3 viewDirW = normalize(cameraPosition - vPoolPos);
   float grazing = 1.0 - clamp(viewDirW.y, 0.0, 1.0);
-  float fresnel = 0.06 + 0.94 * pow(grazing, 3.2);
+  float fresnel = 0.07 + 0.93 * pow(grazing, 3.2);
   float c1 = sin(wp.x * 0.95 + wp.y * 0.62);
   float c2 = cos(wp.x * 0.68 - wp.y * 1.12);
   float caustic = smoothstep(0.18, 0.92, 0.5 + 0.25 * c1 + 0.25 * c2);
-  // 极克制水底深蓝微焦散 + 真实视角夜空菲涅尔倒影 + 邻近教学楼暖灯波光
-  vec3 underwater = vec3(0.004, 0.024, 0.052) + vec3(0.004, 0.022, 0.042) * caustic;
-  vec3 skyMirror = vec3(0.022, 0.054, 0.112) * fresnel;
+  vec3 underwater = vec3(0.008, 0.034, 0.068) + vec3(0.008, 0.030, 0.056) * caustic;
+  vec3 skyMirror = vec3(0.036, 0.078, 0.152) * fresnel;
   float edgeWarm = exp(-pow((wp.x + 68.0) / 18.0, 2.0) - pow((wp.y + 42.0) / 22.0, 2.0));
-  vec3 warmShimmer = vec3(0.95, 0.64, 0.28) * edgeWarm * (0.04 + 0.06 * caustic) * (0.3 + 0.7 * fresnel);
-  totalEmissiveRadiance += (underwater * (1.0 - fresnel * 0.4) + skyMirror + warmShimmer) * uNightMix;
+  vec3 warmShimmer = vec3(0.95, 0.68, 0.34) * edgeWarm * (0.05 + 0.07 * caustic) * (0.3 + 0.7 * fresnel);
+  totalEmissiveRadiance += (underwater * (1.0 - fresnel * 0.38) + skyMirror + warmShimmer) * uNightMix;
 }`
       )
   }

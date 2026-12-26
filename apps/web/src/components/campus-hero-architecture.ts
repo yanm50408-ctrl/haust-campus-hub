@@ -69,90 +69,90 @@ export function buildKaiyuanHeroArchitecture(
   const pack = getCampusPbrTextures()
   const glowTex = createSoftGlowTexture()
 
-  // 对标图 2 开元图书馆浅暖花岗岩叠涩挑檐（纯哑光凿面石材，彻底消除光滑塑料光泽）
+  // 对标图 2 开元图书馆浅暖花岗岩叠涩挑檐（通透月色凿面石材，彻底消除塑料光泽）
   const corniceGraniteMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x867e72,
+      color: 0xa29a8c,
       map: pack?.stoneAlbedo ?? null,
       normalMap: pack?.stoneNormal ?? null,
-      normalScale: new THREE.Vector2(1.15, 1.15),
-      emissive: 0x261d14,
-      emissiveIntensity: 0.08,
-      roughness: 0.86,
-      metalness: 0.0,
-      envMapIntensity: 0.26
-    })
-  )
-  colorSwitched.push({ mat: corniceGraniteMat, day: 0xc8c2b4, night: 0x847c70, nightEmissive: 0.08 })
-
-  // 屋顶深炭直立锁边金属收口（采用世界米制 PBR 屋面着色器，彻底杜绝 Box UV 拉伸横纹与塑料反光！）
-  const darkRoofMetalMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x1a2028,
-      emissive: 0x000000,
-      emissiveIntensity: 0.0,
-      roughness: 0.72,
-      metalness: 0.08,
-      envMapIntensity: 0.52
-    })
-  )
-  patchArchitecturalRoofNight(darkRoofMetalMat, nightUniform, { isPitched: false, isLandmark: true })
-  colorSwitched.push({ mat: darkRoofMetalMat, day: 0x4b5563, night: 0x1a2028, nightEmissive: 0.0 })
-
-  const bronzeTrimMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x3b2b1e,
-      emissive: 0x1a1109,
-      emissiveIntensity: 0.06,
-      roughness: 0.34,
-      metalness: 0.72,
-      envMapIntensity: 1.35
-    })
-  )
-  colorSwitched.push({ mat: bronzeTrimMat, day: 0x624833, night: 0x3b2b1e, nightEmissive: 0.06 })
-
-  const graniteStepMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x565b63,
-      map: pack?.stoneAlbedo ?? null,
-      normalMap: pack?.stoneNormal ?? null,
-      normalScale: new THREE.Vector2(0.95, 0.95),
-      emissive: 0x181410,
-      emissiveIntensity: 0.06,
-      roughness: 0.80,
-      metalness: 0.0,
-      envMapIntensity: 0.30
-    })
-  )
-  colorSwitched.push({ mat: graniteStepMat, day: 0xc8c3b7, night: 0x565b63, nightEmissive: 0.06 })
-
-  // 植物修剪黄杨绿篱材质（深沉自然橄榄暗绿，零薄荷塑料味）
-  const hedgeMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x384a2d,
-      roughness: 0.96,
-      metalness: 0.0,
-      envMapIntensity: 0.12
-    })
-  )
-  shadeCanopy(hedgeMat, nightUniform)
-  colorSwitched.push({ mat: hedgeMat, day: 0x457d42, night: 0x384a2d, nightEmissive: 0.0 })
-
-  // 右侧浮雕圆柱塔楼专属石材线刻材质（哑光凿面石材，保留雕塑凹凸阴影层次！）
-  const rotundaSkinMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x948b7c,
-      map: pack?.rotundaRelief ?? null,
-      normalMap: pack?.stoneNormal ?? null,
-      normalScale: new THREE.Vector2(1.05, 1.05),
-      emissive: 0x564432,
-      emissiveIntensity: 0.22,
+      normalScale: new THREE.Vector2(1.10, 1.10),
+      emissive: 0x2e2418,
+      emissiveIntensity: 0.12,
       roughness: 0.86,
       metalness: 0.0,
       envMapIntensity: 0.28
     })
   )
-  colorSwitched.push({ mat: rotundaSkinMat, day: 0xd4ccb8, night: 0x948b7c, nightEmissive: 0.22 })
+  colorSwitched.push({ mat: corniceGraniteMat, day: 0xc8c2b4, night: 0xa29a8c, nightEmissive: 0.12 })
+
+  // 屋顶蓝调深炭直立锁边金属收口（采用世界米制 PBR 屋面着色器，通透立体无塑料感）
+  const darkRoofMetalMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x293342,
+      emissive: 0x000000,
+      emissiveIntensity: 0.0,
+      roughness: 0.70,
+      metalness: 0.08,
+      envMapIntensity: 0.56
+    })
+  )
+  patchArchitecturalRoofNight(darkRoofMetalMat, nightUniform, { isPitched: false, isLandmark: true })
+  colorSwitched.push({ mat: darkRoofMetalMat, day: 0x4b5563, night: 0x293342, nightEmissive: 0.0 })
+
+  const bronzeTrimMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x4a3728,
+      emissive: 0x22170d,
+      emissiveIntensity: 0.08,
+      roughness: 0.34,
+      metalness: 0.72,
+      envMapIntensity: 1.45
+    })
+  )
+  colorSwitched.push({ mat: bronzeTrimMat, day: 0x624833, night: 0x4a3728, nightEmissive: 0.08 })
+
+  const graniteStepMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x767f8c,
+      map: pack?.stoneAlbedo ?? null,
+      normalMap: pack?.stoneNormal ?? null,
+      normalScale: new THREE.Vector2(0.92, 0.92),
+      emissive: 0x201b16,
+      emissiveIntensity: 0.09,
+      roughness: 0.80,
+      metalness: 0.0,
+      envMapIntensity: 0.32
+    })
+  )
+  colorSwitched.push({ mat: graniteStepMat, day: 0xc8c3b7, night: 0x767f8c, nightEmissive: 0.09 })
+
+  // 植物修剪黄杨绿篱材质（通透月色橄榄松绿，零塑料荧光）
+  const hedgeMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x4c6642,
+      roughness: 0.96,
+      metalness: 0.0,
+      envMapIntensity: 0.14
+    })
+  )
+  shadeCanopy(hedgeMat, nightUniform)
+  colorSwitched.push({ mat: hedgeMat, day: 0x457d42, night: 0x4c6642, nightEmissive: 0.0 })
+
+  // 右侧浮雕圆柱塔楼专属石材线刻材质（哑光凿面石材，保留清晰雕塑凹凸光影）
+  const rotundaSkinMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xb4aa9a,
+      map: pack?.rotundaRelief ?? null,
+      normalMap: pack?.stoneNormal ?? null,
+      normalScale: new THREE.Vector2(1.02, 1.02),
+      emissive: 0x66523e,
+      emissiveIntensity: 0.28,
+      roughness: 0.86,
+      metalness: 0.0,
+      envMapIntensity: 0.30
+    })
+  )
+  colorSwitched.push({ mat: rotundaSkinMat, day: 0xd4ccb8, night: 0xb4aa9a, nightEmissive: 0.28 })
 
   rotundaSkinMat.emissiveMap = pack?.rotundaRelief ?? null
   const warmCoveMat = trackMat(makeLinearGlowMat(0xffd488, 0.88))
@@ -801,17 +801,17 @@ export function buildXiyuanHeroArchitecture(
   nightOnlyNodes.push(b1Lights)
   b1.add(b1Lights)
 
-  // 对标图 1 西苑 1 号楼前景规整修剪黄杨绿篱（深沉自然橄榄暗绿，零塑料青绿味）
+  // 对标图 1 西苑 1 号楼前景规整修剪黄杨绿篱（通透月色松绿，零塑料青绿味）
   const hedgeMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x384a2d,
+      color: 0x4c6642,
       roughness: 0.96,
       metalness: 0.0,
-      envMapIntensity: 0.12
+      envMapIntensity: 0.14
     })
   )
   shadeCanopy(hedgeMat, nightUniform)
-  colorSwitched.push({ mat: hedgeMat, day: 0x457d42, night: 0x384a2d })
+  colorSwitched.push({ mat: hedgeMat, day: 0x457d42, night: 0x4c6642 })
 
   // 1 号楼门前 94m × 34m 雨后真实镜面倒影花岗岩礼仪广场（1:1 复刻参考图 1 湿石板倒映红砖与暖灯！）
   const b1PlazaMat = trackMat(
@@ -836,17 +836,17 @@ export function buildXiyuanHeroArchitecture(
   b1.add(b1Plaza)
   if (reflections) reflections.register(b1Plaza)
 
-  // 连续精致修剪黄杨低矮绿篱带 + 庭院草坪花坛 + 造型灌木丛（自然暗苔草坪，精准框出中轴湿石板礼仪大道！）
+  // 连续精致修剪黄杨低矮绿篱带 + 庭院草坪花坛 + 造型灌木丛（月色翠松草坪，精准框出中轴湿石板礼仪大道！）
   const lawnMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x263822,
+      color: 0x375034,
       roughness: 0.96,
       metalness: 0.0,
-      envMapIntensity: 0.10
+      envMapIntensity: 0.12
     })
   )
   shadeCanopy(lawnMat, nightUniform)
-  colorSwitched.push({ mat: lawnMat, day: 0x528c4b, night: 0x263822 })
+  colorSwitched.push({ mat: lawnMat, day: 0x528c4b, night: 0x375034 })
 
   const hedgeSegGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1))
   const shrubGeo = trackGeo(new THREE.IcosahedronGeometry(1.0, 1))
@@ -1025,18 +1025,18 @@ export function buildXiyuanHeroArchitecture(
   overpass.name = 'xiyuan-pbr-overpass'
   const bridgeSteelMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x5c7088,
+      color: 0x768ca6,
       roughness: 0.24,
       metalness: 0.84,
-      envMapIntensity: 2.15
+      envMapIntensity: 2.25
     })
   )
   const bridgeConcreteMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x3b4758,
-      roughness: 0.66,
-      metalness: 0.10,
-      envMapIntensity: 0.95
+      color: 0x52647a,
+      roughness: 0.72,
+      metalness: 0.05,
+      envMapIntensity: 0.65
     })
   )
   const bridgeGlassMat = trackMat(

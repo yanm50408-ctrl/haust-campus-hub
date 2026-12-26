@@ -125,50 +125,50 @@ function buildVolumetricLeafCardCrown(
   return geo
 }
 
-/** 复用 GLB 的树干、位置和缩放，替换阔叶乔木为 22 片体积透明镂空叶卡树冠。 */
+/** 复用 GLB 的树干、位置和缩放，替换阔叶乔木为 12 片轻量化体积透明镂空叶卡树冠（减半 alphaTest 过度绘制且更蓬松通透）。 */
 export function createTreeCrown() {
   const cards: Array<{ x: number; y: number; z: number; size: number; yaw: number; tilt: number }> = []
-  // 中央交错枝叶核心（3 片立交，防止任何视角看穿树心）
+  // 中央 3 片立交枝叶核心
   for (let i = 0; i < 3; i++) {
-    cards.push({ x: 0, y: 5.35, z: 0, size: 4.5, yaw: (i * Math.PI) / 3, tilt: 0.18 })
+    cards.push({ x: 0, y: 5.35, z: 0, size: 5.0, yaw: (i * Math.PI) / 3, tilt: 0.16 })
   }
-  // 中层 10 片黄金角舒展叶簇（兼顾俯视与低角度立面层次）
-  for (let i = 0; i < 10; i++) {
+  // 中层 6 片黄金角舒展叶簇
+  for (let i = 0; i < 6; i++) {
     const a = i * 2.39996
-    const r = 1.15 + (i % 3) * 0.42
+    const r = 1.12 + (i % 2) * 0.42
     cards.push({
       x: Math.cos(a) * r,
-      y: 4.75 + Math.sin(i * 3.1) * 0.65,
+      y: 4.82 + Math.sin(i * 3.1) * 0.55,
       z: Math.sin(a) * r,
-      size: 3.6 + (i % 2) * 0.55,
+      size: 4.25 + (i % 2) * 0.45,
       yaw: a + 0.6,
-      tilt: i % 2 === 0 ? 0.52 : -0.44
+      tilt: i % 2 === 0 ? 0.50 : -0.44
     })
   }
-  // 顶冠 9 片斜铺蓬松叶蓬（消除高空俯视时的纸片线感！）
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.39996 + 0.8
-    const r = i === 0 ? 0.0 : 0.72 + (i % 3) * 0.36
+  // 顶冠 3 片宽幅斜铺蓬松叶蓬（俯视丰满零纸片感）
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3 + 0.5
+    const r = i === 0 ? 0.15 : 0.78
     cards.push({
       x: Math.cos(a) * r,
-      y: 6.25 + (i === 0 ? 0.55 : Math.cos(i * 2.2) * 0.45),
+      y: 6.32 + (i === 0 ? 0.42 : 0.08),
       z: Math.sin(a) * r,
-      size: 3.35 + (i === 0 ? 0.45 : 0),
+      size: 4.15,
       yaw: a,
-      tilt: 1.05 + (i % 3) * 0.16
+      tilt: 1.12 + i * 0.08
     })
   }
   return buildVolumetricLeafCardCrown(cards, 5.4, 3.2)
 }
 
-/** 体积化雪松/松柏针叶树冠（16 片逐层收窄交错针叶枝卡，替代僵硬低模多面体） */
+/** 体积化雪松/松柏针叶树冠（10 片逐层收窄交错针叶枝卡，低绘制负载 + 饱满轮廓） */
 export function createPineCrown() {
   const cards: Array<{ x: number; y: number; z: number; size: number; yaw: number; tilt: number }> = []
   const tiers = [
-    { y: 2.3, r: 0.85, count: 5, size: 2.75 },
-    { y: 3.6, r: 0.62, count: 5, size: 2.35 },
-    { y: 4.9, r: 0.38, count: 4, size: 1.90 },
-    { y: 6.0, r: 0.10, count: 2, size: 1.45 }
+    { y: 2.35, r: 0.80, count: 3, size: 3.15 },
+    { y: 3.65, r: 0.58, count: 3, size: 2.75 },
+    { y: 4.90, r: 0.34, count: 2, size: 2.25 },
+    { y: 5.95, r: 0.08, count: 2, size: 1.70 }
   ]
   let idx = 0
   for (const t of tiers) {
@@ -227,23 +227,23 @@ export function shadeCanopy(mat: THREE.MeshStandardMaterial, night: { value: num
       .replace('#include <color_fragment>', `#include <color_fragment>
         float fine = 1.0 - smoothstep(.15,.8,length(fwidth(vFoliage)));
         float leaf = mix(.5, leafHash(vFoliage * 2.8), fine);
-        float shade = .64 + .52*leaf + .20*(leafHash(vFoliage * 1.1)-.5)*fine;
-        // 自然沉稳暗橄榄叶色（彻底去除荧光青绿/薄荷绿塑料模型味！）
-        vec3 leafTint = mix(vec3(.92, .98, .86), vec3(.54, .58, .44), uNight);
+        float shade = .68 + .48*leaf + .18*(leafHash(vFoliage * 1.1)-.5)*fine;
+        // 通透月光松绿叶色（自然清透不黑沉，同时彻底绝缘薄荷荧光塑料味）
+        vec3 leafTint = mix(vec3(.92, .98, .86), vec3(.78, .86, .74), uNight);
         diffuseColor.rgb *= shade * leafTint;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 n = transformDirectionByInverseViewMatrix(normal, viewMatrix);
         float upward = .5 + .5 * n.y;
         float rim = 1. - abs(dot(normal, normalize(vViewPosition)));
-        // 极克制中性冷月轮廓光 + 树冠底端受路灯微微暖照（零青绿自发光！）
-        vec3 moon = vec3(.004,.006,.010) * (upward*upward + rim*.45);
-        vec3 warm = vec3(.024,.014,.004) * (1.-upward) * smoothstep(1.,4.,vFoliage.y);
+        // 通透清冷月光顶冠微辉 + 树冠底端受路灯暖照
+        vec3 moon = vec3(.020,.034,.054) * (upward*upward + rim*.55);
+        vec3 warm = vec3(.044,.028,.010) * (1.-upward) * smoothstep(1.,4.,vFoliage.y);
         totalEmissiveRadiance += (moon + warm) * uNight * shade;`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         if (uNight > 0.01) {
           float tDist = length(cameraPosition - vFoliage);
-          float tFog = (1.0 - exp(-max(0.0, tDist - 125.0) * 0.0014)) * 0.68 * uNight;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.020, 0.030, 0.048), tFog);
+          float tFog = (1.0 - exp(-max(0.0, tDist - 175.0) * 0.00105)) * 0.46 * uNight;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.068, 0.108, 0.175), tFog);
         }`)
   }
 }

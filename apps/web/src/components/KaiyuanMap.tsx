@@ -91,6 +91,16 @@ function overviewCamera(map: MapLibreMap, campusId: MapCampusId, mode: MapViewMo
 function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false): StyleSpecification {
   const campus = CAMPUS_DATA_MAP[campusId]
   const details = getCampusMapDetails(campusId, campus)
+  // 仅保留校内建筑与屋顶轮廓，彻底过滤全部校外周边建筑（context: true）
+  const campusBuildingsOnly = {
+    ...campus.buildings,
+    features: campus.buildings.features.filter((f) => !f.properties?.context)
+  }
+  const inCampusIds = new Set(campusBuildingsOnly.features.map((f) => f.properties?.id))
+  const campusRoofsOnly = {
+    ...campus.roofs,
+    features: campus.roofs.features.filter((f) => inCampusIds.has(f.properties?.id))
+  }
   const selected: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false]
   const contextFill = dark ? '#0d1829' : '#e4e8ef'
   const dormFill = dark ? '#1f2d42' : '#efede8'
@@ -127,14 +137,14 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
   const roadLayers: LayerSpecification[] = []
   const roadWidths = useGptPalette
     ? [
-        { kind: 'path', wide: 1.1, near: 2.8, color: dark ? '#11151d' : '#eceae2' },
-        { kind: 'campus', wide: 2.3, near: 7.2, color: dark ? '#151b24' : '#e4e6e1' },
-        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#19202b' : '#d2d8d9' }
+        { kind: 'path', wide: 1.1, near: 2.8, color: dark ? '#24344c' : '#eceae2' },
+        { kind: 'campus', wide: 2.3, near: 7.2, color: dark ? '#2c3e59' : '#e4e6e1' },
+        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#354a68' : '#d2d8d9' }
       ]
     : [
-        { kind: 'path', wide: 1.0, near: 2.6, color: dark ? '#12161e' : '#f8f9fb' },
-        { kind: 'campus', wide: 2.2, near: 7.2, color: dark ? '#161c26' : '#ffffff' },
-        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#1a212d' : '#ffffff' }
+        { kind: 'path', wide: 1.0, near: 2.6, color: dark ? '#24344c' : '#f8f9fb' },
+        { kind: 'campus', wide: 2.2, near: 7.2, color: dark ? '#2c3e59' : '#ffffff' },
+        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#354a68' : '#ffffff' }
       ]
   for (const { kind, wide, near, color } of roadWidths) {
     for (const casing of [true, false]) {
@@ -145,13 +155,13 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], kind],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': casing ? (useGptPalette ? (dark ? '#090c12' : '#c6d1c8') : (dark ? '#090d14' : '#cfd8e3')) : color,
+          'line-color': casing ? (useGptPalette ? (dark ? '#141f31' : '#c6d1c8') : (dark ? '#141f31' : '#cfd8e3')) : color,
           'line-width': ['interpolate', ['linear'], ['zoom'], 14, wide + edge, 18, near + edge * 2]
         }
       })
     }
   }
-  // 主干道中央车道分隔虚线（深夜压低为克制炭灰标线，杜绝发光矢量线条感）
+  // 主干道中央车道分隔虚线（清透银灰标线，清晰指引动线不抢镜）
   roadLayers.push({
     id: 'roads-major-centerline',
     type: 'line',
@@ -160,10 +170,10 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
     minzoom: 15.0,
     layout: { 'line-join': 'round', 'line-cap': 'butt' },
     paint: {
-      'line-color': dark ? '#343f50' : '#d4dde8',
+      'line-color': dark ? '#6c85a8' : '#d4dde8',
       'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.7, 18, 1.3],
       'line-dasharray': [4, 4],
-      'line-opacity': dark ? 0.38 : 0.85
+      'line-opacity': dark ? 0.46 : 0.85
     }
   })
 
@@ -171,12 +181,12 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
     version: 8,
     sky: dark
       ? {
-          'sky-color': '#04070d',
-          'horizon-color': '#0e1726',
+          'sky-color': '#0b182e',
+          'horizon-color': '#223b62',
           'sky-horizon-blend': 0.56,
-          'fog-color': '#080e18',
-          'fog-ground-blend': 0.58,
-          'horizon-fog-blend': 0.74
+          'fog-color': '#182c4a',
+          'fog-ground-blend': 0.48,
+          'horizon-fog-blend': 0.68
         }
       : {
           'sky-color': '#8cc4fa',
@@ -186,7 +196,7 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
           'fog-ground-blend': 0.5,
           'horizon-fog-blend': 0.65
         },
-    light: { anchor: 'viewport', color: dark ? '#c4daff' : '#fffaf0', intensity: dark ? 0.36 : 0.5, position: [1.2, 200, 38] },
+    light: { anchor: 'viewport', color: dark ? '#d2e4ff' : '#fffaf0', intensity: dark ? 0.48 : 0.5, position: [1.2, 200, 38] },
     sources: {
       campus: { type: 'geojson', data: campus.campus },
       green: { type: 'geojson', data: campus.green },
@@ -196,22 +206,22 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
       sportsPads: { type: 'geojson', data: details.sportsPads },
       sportsLines: { type: 'geojson', data: details.sportsLines },
       elevated: { type: 'geojson', data: details.elevated },
-      buildings: { type: 'geojson', data: campus.buildings, promoteId: 'id' },
-      roofs: { type: 'geojson', data: campus.roofs, promoteId: 'id' }
+      buildings: { type: 'geojson', data: campusBuildingsOnly, promoteId: 'id' },
+      roofs: { type: 'geojson', data: campusRoofsOnly, promoteId: 'id' }
     },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': useGptPalette ? (dark ? '#05080d' : '#dbe6de') : (dark ? '#060910' : '#edf2f7') } },
-      { id: 'campus-ground', type: 'fill', source: 'campus', paint: { 'fill-color': useGptPalette ? (dark ? '#0a0e14' : '#cde0cb') : (dark ? '#0c1118' : '#f1f5f9') } },
-      { id: 'campus-outline', type: 'line', source: 'campus', paint: { 'line-color': useGptPalette ? (dark ? '#17202c' : '#b2c8b4') : (dark ? '#1a2534' : '#c4d0df'), 'line-width': 1.0 } },
+      { id: 'bg', type: 'background', paint: { 'background-color': useGptPalette ? (dark ? '#101b2c' : '#dbe6de') : (dark ? '#101b2c' : '#edf2f7') } },
+      { id: 'campus-ground', type: 'fill', source: 'campus', paint: { 'fill-color': useGptPalette ? (dark ? '#17253a' : '#cde0cb') : (dark ? '#18263c' : '#f1f5f9') } },
+      { id: 'campus-outline', type: 'line', source: 'campus', paint: { 'line-color': useGptPalette ? (dark ? '#2b405e' : '#b2c8b4') : (dark ? '#2d4363' : '#c4d0df'), 'line-width': 1.0 } },
       {
         id: 'paved-areas', type: 'fill', source: 'surfaces',
         filter: ['!=', ['get', 'kind'], 'bridge'],
         paint: {
           'fill-color': ['match', ['get', 'kind'],
-            'parking', useGptPalette ? (dark ? '#0f131b' : '#dfe2db') : (dark ? '#111620' : '#e4e8ee'),
-            'residential', useGptPalette ? (dark ? '#0d1118' : '#e2e5de') : (dark ? '#0f141d' : '#eaedf2'),
-            useGptPalette ? (dark ? '#121720' : '#e7e3da') : (dark ? '#131924' : '#e9e6df')],
-          'fill-outline-color': useGptPalette ? (dark ? '#19212e' : '#d5d2c8') : (dark ? '#1c2433' : '#d8dde6')
+            'parking', useGptPalette ? (dark ? '#1e2d44' : '#dfe2db') : (dark ? '#1f2f47' : '#e4e8ee'),
+            'residential', useGptPalette ? (dark ? '#1b293e' : '#e2e5de') : (dark ? '#1c2b42' : '#eaedf2'),
+            useGptPalette ? (dark ? '#23334c' : '#e7e3da') : (dark ? '#243550' : '#e9e6df')],
+          'fill-outline-color': useGptPalette ? (dark ? '#314768' : '#d5d2c8') : (dark ? '#334a6b' : '#d8dde6')
         }
       },
       // 西苑南院操场补全外圈跑道底面（置于绿地与球场下方）
@@ -221,38 +231,38 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         source: 'sportsPads',
         filter: ['==', ['get', 'kind'], 'track-pad'],
         paint: {
-          'fill-color': dark ? '#24181b' : '#df9f92'
+          'fill-color': dark ? '#3e2731' : '#df9f92'
         }
       },
       {
         id: 'green-areas', type: 'fill', source: 'green',
         paint: {
           'fill-color': ['match', ['get', 'kind'],
-            'track', dark ? '#26181c' : '#df9f92',
-            'pitch', dark ? '#0d1c15' : '#9ed8b8',
-            'stadium', dark ? '#1a1a22' : '#d7e3dc',
-            'bleachers', dark ? '#181e28' : '#dfe4ec',
-            'island', useGptPalette ? (dark ? '#0e1913' : '#c6dec3') : (dark ? '#0d1812' : '#bce0b6'),
-            useGptPalette ? (dark ? '#0c1611' : '#bcd7b8') : (dark ? '#0b1510' : '#ccead4')]
+            'track', dark ? '#402832' : '#df9f92',
+            'pitch', dark ? '#1b392f' : '#9ed8b8',
+            'stadium', dark ? '#242f40' : '#d7e3dc',
+            'bleachers', dark ? '#233146' : '#dfe4ec',
+            'island', useGptPalette ? (dark ? '#1b362d' : '#c6dec3') : (dark ? '#1a342c' : '#bce0b6'),
+            useGptPalette ? (dark ? '#18312a' : '#bcd7b8') : (dark ? '#172f28' : '#ccead4')]
         }
       },
-      // 独立篮球场 / 网球排球场内场底面（压低为沉稳夜景深海蓝）
+      // 独立篮球场 / 网球排球场内场底面（清透沉稳蓝灰球场）
       {
         id: 'sports-court-pads',
         type: 'fill',
         source: 'sportsPads',
         filter: ['==', ['get', 'kind'], 'court-pad'],
         paint: {
-          'fill-color': dark ? '#11222e' : '#76b4d0',
-          'fill-opacity': dark ? 0.88 : 0.72
+          'fill-color': dark ? '#1d3d56' : '#76b4d0',
+          'fill-opacity': dark ? 0.90 : 0.72
         }
       },
       {
         id: 'sport-outline', type: 'line', source: 'green',
         filter: ['in', ['get', 'kind'], ['literal', ['track', 'pitch', 'stadium']]],
-        paint: { 'line-color': dark ? '#2f4544' : '#ffffff', 'line-opacity': dark ? 0.34 : 0.78, 'line-width': 0.8 }
+        paint: { 'line-color': dark ? '#4a6b6e' : '#ffffff', 'line-opacity': dark ? 0.44 : 0.78, 'line-width': 0.8 }
       },
-      // 精细田径环形跑道线（深夜克制白灰标线，绝不发荧光青）
+      // 精细田径环形跑道线
       {
         id: 'sports-track-lanes',
         type: 'line',
@@ -260,8 +270,8 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], 'track-lane'],
         minzoom: 14.5,
         paint: {
-          'line-color': dark ? '#4d4146' : '#ffffff',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, dark ? 0.24 : 0.48, 17, dark ? 0.48 : 0.82],
+          'line-color': dark ? '#826b74' : '#ffffff',
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, dark ? 0.30 : 0.48, 17, dark ? 0.56 : 0.82],
           'line-width': ['interpolate', ['linear'], ['zoom'], 14.5, 0.55, 17.5, 1.0]
         }
       },
@@ -273,8 +283,8 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], 'pitch-line'],
         minzoom: 14.6,
         paint: {
-          'line-color': dark ? '#344c44' : '#ffffff',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.6, dark ? 0.28 : 0.65, 17, dark ? 0.52 : 0.96],
+          'line-color': dark ? '#567c70' : '#ffffff',
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.6, dark ? 0.36 : 0.65, 17, dark ? 0.62 : 0.96],
           'line-width': ['interpolate', ['linear'], ['zoom'], 14.6, 0.65, 17.5, 1.2]
         }
       },
@@ -286,13 +296,13 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], 'court-line'],
         minzoom: 15.0,
         paint: {
-          'line-color': dark ? '#344d5c' : '#ffffff',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.0, dark ? 0.28 : 0.62, 17.5, dark ? 0.54 : 0.96],
+          'line-color': dark ? '#5a8198' : '#ffffff',
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.0, dark ? 0.34 : 0.62, 17.5, dark ? 0.60 : 0.96],
           'line-width': ['interpolate', ['linear'], ['zoom'], 15.0, 0.55, 18, 1.1]
         }
       },
-      { id: 'water-areas', type: 'fill', source: 'water', paint: { 'fill-color': useGptPalette ? (dark ? '#06111f' : '#55aacb') : (dark ? '#071424' : '#96cef7') } },
-      { id: 'shoreline', type: 'line', source: 'water', paint: { 'line-color': useGptPalette ? (dark ? '#17283c' : '#b7d0cb') : (dark ? '#182b40' : '#6db3e6'), 'line-width': 1.1 } },
+      { id: 'water-areas', type: 'fill', source: 'water', paint: { 'fill-color': useGptPalette ? (dark ? '#0f2745' : '#55aacb') : (dark ? '#102948' : '#96cef7') } },
+      { id: 'shoreline', type: 'line', source: 'water', paint: { 'line-color': useGptPalette ? (dark ? '#2d527d' : '#b7d0cb') : (dark ? '#2e5480' : '#6db3e6'), 'line-width': 1.1 } },
       ...roadLayers,
       {
         id: 'bridge-decks', type: 'fill', source: 'surfaces',
@@ -439,7 +449,13 @@ function layoutLabels(map: MapLibreMap, labels: CampusMarker[], alwaysVisible: b
     }
     if (item.visible !== show) {
       item.visible = show
-      element.style.display = show ? 'inline-flex' : 'none'
+      if (show) {
+        element.style.display = 'inline-flex'
+        marker.addTo(map)
+      } else {
+        marker.remove()
+        element.style.display = 'none'
+      }
     }
   }
 }
@@ -499,6 +515,8 @@ export function KaiyuanMap(props: {
   const userDotRef = useRef<MapLibreMarker | null>(null)
   const campusIdRef = useRef<MapCampusId>(campusId)
   const appliedCampusRef = useRef<MapCampusId>(campusId)
+  const appliedStyleKeyRef = useRef<string>('')
+  const darkRef = useRef<boolean>(dark)
   const selectedIdRef = useRef<string | null>(null)
   const prevSelectedIdRef = useRef<string | null>(null)
   const bottomPadRef = useRef(props.bottomPaddingPx)
@@ -507,6 +525,7 @@ export function KaiyuanMap(props: {
   const onTapEmptyRef = useRef(props.onTapEmpty)
 
   campusIdRef.current = campusId
+  darkRef.current = dark
   selectedIdRef.current = props.selected?.id ?? null
   bottomPadRef.current = props.bottomPaddingPx
   pausedRef.current = !!props.paused
@@ -553,9 +572,11 @@ export function KaiyuanMap(props: {
         const campus = CAMPUS_DATA_MAP[initialCampus]
         appliedCampusRef.current = initialCampus
         const initialFine3D = props.viewMode === '3d'
+        appliedStyleKeyRef.current = `${darkRef.current ? 'd' : 'l'}:${initialCampus}:${initialFine3D ? '3d' : '2d'}`
+        const isCompact = typeof window !== 'undefined' && window.innerWidth < 768
         const map = new maplibregl.Map({
           container: containerRef.current,
-          style: buildOfflineStyle(dark, initialCampus, initialFine3D),
+          style: buildOfflineStyle(darkRef.current, initialCampus, initialFine3D),
           center: campus.center as [number, number],
           zoom: initialCampus === 'xiyuan' ? 15.8 : 15.4,
           minZoom: 14.2,
@@ -563,8 +584,8 @@ export function KaiyuanMap(props: {
           pitch: MAP_VIEW_CAMERA[props.viewMode].pitch,
           bearing: MAP_VIEW_CAMERA[props.viewMode].bearing,
           maxBounds: campusMaxBounds(initialCampus),
-          // 开启硬件 MSAA 与最高 2x Retina 像素比，彻底消除 3D 窗框、挑檐与桥梁锯齿
-          pixelRatio: Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, 2),
+          // 桌面端最高 2x Retina，移动端 1.5x MSAA，兼顾锐利边缘与 60fps 丝滑帧率
+          pixelRatio: Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, isCompact ? 1.5 : 2),
           fadeDuration: 0,
           maxTileCacheSize: 10,
           canvasContextAttributes: { antialias: true, powerPreference: 'high-performance' },
@@ -639,13 +660,16 @@ export function KaiyuanMap(props: {
     }
   }, [])
 
-  // 深/浅色切换、开元/西苑校区切换 或 精细 3D 配色切换重绘
+  // 深/浅色切换、开元/西苑校区切换 或 精细 3D 配色切换重绘（首次打开零重复 setStyle，根除开图双重卡顿！）
   const wantGptStyle = props.viewMode === '3d'
   useEffect(() => {
     const map = mapRef.current
     if (!map || !mapReady) return
+    const nextStyleKey = `${dark ? 'd' : 'l'}:${campusId}:${wantGptStyle ? '3d' : '2d'}`
+    if (appliedStyleKeyRef.current === nextStyleKey) return
     const campusChanged = appliedCampusRef.current !== campusId
     appliedCampusRef.current = campusId
+    appliedStyleKeyRef.current = nextStyleKey
     map.setStyle(buildOfflineStyle(dark, campusId, wantGptStyle))
     if (campusChanged) {
       map.setMaxBounds(campusMaxBounds(campusId))
@@ -722,7 +746,7 @@ export function KaiyuanMap(props: {
           if (cancelled || mapRef.current !== map) return
           cleanupCustomLayer()
           const handle = mod.createXiyuan3DLayer({
-            dark,
+            dark: darkRef.current,
             onBuildingsReady: (replacedIds) => {
               if (cancelled || mapRef.current !== map) return
               // 隐藏已由精细 3D GLB 替换的楼栋原挤出与旧版扁平天桥挤出（改由 Three.js PBR 钢结构玻璃天桥呈现）
@@ -747,7 +771,7 @@ export function KaiyuanMap(props: {
         if (cancelled || mapRef.current !== map) return
         cleanupCustomLayer()
         const handle = mod.createKaiyuan3DLayer({
-          dark,
+          dark: darkRef.current,
           onBuildingsReady: () => {
             if (cancelled || mapRef.current !== map) return
             // 核心楼体就绪后隐藏原挤出楼体避免重影，同时保留透明 buildings-hit 点击选楼与标签
@@ -773,7 +797,7 @@ export function KaiyuanMap(props: {
       cancelled = true
       cleanupCustomLayer()
     }
-  }, [campusId, props.viewMode, mapReady, dark, styleSeq])
+  }, [campusId, props.viewMode, mapReady, styleSeq])
 
   // 视角切换（2.5D / 3D / 2D）
   useEffect(() => {
@@ -847,6 +871,7 @@ export function KaiyuanMap(props: {
       if (isSel && !item.visible) {
         item.visible = true
         el.style.display = 'inline-flex'
+        item.marker.addTo(map)
       }
     }
 
@@ -944,7 +969,6 @@ export function KaiyuanMap(props: {
       })
       const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
         .setLngLat(b.center)
-        .addTo(map)
       markersRef.current.push({
         marker,
         building: b,
@@ -987,7 +1011,6 @@ export function KaiyuanMap(props: {
       el.style.display = 'none'
       const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
         .setLngLat(r.center)
-        .addTo(map)
       roadMarkersRef.current.push({ marker, major: !!r.major, visible: false })
     }
 
@@ -998,7 +1021,13 @@ export function KaiyuanMap(props: {
         const show = item.major ? z >= 15.1 : z >= 16.0
         if (item.visible !== show) {
           item.visible = show
-          item.marker.getElement().style.display = show ? 'inline-block' : 'none'
+          if (show) {
+            item.marker.getElement().style.display = 'inline-block'
+            item.marker.addTo(map)
+          } else {
+            item.marker.remove()
+            item.marker.getElement().style.display = 'none'
+          }
         }
       }
     }

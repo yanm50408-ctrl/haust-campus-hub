@@ -23,7 +23,7 @@
   display: block;
   gap: 0;
   overflow: hidden;
-  background: #091322;
+  background: #101b2c;
   color: var(--cm-ink);
 }
 
@@ -66,19 +66,17 @@
 .cmap-top-scrim {
   position: absolute;
   inset: 0 0 auto;
-  height: 158px;
+  height: 110px;
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(1.2px 1.2px at 14% 24%, rgb(255 248 228 / 70%), transparent 60%),
-    radial-gradient(1px 1px at 28% 15%, rgb(224 238 255 / 62%), transparent 60%),
-    radial-gradient(1.4px 1.4px at 47% 20%, rgb(255 244 218 / 68%), transparent 60%),
-    radial-gradient(1px 1px at 66% 12%, rgb(214 232 255 / 60%), transparent 60%),
-    radial-gradient(1.3px 1.3px at 82% 28%, rgb(255 246 226 / 64%), transparent 60%),
-    radial-gradient(1px 1px at 91% 16%, rgb(218 236 255 / 52%), transparent 60%),
-    radial-gradient(1px 1px at 36% 36%, rgb(224 240 255 / 44%), transparent 60%),
-    radial-gradient(1.1px 1.1px at 73% 34%, rgb(255 240 212 / 46%), transparent 60%),
-    linear-gradient(180deg, rgb(4 10 24 / 72%) 0%, rgb(6 14 32 / 34%) 48%, transparent 100%);
+    radial-gradient(1.2px 1.2px at 14% 24%, rgb(255 248 228 / 65%), transparent 60%),
+    radial-gradient(1px 1px at 28% 15%, rgb(224 238 255 / 58%), transparent 60%),
+    radial-gradient(1.4px 1.4px at 47% 20%, rgb(255 244 218 / 64%), transparent 60%),
+    radial-gradient(1px 1px at 66% 12%, rgb(214 232 255 / 56%), transparent 60%),
+    radial-gradient(1.3px 1.3px at 82% 28%, rgb(255 246 226 / 60%), transparent 60%),
+    radial-gradient(1px 1px at 91% 16%, rgb(218 236 255 / 48%), transparent 60%),
+    linear-gradient(180deg, rgb(11 22 42 / 38%) 0%, rgb(14 26 48 / 14%) 52%, transparent 100%);
 }
 
 .cmap-root[data-map-tone="day"] .cmap-top-scrim {
@@ -86,14 +84,14 @@
   background: linear-gradient(180deg, rgb(225 236 232 / 58%) 0%, rgb(225 236 232 / 14%) 55%, transparent 100%);
 }
 
-/* 地图内建筑标签与路名随 mapTone 同步切换，精巧克制不遮挡 3D 建筑主体 */
+/* 地图内建筑标签与路名随 mapTone 同步切换，清透轻盈且移除移动标签 backdrop-filter 避免安卓掉帧 */
 .km-stage[data-map-tone="night"] {
-  background: #060d1c;
+  background: #101b2c;
 }
 
 .km-stage[data-map-tone="night"] .km-loading {
-  background: #060d1c;
-  color: rgb(206 220 245 / 82%);
+  background: #101b2c;
+  color: rgb(214 228 248 / 88%);
 }
 
 .km-stage[data-map-tone="night"] .cm-map-label {
@@ -101,12 +99,10 @@
   font-size: 11px;
   font-weight: 600;
   gap: 5px;
-  background: rgb(10 18 33 / 74%);
-  border: 1px solid rgb(255 255 255 / 14%);
-  color: rgb(242 246 255 / 94%);
-  box-shadow: 0 3px 12px rgb(0 4 14 / 42%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, rgb(24 38 64 / 86%), rgb(14 24 44 / 88%));
+  border: 1px solid rgb(186 216 255 / 24%);
+  color: rgb(245 249 255 / 96%);
+  box-shadow: 0 3px 12px rgb(4 10 24 / 36%), inset 0 1px 0 rgb(255 255 255 / 16%);
 }
 
 .km-stage[data-map-tone="night"] .cm-map-label .cm-label-dot {

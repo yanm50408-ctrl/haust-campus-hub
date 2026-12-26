@@ -99,7 +99,7 @@ void main() {
   vec2 p = vPositionM.xz;
   float footprint = length(fwidth(p));
   float fine = 1.0 - smoothstep(0.18, 1.6, footprint);
-  vec3 sky = mix(vec3(.32,.49,.69), vec3(.010,.020,.038), uNight) * (0.72 + grazing);
+  vec3 sky = mix(vec3(.32,.49,.69), vec3(.028,.055,.108), uNight) * (0.76 + grazing);
   vec3 color;
   #ifdef LAKE
     // 米制风纹随地表固定，缩小时逐渐滤除细波，避免镜头移动时出现闪烁。
@@ -109,13 +109,13 @@ void main() {
     float wave = .53 * (swell - .5) + (ripple + .42 * chop) * fine;
     vec2 slope = vec2(ripple * .42 + (swell - .5) * .37, wave);
     vec3 R = reflection(uv, slope * vec2(.011,.026), 1.0 + .8 * abs(wave), sky);
-    vec3 deep = mix(vec3(.008,.105,.125), vec3(.002,.010,.020), uNight);
-    vec3 body = deep * (.74 + .39 * noise(.058*p) + .22 * wave);
-    float fresnel = .21 + .67 * pow(grazing, 2.0);
-    color = body + R * fresnel * (1.0 + wave * .38);
+    vec3 deep = mix(vec3(.008,.105,.125), vec3(.008,.024,.050), uNight);
+    vec3 body = deep * (.78 + .38 * noise(.058*p) + .22 * wave);
+    float fresnel = .24 + .68 * pow(grazing, 1.9);
+    color = body + R * fresnel * (1.0 + wave * .36);
     vec3 normal = normalize(vec3(slope.x*.25,1.0,slope.y*.22));
-    float glitter = pow(max(0.0,dot(reflect(-V,normal),normalize(vec3(-.48,.68,.54)))), 170.0);
-    color += vec3(1.0,.91,.74) * glitter * mix(.65,.12,uNight);
+    float glitter = pow(max(0.0,dot(reflect(-V,normal),normalize(vec3(-.48,.68,.54)))), 150.0);
+    color += vec3(1.0,.93,.78) * glitter * mix(.65,.22,uNight);
   #else
     vec2 tile = vTile / vec2(2.4, 1.2);
     vec2 fw = max(fwidth(tile), vec2(.001));
@@ -126,17 +126,17 @@ void main() {
     float grain = (noise(vTile * 4.6) - .5) * fine;
     float moisture = smoothstep(.24,.82,noise(.19*vTile) * .64 + noise(.47*vTile) * .36);
     vec2 distort = vec2(slab*.3+grain,grain+slab*.4+noise(.8*vTile)-.5);
-    vec3 R = reflection(uv, distort*vec2(.0018,.004), 2.35 - 1.35 * moisture + .28 * grain, sky);
-    // 深炭雨后湿花岗岩底色（告别浅灰蓝塑料砖感，让金色建筑倒影极致鲜明！）
-    vec3 stone = mix(vec3(.33,.32,.30), vec3(.012,.014,.019), uNight);
-    stone *= 1.08 + .24*slab + .32*grain - .36*moisture;
-    float sheen = (.078 + .245*moisture + .36*grazing*grazing) * mix(.55,1.0,uNight) * uSheenBoost;
-    color = (stone + R * sheen) * (1.0 - .32 * seam);
+    vec3 R = reflection(uv, distort*vec2(.0018,.004), 2.25 - 1.30 * moisture + .26 * grain, sky);
+    // 通透雨后湿青花岗岩底色（既保持镜面反差又不发黑发闷，清晰映出建筑液金倒影与暮蓝天光）
+    vec3 stone = mix(vec3(.33,.32,.30), vec3(.024,.032,.048), uNight);
+    stone *= 1.08 + .24*slab + .32*grain - .32*moisture;
+    float sheen = (.105 + .295*moisture + .40*grazing*grazing) * mix(.55,1.0,uNight) * uSheenBoost;
+    color = (stone + R * sheen) * (1.0 - .28 * seam);
   #endif
   if (uNight > 0.01) {
     float rDist = length(cameraPosition - vPositionM);
-    float rFog = (1.0 - exp(-max(0.0, rDist - 125.0) * 0.0014)) * 0.65 * uNight;
-    color = mix(color, vec3(0.005, 0.009, 0.016), rFog);
+    float rFog = (1.0 - exp(-max(0.0, rDist - 175.0) * 0.00105)) * 0.44 * uNight;
+    color = mix(color, vec3(0.012, 0.024, 0.048), rFog);
   }
   float alpha = 1.0;
   if (uEdgeFeather > 0.5) {
@@ -208,7 +208,9 @@ export class KaiyuanReflections {
     this.frustum.setFromProjectionMatrix(clip)
     if (!this.bounds.some(box => this.frustum.intersectsBox(box))) return
     const gl = renderer.getContext()
-    const scale = Math.min(.8, 896 / Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight))
+    const maxBuf = Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight)
+    const targetCap = maxBuf <= 1100 ? 480 : 680
+    const scale = Math.min(.64, targetCap / maxBuf)
     const w = Math.max(1, Math.round(gl.drawingBufferWidth * scale))
     const h = Math.max(1, Math.round(gl.drawingBufferHeight * scale))
     if (!this.target) {

@@ -1880,6 +1880,29 @@ export default function App() {
     return () => window.clearInterval(timer)
   }, [])
 
+  // 首屏空闲后静默预热地图页面与当前校区 3D 引擎 JS 分包，避免点击打开地图时冷启动卡顿
+  useEffect(() => {
+    let cancelled = false
+    const warm = () => {
+      if (cancelled) return
+      void import('./pages/CampusMapPage').catch(() => {})
+      void import('maplibre-gl').catch(() => {})
+      void (campusId === 'xiyuan'
+        ? import('./components/xiyuan-3d-models')
+        : import('./components/kaiyuan-3d-models')
+      ).catch(() => {})
+    }
+    const timer = window.setTimeout(() => {
+      const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback
+      if (typeof ric === 'function') ric(warm, { timeout: 2500 })
+      else warm()
+    }, 1800)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [campusId])
+
   const campusWeekSessions = useMemo(() => sessions.filter((s) => matchesCampus(s.room)), [sessions, matchesCampus])
   const otherCampusSessionCount = sessions.length - campusWeekSessions.length
   const campusScheduleExtras = useMemo(
