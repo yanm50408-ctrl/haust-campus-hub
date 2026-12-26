@@ -5,7 +5,18 @@ import type { chargerView } from '../adapters'
 export const CAMPUS_KEY = 'haust-map-campus'
 export const STUDENT_NOTICE_FILTER_KEY = 'haust-notices-student-only'
 export const ALIPAY_SCAN = 'alipays://platformapi/startapp?appId=10000007'
+/** 美的 U净 支付宝官方小程序直达协议（免去通用扫一扫后再次二次扫码的割裂体验） */
+export const UJING_ALIPAY_APP = 'alipays://platformapi/startapp?appId=2021002174638299&page=pages%2Fhome%2Fhome'
+export const ALLOWED_ALIPAY_URLS = [ALIPAY_SCAN, UJING_ALIPAY_APP] as const
 export type ScanService = 'U净' | '胖哒生活'
+
+export function isAllowedAlipayUrl(url: string | undefined): boolean {
+  return Boolean(url && (ALLOWED_ALIPAY_URLS as readonly string[]).includes(url))
+}
+
+export function resolveScanServiceUrl(service: ScanService): string {
+  return service === 'U净' ? UJING_ALIPAY_APP : ALIPAY_SCAN
+}
 
 /** U净与胖哒生活仅覆盖西苑校区，开元校区不展示这两个扫码入口。 */
 export function hasCampusScanShortcuts(campus: MapCampusId) {

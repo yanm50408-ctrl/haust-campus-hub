@@ -42,6 +42,7 @@ import {
   matchesCampusText,
   readCampus,
   readStudentNoticeFilter,
+  resolveScanServiceUrl,
   visibleOnCampus,
   writeStudentNoticeFilter,
   type ScanService
@@ -3543,8 +3544,12 @@ export default function App() {
     onScan: async (service: ScanService) => {
       haptic('light')
       recordFeatureUse('scan')
-      if (!(await data.openExternal(ALIPAY_SCAN))) {
-        toast(`无法打开支付宝，请用支付宝扫一扫扫描${service}设备码`)
+      const targetUrl = resolveScanServiceUrl(service)
+      const opened =
+        (await data.openExternal(targetUrl)) ||
+        (targetUrl !== ALIPAY_SCAN && (await data.openExternal(ALIPAY_SCAN)))
+      if (!opened) {
+        toast(`无法打开支付宝，请手动打开支付宝使用${service}`)
       }
     },
     onOpenExternal: (url: string) => data.openExternal(url),

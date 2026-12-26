@@ -69,6 +69,7 @@ export function patchArchitecturalGlassNight(
   mat.userData.__archNightPatched = tag
 
   const pack = getCampusPbrTextures()
+  mat.side = THREE.DoubleSide
   mat.roughness = 0.04
   mat.metalness = 0.14
   if ('envMapIntensity' in mat) mat.envMapIntensity = 2.35
@@ -285,7 +286,8 @@ export function patchArchitecturalFacadeNight(
   const pack = getCampusPbrTextures()
   const surfaceAlbedo = style === 'brick' ? pack?.brickAlbedo ?? null : pack?.stoneAlbedo ?? null
   const surfaceNormal = style === 'brick' ? pack?.brickNormal ?? null : pack?.stoneNormal ?? null
-  // 核心去塑料感物理法则：多孔红砖与凿面石材必须全哑光零金属度(roughness 0.80..0.96, metalness 0.0)，仅靠镜面玻璃/湿地面出反光反差！
+  // 统一 DoubleSide 避免 FrontSide/DoubleSide 双倍编译整套 PBR 着色器；核心去塑料感物理法则：多孔红砖与凿面石材全哑光零金属度
+  mat.side = THREE.DoubleSide
   mat.roughness = style === 'brick' ? 0.93 : style === 'bridge' ? 0.68 : 0.86
   mat.metalness = 0.0
   if ('envMapIntensity' in mat) mat.envMapIntensity = style === 'brick' ? 0.20 : style === 'bridge' ? 0.42 : 0.28
@@ -492,7 +494,8 @@ export function patchArchitecturalRoofNight(
 
   const pack = getCampusPbrTextures()
   const roofNormTex = isPitched ? pack?.slateRoofNormal ?? null : pack?.flatRoofNormal ?? null
-  // 彻底根除塑料光滑反光屋顶：真实深炭石板瓦(0.62)与风化砾石防水卷材(0.84)以哑光矿物质肌理为主，绝无大块光滑油渍塑料斑！
+  // 统一 DoubleSide 合并全校屋顶单着色器变体 + 矿物质哑光肌理，零塑料反光块
+  mat.side = THREE.DoubleSide
   mat.roughness = isPitched ? 0.64 : 0.84
   mat.metalness = isPitched ? 0.08 : 0.04
   if ('envMapIntensity' in mat) mat.envMapIntensity = isPitched ? 0.68 : 0.46

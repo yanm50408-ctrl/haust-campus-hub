@@ -4,11 +4,14 @@ import { existsSync, readFileSync } from 'node:fs'
 import {
   ALIPAY_SCAN,
   CAMPUS_LANDMARKS,
+  UJING_ALIPAY_APP,
   campusChargers,
   hasCampusScanShortcuts,
+  isAllowedAlipayUrl,
   isStudentRelevantNotice,
   matchesCampusText,
   readCampus,
+  resolveScanServiceUrl,
   visibleOnCampus
 } from '../src/lib/campus-services.ts'
 import { aggregateContributors, type ResourceItem } from '../src/lib/hekehui.ts'
@@ -95,15 +98,21 @@ test('classroom service accepts the 校区 suffix and never falls back to anothe
   await assert.rejects(fetchClassroomMetaFast(transport, '其他'), /未获取到/)
 })
 
-test('the Android scan intent and manifest allowlist cover Alipay scanner for U净 and 胖哒生活 on Xiyuan only', () => {
+test('the Android scan intent and manifest allowlist cover direct U净 Alipay mini-program and Alipay scanner on Xiyuan only', () => {
   const javaSource = readFileSync(new URL('../../../mobile/android/app/src/main/java/cn/edu/haust/campusassistant/SchoolBrowserPlugin.java', import.meta.url), 'utf8')
   const manifest = readFileSync(new URL('../../../mobile/android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
   const apiSource = readFileSync(new URL('../src/android/api.ts', import.meta.url), 'utf8')
   const controls = readFileSync(new URL('../src/components/CampusControls.tsx', import.meta.url), 'utf8')
+  assert.equal(resolveScanServiceUrl('U净'), UJING_ALIPAY_APP)
+  assert.equal(resolveScanServiceUrl('胖哒生活'), ALIPAY_SCAN)
+  assert.equal(isAllowedAlipayUrl(UJING_ALIPAY_APP), true)
+  assert.equal(isAllowedAlipayUrl(ALIPAY_SCAN), true)
+  assert.equal(isAllowedAlipayUrl('alipays://platformapi/startapp?appId=9999999999999999'), false)
   assert.ok(javaSource.includes(ALIPAY_SCAN))
-  assert.ok(javaSource.includes('if (alipayScan) i.setPackage("com.eg.android.AlipayGphone")'))
+  assert.ok(javaSource.includes(UJING_ALIPAY_APP))
+  assert.ok(javaSource.includes('if (alipayAction) i.setPackage("com.eg.android.AlipayGphone")'))
   assert.ok(manifest.includes('android:name="com.eg.android.AlipayGphone"'))
-  assert.ok(apiSource.includes('url !== ALIPAY_SCAN'))
+  assert.ok(apiSource.includes('!isAllowedAlipayUrl(url)'))
   assert.ok(controls.includes("'U净', '胖哒生活'"))
   assert.equal(hasCampusScanShortcuts('xiyuan'), true)
   assert.equal(hasCampusScanShortcuts('kaiyuan'), false)

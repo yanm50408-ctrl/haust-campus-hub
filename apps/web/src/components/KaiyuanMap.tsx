@@ -906,13 +906,10 @@ export function KaiyuanMap(props: {
 
     let cancelled = false
     let rafId = 0
-    let throttleTimer = 0
-    let lastLayoutAt = 0
 
     const runLayout = () => {
       rafId = 0
       if (cancelled || mapRef.current !== map || pausedRef.current) return
-      lastLayoutAt = performance.now()
       layoutLabels(map, markersRef.current, props.alwaysShowLabels, bottomPadRef.current)
     }
 
@@ -920,19 +917,6 @@ export function KaiyuanMap(props: {
       if (cancelled || pausedRef.current) return
       if (rafId) return
       rafId = requestAnimationFrame(runLayout)
-    }
-
-    const scheduleThrottledLayout = () => {
-      if (cancelled || pausedRef.current) return
-      const elapsed = performance.now() - lastLayoutAt
-      if (elapsed >= 140) {
-        scheduleLayout()
-      } else if (!throttleTimer) {
-        throttleTimer = window.setTimeout(() => {
-          throttleTimer = 0
-          scheduleLayout()
-        }, 140 - elapsed)
-      }
     }
 
     markersRef.current.forEach(({ marker }) => marker.remove())
@@ -979,16 +963,12 @@ export function KaiyuanMap(props: {
     }
     scheduleLayout()
 
-    map.on('move', scheduleThrottledLayout)
-    map.on('zoom', scheduleThrottledLayout)
+    // 拖拽/缩放期间仅由 MapLibre GPU transform 丝滑平移已挂载胶囊，停稳 moveend/zoomend 再做碰撞显隐，消除移动端拖动 DOM 重排抖动
     map.on('moveend', scheduleLayout)
     map.on('zoomend', scheduleLayout)
     return () => {
       cancelled = true
       if (rafId) cancelAnimationFrame(rafId)
-      if (throttleTimer) window.clearTimeout(throttleTimer)
-      map.off('move', scheduleThrottledLayout)
-      map.off('zoom', scheduleThrottledLayout)
       map.off('moveend', scheduleLayout)
       map.off('zoomend', scheduleLayout)
     }

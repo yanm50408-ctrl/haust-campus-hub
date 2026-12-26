@@ -558,28 +558,13 @@ export function createXiyuan3DLayer(options: {
   const reflections = new KaiyuanReflections()
   const rootGroup = new THREE.Group()
   rootGroup.name = 'xiyuan-3d-root'
+  rootGroup.visible = false
   scene.add(rootGroup)
 
-  const heroArch = buildXiyuanHeroArchitecture(darkMode, nightUniform, reflections)
-  rootGroup.add(heroArch.group)
-
-  const trees = buildXiyuanTrees(darkMode, nightUniform)
-  rootGroup.add(trees.group)
-
-  const wutong = buildWutongAvenue(darkMode, nightUniform)
-  rootGroup.add(wutong.group)
-
-  const plazas = buildXiyuanPlazas(nightUniform)
-  rootGroup.add(plazas)
-
-  const nightLampsGroup = buildNightStreetlamps()
-  nightLampsGroup.visible = darkMode
-  nightLampsGroup.traverse((obj) => {
-    if (obj instanceof THREE.Mesh && !Array.isArray(obj.material) && obj.material?.blending === THREE.AdditiveBlending) {
-      obj.layers.set(1)
-    }
-  })
-  rootGroup.add(nightLampsGroup)
+  let heroArch: ReturnType<typeof buildXiyuanHeroArchitecture> | null = null
+  let trees: ReturnType<typeof buildXiyuanTrees> | null = null
+  let wutong: ReturnType<typeof buildWutongAvenue> | null = null
+  let nightLampsGroup: THREE.Group | null = null
 
   // 全校区 2048px 静态软阴影承接地面（仅主相机层 1 可见，不干扰平面镜面反射通道）
   const shadowCatcherGeo = new THREE.PlaneGeometry(920, 1080)
@@ -621,10 +606,10 @@ export function createXiyuan3DLayer(options: {
 
   const applyLighting = (isDark: boolean) => {
     nightUniform.value = isDark ? 1.0 : 0.0
-    nightLampsGroup.visible = isDark
-    heroArch.applyDark(isDark)
-    trees.applyTheme(isDark)
-    wutong.applyTheme(isDark)
+    if (nightLampsGroup) nightLampsGroup.visible = isDark
+    heroArch?.applyDark(isDark)
+    trees?.applyTheme(isDark)
+    wutong?.applyTheme(isDark)
     shadowCatcherMat.opacity = isDark ? 0.42 : 0.24
     if (renderer) {
       if (isDark && !envNightTex) envNightTex = buildCampusEnvironmentMap(renderer, true)
@@ -679,6 +664,10 @@ export function createXiyuan3DLayer(options: {
       if (!mesh.isMesh) return
       mesh.frustumCulled = true
       const isPoolMesh = !Array.isArray(mesh.material) && isPoolWaterMaterial(mesh.material?.name || '')
+      const firstMName = (!Array.isArray(mesh.material) ? mesh.material?.name : mesh.material?.[0]?.name) || ''
+      if (isPoolMesh || isSignBlueMaterial(firstMName) || isSignGoldMaterial(firstMName) || /ky_whiteline/i.test(firstMName)) {
+        mesh.layers.set(2)
+      }
       mesh.castShadow = !isPoolMesh
       mesh.receiveShadow = !isPoolMesh
       const origMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
@@ -765,20 +754,64 @@ export function createXiyuan3DLayer(options: {
       else setTimeout(resolve, 0)
     })
 
+  const precompileAsync = async (obj: THREE.Object3D) => {
+    if (disposed || !renderer || typeof renderer.compileAsync !== 'function') return
+    try {
+      await renderer.compileAsync(obj, camera, scene)
+    } catch {}
+  }
+
+  const onMapMoveEnd = () => {
+    if (disposed) return
+    reflections.invalidate()
+    mapInstance?.triggerRepaint()
+  }
+
   const startLoading = async () => {
     try {
-      // 并行预取 10 栋核心地标与 68 栋全校建筑，先秒挂地标即时渲染首帧，再无缝挂载其余楼栋
-      const restPromise = loadModelGroup(loader, XIYUAN_REST_PACK_FILE)
-        .then((tpl) => tpl.clone(true))
-        .catch(() => null)
-      const heroResults = await Promise.allSettled(
+      // 第 0 步：立刻并行发起 10 栋核心地标与 68 栋全校楼栋的 GLB 读取，同时将 CPU 构建分帧打散杜绝单帧卡顿
+      const restTemplatePromise = loadModelGroup(loader, XIYUAN_REST_PACK_FILE).catch(() => null)
+      const heroFetchPromise = Promise.allSettled(
         XIYUAN_3D_PLACEMENTS.map(async (item) => {
           const tpl = await loadModelGroup(loader, item.file)
           return { item, group: tpl.clone(true) }
         })
       )
+
+      await yieldFrame()
+      if (disposed) return
+      heroArch = buildXiyuanHeroArchitecture(darkMode, nightUniform, reflections)
+      rootGroup.add(heroArch.group)
+      rootGroup.add(buildXiyuanPlazas(nightUniform))
+
+      await yieldFrame()
+      if (disposed) return
+      trees = buildXiyuanTrees(darkMode, nightUniform)
+      rootGroup.add(trees.group)
+      wutong = buildWutongAvenue(darkMode, nightUniform)
+      wutong.group.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) obj.layers.set(2)
+      })
+      rootGroup.add(wutong.group)
+
+      await yieldFrame()
+      if (disposed) return
+      nightLampsGroup = buildNightStreetlamps()
+      nightLampsGroup.visible = darkMode
+      nightLampsGroup.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          if (!Array.isArray(obj.material) && obj.material?.blending === THREE.AdditiveBlending) obj.layers.set(1)
+          else obj.layers.set(2)
+        }
+      })
+      rootGroup.add(nightLampsGroup)
+
+      const baseWarmTask = precompileAsync(rootGroup)
+      const heroResults = await heroFetchPromise
       if (disposed) return
       const loadedIds: string[] = []
+      const heroBatch = new THREE.Group()
+      const heroGroups: THREE.Group[] = []
       for (const r of heroResults) {
         if (r.status !== 'fulfilled') continue
         const { item, group } = r.value
@@ -788,23 +821,33 @@ export function createXiyuan3DLayer(options: {
         if (item.scale && item.scale !== 1) {
           group.scale.setScalar(item.scale)
         }
-        rootGroup.add(group)
+        heroBatch.add(group)
+        heroGroups.push(group)
         if (item.id.startsWith('w-')) loadedIds.push(item.id)
       }
+
+      await Promise.all([baseWarmTask, precompileAsync(heroBatch)])
+      if (disposed) return
+
+      for (const g of heroGroups) rootGroup.add(g)
+      rootGroup.visible = true
       if (loadedIds.length > 0) {
         buildingsReady = true
         if (renderer) renderer.shadowMap.needsUpdate = true
-        reflections.invalidate()
         options.onBuildingsReady([...loadedIds])
         mapInstance?.triggerRepaint()
       }
 
-      const restResult = await restPromise
+      const restTpl = await restTemplatePromise
       if (disposed) return
-      if (restResult) {
+      let restResult: THREE.Group | null = null
+      if (restTpl) {
         await yieldFrame()
         if (disposed) return
+        restResult = restTpl.clone(true)
         prepareMountedGroup(restResult, false)
+        await precompileAsync(restResult)
+        if (disposed) return
         rootGroup.add(restResult)
         loadedIds.push(...XIYUAN_REST_IDS)
       }
@@ -814,9 +857,27 @@ export function createXiyuan3DLayer(options: {
       }
       buildingsReady = true
       if (renderer) renderer.shadowMap.needsUpdate = true
-      reflections.invalidate()
       options.onBuildingsReady(loadedIds)
       mapInstance?.triggerRepaint()
+
+      // 首帧楼宇展示完毕后再异步挂载全校 68 栋多边形超精细构件包（Layer 2，零首帧阻塞）
+      await yieldFrame()
+      if (disposed) return
+      const detailGroup = heroArch.mountCampusDetails?.()
+      if (detailGroup) {
+        await precompileAsync(detailGroup)
+        if (disposed) return
+        mapInstance?.triggerRepaint()
+      }
+
+      // 仅对 Layer 0 核心地标与楼栋异步预编译反射着色器后再平滑开启地面湿石板倒影
+      if (renderer) {
+        const mirrorTargets: THREE.Object3D[] = [...(heroArch.mirrorTargets ?? []), ...heroGroups]
+        if (restResult) mirrorTargets.push(restResult)
+        void reflections.warmCompileAsync(renderer, mirrorTargets, scene).then(() => {
+          if (!disposed) mapInstance?.triggerRepaint()
+        })
+      }
     } catch (err) {
       if (!disposed) {
         console.error('[Xiyuan3D] GLB load failed, falling back to MapLibre extrusions:', err)
@@ -836,6 +897,7 @@ export function createXiyuan3DLayer(options: {
         context: gl,
         antialias: true
       })
+      renderer.debug.checkShaderErrors = Boolean(import.meta.env.DEV)
       renderer.autoClear = false
       renderer.outputColorSpace = THREE.SRGBColorSpace
       renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -844,6 +906,7 @@ export function createXiyuan3DLayer(options: {
       renderer.shadowMap.autoUpdate = false
       renderer.shadowMap.needsUpdate = false
       applyLighting(darkMode)
+      map.on('moveend', onMapMoveEnd)
       void startLoading()
     },
     prerender(_gl, renderOptions: CustomRenderMethodInput) {
@@ -859,13 +922,14 @@ export function createXiyuan3DLayer(options: {
     },
     onRemove() {
       disposed = true
-      heroArch.dispose()
+      mapInstance?.off('moveend', onMapMoveEnd)
+      heroArch?.dispose()
+      heroArch = null
       reflections.dispose()
       sunLight.shadow.dispose()
       shadowCatcherGeo.dispose()
       shadowCatcherMat.dispose()
-      envNightTex?.dispose()
-      envDayTex?.dispose()
+      // envNightTex / envDayTex 按 gl 上下文缓存于 WeakMap 中，切换校区复用免重编译 PMREM
       envNightTex = null
       envDayTex = null
       scene.environment = null
@@ -892,7 +956,8 @@ export function createXiyuan3DLayer(options: {
     },
     dispose() {
       disposed = true
-      heroArch.dispose()
+      heroArch?.dispose()
+      heroArch = null
       reflections.dispose()
       shadowCatcherGeo.dispose()
       shadowCatcherMat.dispose()

@@ -31,7 +31,7 @@ export const USAGE_FEATURE_META: Record<
   ai: { label: '问科小喵 AI', desc: '小气泡查课答疑整理重点', tone: 'violet' },
   grades: { label: '成绩与绩点', desc: '学分绩点与 GPA 试算', tone: 'blue' },
   food: { label: '今天吃啥', desc: '拯救食堂选择困难症', tone: 'amber' },
-  scan: { label: 'U净 / 胖哒扫码', desc: '西苑一键呼起支付宝扫一扫', tone: 'teal' }
+  scan: { label: 'U净 / 胖哒快捷', desc: '西苑一键直达 U净小程序与胖哒扫码', tone: 'teal' }
 }
 
 export type MaterialActivityRecord = {

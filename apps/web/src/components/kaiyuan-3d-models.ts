@@ -200,26 +200,13 @@ export function createKaiyuan3DLayer(options: {
   camera.layers.enable(2)
   const rootGroup = new THREE.Group()
   rootGroup.name = 'kaiyuan-v12-root'
+  rootGroup.visible = false
   scene.add(rootGroup)
 
-  const heroArch = buildKaiyuanHeroArchitecture(darkMode, nightUniform, reflections)
-  heroArch.group.traverse(obj => {
-    obj.frustumCulled = true
-    if (obj instanceof THREE.Mesh && obj.material.isMeshStandardMaterial) {
-      obj.castShadow = obj.receiveShadow = true
-    }
-  })
-  rootGroup.add(heroArch.group)
-
+  let heroArch: ReturnType<typeof buildKaiyuanHeroArchitecture> | null = null
   let treeCrown: THREE.BufferGeometry | undefined
   let filterTrees: ReturnType<typeof campusTreeVisibility> | undefined
-  const nightExtras = buildKaiyuanNightExtras()
-  addPathLighting(nightExtras, KAIYUAN_MAGNOLIA_LAMPS.map(([x, z]) => [x, 9.9, z]), 1.55)
-  nightExtras.visible = darkMode
-  nightExtras.traverse(obj => {
-    if (obj instanceof THREE.Mesh && obj.material.blending === THREE.AdditiveBlending) obj.layers.set(1)
-  })
-  rootGroup.add(nightExtras)
+  let nightExtras: THREE.Group | null = null
 
   // 电影级建筑夜景三点布光（+X 东，+Y 上，+Z 南）
   const hemiLight = new THREE.HemisphereLight(0xf6faff, 0xd4dde8, 1.15)
@@ -259,8 +246,8 @@ export function createKaiyuan3DLayer(options: {
   const applyLighting = (isDark: boolean) => {
     nightUniform.value = isDark ? 1.0 : 0.0
     shadows.material.opacity = isDark ? .42 : .30
-    nightExtras.visible = isDark
-    heroArch.applyDark(isDark)
+    if (nightExtras) nightExtras.visible = isDark
+    heroArch?.applyDark(isDark)
     if (renderer) {
       if (isDark && !envNightTex) envNightTex = buildCampusEnvironmentMap(renderer, true)
       if (!isDark && !envDayTex) envDayTex = buildCampusEnvironmentMap(renderer, false)
@@ -302,7 +289,8 @@ export function createKaiyuan3DLayer(options: {
   const prepareMountedPackage = (pkg: PackageName, group: THREE.Group) => {
     const isDormPkg = pkg === 'jia' || pkg === 'jing' || pkg === 'qian'
     const isLandmarkPkg = pkg === 'landmarks' || pkg === 'closeup' || pkg === 'square'
-    const skipMirrorPass = pkg === 'landscape' || pkg === 'outdoor'
+    const skipMirrorPass =
+      pkg === 'landscape' || pkg === 'outdoor' || pkg === 'sports' || pkg === 'square' || pkg === 'evening'
     // 同包复用克隆后的材质实例，避免重复创建数百份相同着色器与材质对象导致开图卡顿
     const matCloneCache = new Map<THREE.Material, THREE.Material>()
 
@@ -331,7 +319,7 @@ export function createKaiyuan3DLayer(options: {
 
       // 关键修复：evening.glb 只保留 589 盏路灯头（lamp），隐藏旧版平板窗贴（warm/cool），避免与精细 PBR 窗格打架产生块状噪点
       if (pkg === 'evening') {
-        if (firstMatRawName === 'lamp') {
+        if (firstMatRawName === 'lamp' && nightExtras) {
           addPathLighting(nightExtras, lampCenters(mesh.geometry.getAttribute('position')))
         }
         if (/^(warm|cool)$/i.test(firstMatRawName)) {
@@ -520,11 +508,20 @@ export function createKaiyuan3DLayer(options: {
     return true
   }
 
-  const mountPackage = (pkg: PackageName, template: THREE.Group, deferShadowBake = false) => {
+  const precompileAsync = async (obj: THREE.Object3D) => {
+    if (disposed || !renderer || typeof renderer.compileAsync !== 'function') return
+    try {
+      await renderer.compileAsync(obj, camera, scene)
+    } catch {}
+  }
+
+  const mountPackageAsync = async (pkg: PackageName, template: THREE.Group, deferShadowBake = false) => {
     if (disposed || mountedGroups.has(pkg)) return
     const cloned = template.clone(true)
     if (pkg === 'water') cloned.position.y = 0.04
     prepareMountedPackage(pkg, cloned)
+    await precompileAsync(cloned)
+    if (disposed || mountedGroups.has(pkg)) return
     const zoom = mapInstance?.getZoom() ?? 15.8
     cloned.visible = shouldPackageBeVisible(pkg, zoom)
     mountedGroups.set(pkg, cloned)
@@ -548,7 +545,7 @@ export function createKaiyuan3DLayer(options: {
     loadingPackages.add(pkg)
     try {
       const group = await loadPackageGroup(loader, pkg)
-      if (!disposed) mountPackage(pkg, group)
+      if (!disposed) await mountPackageAsync(pkg, group, true)
     } catch (subErr) {
       console.warn(`[Kaiyuan3D] optional package "${pkg}" skipped:`, subErr)
     } finally {
@@ -592,22 +589,76 @@ export function createKaiyuan3DLayer(options: {
 
   const onMapZoom = () => syncLodVisibility()
   const onMapZoomEnd = () => syncLodPackages()
+  const onMapMoveEnd = () => {
+    if (disposed) return
+    reflections.invalidate()
+    mapInstance?.triggerRepaint()
+  }
 
   const startLoading = async () => {
     try {
-      // 并行预取 Stage 1A + Stage 1B，避免串行瀑布等待；分帧挂载 + 合并静态阴影烘焙，杜绝开图掉帧
+      // 第 0 步：立刻并行发起全部 GLB 网络/本地读取，同时把 CPU 构建与 GPU 预编译分帧拆开，杜绝单帧阻塞！
+      const stage1aPromise = Promise.all(STAGE_1A_PACKAGES.map((pkg) => loadPackageGroup(loader, pkg)))
       const stage1bTasks = STAGE_1B_PACKAGES.map((pkg) => ({
         pkg,
         promise: loadPackageGroup(loader, pkg).catch(() => null)
       }))
-      const [waterGroup, buildingsGroup] = await Promise.all(
-        STAGE_1A_PACKAGES.map((pkg) => loadPackageGroup(loader, pkg))
-      )
+
+      // 分帧构建核心地标精雕与路灯（不堵塞进入地图的首帧交互）
+      await yieldFrame()
       if (disposed) return
-      mountPackage('water', waterGroup, true)
-      mountPackage('buildings', buildingsGroup, false)
+      heroArch = buildKaiyuanHeroArchitecture(darkMode, nightUniform, reflections)
+      heroArch.group.traverse(obj => {
+        obj.frustumCulled = true
+        if (obj instanceof THREE.Mesh && obj.material.isMeshStandardMaterial) {
+          obj.castShadow = obj.receiveShadow = true
+        }
+      })
+      rootGroup.add(heroArch.group)
+
+      await yieldFrame()
+      if (disposed) return
+      nightExtras = buildKaiyuanNightExtras()
+      addPathLighting(nightExtras, KAIYUAN_MAGNOLIA_LAMPS.map(([x, z]) => [x, 9.9, z]), 1.55)
+      nightExtras.visible = darkMode
+      nightExtras.traverse(obj => {
+        if (obj instanceof THREE.Mesh) {
+          if (obj.material.blending === THREE.AdditiveBlending) obj.layers.set(1)
+          else obj.layers.set(2)
+        }
+      })
+      rootGroup.add(nightExtras)
+
+      const heroWarmTask = precompileAsync(rootGroup)
+      const [waterGroup, buildingsGroup] = await stage1aPromise
+      if (disposed) return
+      const waterCloned = waterGroup.clone(true)
+      waterCloned.position.y = 0.04
+      prepareMountedPackage('water', waterCloned)
+      const buildingsCloned = buildingsGroup.clone(true)
+      prepareMountedPackage('buildings', buildingsCloned)
+
+      await Promise.all([heroWarmTask, precompileAsync(waterCloned), precompileAsync(buildingsCloned)])
+      if (disposed) return
+
+      mountedGroups.set('water', waterCloned)
+      mountedGroups.set('buildings', buildingsCloned)
+      rootGroup.add(waterCloned, buildingsCloned)
+      rootGroup.visible = true
+      if (renderer) renderer.shadowMap.needsUpdate = true
       coreReady = true
       options.onBuildingsReady()
+      mapInstance?.triggerRepaint()
+
+      // 首帧核心楼宇亮相后，下一帧无缝挂载全校区 60 栋超精细轮廓构件（Layer 2，零反射开销）
+      await yieldFrame()
+      if (disposed) return
+      const detailGroup = heroArch.mountCampusDetails?.()
+      if (detailGroup) {
+        await precompileAsync(detailGroup)
+        if (disposed) return
+        mapInstance?.triggerRepaint()
+      }
 
       for (const { pkg, promise } of stage1bTasks) {
         const grp = await promise
@@ -615,12 +666,25 @@ export function createKaiyuan3DLayer(options: {
         if (grp) {
           await yieldFrame()
           if (disposed) return
-          mountPackage(pkg, grp, true)
+          await mountPackageAsync(pkg, grp, true)
         }
       }
+      if (disposed) return
       if (renderer) renderer.shadowMap.needsUpdate = true
-      reflections.invalidate()
       mapInstance?.triggerRepaint()
+
+      // 仅对 Layer 0 核心建筑 + 图书馆主立面异步预编译镜面反射着色器后再平滑开启倒影（零卡顿）
+      if (renderer) {
+        const mirrorTargets: THREE.Object3D[] = [
+          ...(heroArch.mirrorTargets ?? []),
+          ...(['buildings', 'landmarks', 'closeup', 'facades'] as const)
+            .map((k) => mountedGroups.get(k))
+            .filter((g): g is THREE.Group => Boolean(g))
+        ]
+        void reflections.warmCompileAsync(renderer, mirrorTargets, scene).then(() => {
+          if (!disposed) mapInstance?.triggerRepaint()
+        })
+      }
 
       syncLodPackages()
     } catch (err) {
@@ -636,25 +700,27 @@ export function createKaiyuan3DLayer(options: {
     disposed = true
     mapInstance?.off('zoom', onMapZoom)
     mapInstance?.off('zoomend', onMapZoomEnd)
-    heroArch.dispose()
+    mapInstance?.off('moveend', onMapMoveEnd)
+    heroArch?.dispose()
+    heroArch = null
     filterTrees = undefined
     treeCrown?.dispose()
     sunLight.shadow.dispose()
     shadows.geometry.dispose()
     shadows.material.dispose()
     const maps = new Set<THREE.Texture>()
-    nightExtras.traverse(obj => {
+    nightExtras?.traverse(obj => {
       if (!(obj instanceof THREE.Mesh)) return
       obj.geometry.dispose()
       if (obj.material.map) maps.add(obj.material.map)
       obj.material.dispose()
     })
+    nightExtras = null
     maps.forEach(texture => texture.dispose())
     rootGroup.traverse(obj => {
       if (obj instanceof THREE.InstancedMesh) obj.dispose()
     })
-    envNightTex?.dispose()
-    envDayTex?.dispose()
+    // envNightTex / envDayTex 按 gl 上下文缓存于 WeakMap 中，切换校区复用免重编译 PMREM
     envNightTex = null
     envDayTex = null
     scene.environment = null
@@ -682,6 +748,7 @@ export function createKaiyuan3DLayer(options: {
         context: gl,
         antialias: true
       })
+      renderer.debug.checkShaderErrors = Boolean(import.meta.env.DEV)
       renderer.autoClear = false
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = THREE.PCFShadowMap
@@ -692,6 +759,7 @@ export function createKaiyuan3DLayer(options: {
       applyLighting(darkMode)
       map.on('zoom', onMapZoom)
       map.on('zoomend', onMapZoomEnd)
+      map.on('moveend', onMapMoveEnd)
       void startLoading()
     },
     prerender(_gl, renderOptions: CustomRenderMethodInput) {

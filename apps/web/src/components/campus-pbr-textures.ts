@@ -228,16 +228,16 @@ function buildStoneTextures(): { albedo: THREE.CanvasTexture; normal: THREE.Canv
   }
 }
 
-/** 3. 深青石板瓦 / 坡屋顶法线贴图（256×256） */
+/** 3. 深青石板瓦 / 坡屋顶法线贴图（128×128 高速平铺） */
 function buildSlateRoofNormal(): THREE.CanvasTexture {
-  const S = 256
+  const S = 128
   const rand = seededRand(88317)
   const [cH, ctxH] = makeCanvas(S, S)!
   ctxH.fillStyle = '#808080'
   ctxH.fillRect(0, 0, S, S)
 
-  const cols = 24
-  const rows = 12
+  const cols = 16
+  const rows = 8
   const cw = S / cols
   const rh = S / rows
   for (let r = 0; r < rows; r++) {
@@ -260,16 +260,16 @@ function buildSlateRoofNormal(): THREE.CanvasTexture {
     ctxH.fillStyle = g
     ctxH.fillRect(x, 0, cw, S)
   }
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 320; i++) {
     ctxH.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'
     ctxH.fillRect(Math.floor(rand() * S), Math.floor(rand() * S), 1.5, 1.5)
   }
   return heightCanvasToNormalTexture(cH, 2.8)
 }
 
-/** 4. 建筑平屋顶（防水卷材接缝 + 粗砾石压层）法线贴图（256×256 高速生成） */
+/** 4. 建筑平屋顶（防水卷材接缝 + 粗砾石压层）法线贴图（128×128 高速平铺） */
 function buildFlatRoofNormal(): THREE.CanvasTexture {
-  const S = 256
+  const S = 128
   const rand = seededRand(61904)
   const [cH, ctxH] = makeCanvas(S, S)!
   ctxH.fillStyle = '#808080'
@@ -282,15 +282,15 @@ function buildFlatRoofNormal(): THREE.CanvasTexture {
     ctxH.fillStyle = `rgb(${tone},${tone},${tone})`
     ctxH.fillRect(i * sw + 1, 0, sw - 2, S)
     ctxH.fillStyle = '#e0e0e0'
-    ctxH.fillRect(i * sw + 1, 0, 1.5, S)
+    ctxH.fillRect(i * sw + 1, 0, 1.2, S)
     ctxH.fillStyle = '#383838'
     ctxH.fillRect(i * sw, 0, 1, S)
   }
   for (let j = 0; j < 4; j++) {
     ctxH.fillStyle = '#303030'
-    ctxH.fillRect(0, j * (S / 4), S, 1.5)
+    ctxH.fillRect(0, j * (S / 4), S, 1.2)
   }
-  for (let i = 0; i < 3200; i++) {
+  for (let i = 0; i < 900; i++) {
     const v = Math.floor(82 + rand() * 108)
     ctxH.fillStyle = `rgba(${v},${v},${v},0.34)`
     ctxH.fillRect(Math.floor(rand() * S), Math.floor(rand() * S), 1.5, 1.5)
@@ -513,9 +513,9 @@ function buildBotanicalLeafCardTexture(): THREE.CanvasTexture {
   return tex
 }
 
-/** 6. 湿润深炭花岗岩地砖 Albedo + Normal（256×256 高速生成） */
+/** 6. 湿润深炭花岗岩地砖 Albedo + Normal（128×128 高速生成） */
 function buildWetPlazaTextures(): { albedo: THREE.CanvasTexture; normal: THREE.CanvasTexture } {
-  const S = 256
+  const S = 128
   const rand = seededRand(77419)
   const [cA, ctxA] = makeCanvas(S, S)!
   const [cH, ctxH] = makeCanvas(S, S)!
@@ -534,16 +534,14 @@ function buildWetPlazaTextures(): { albedo: THREE.CanvasTexture; normal: THREE.C
       const g = Math.round(42 + v * 18)
       const b = Math.round(58 + v * 20)
       ctxA.fillStyle = `rgb(${r},${g},${b})`
-      ctxA.fillRect(x * tile + 1.5, y * tile + 1.5, tile - 3, tile - 3)
+      ctxA.fillRect(x * tile + 1, y * tile + 1, tile - 2, tile - 2)
 
       const hv = Math.round(176 + v * 42)
       ctxH.fillStyle = `rgb(${hv},${hv},${hv})`
-      ctxH.fillRect(x * tile + 1.8, y * tile + 1.8, tile - 3.6, tile - 3.6)
+      ctxH.fillRect(x * tile + 1.2, y * tile + 1.2, tile - 2.4, tile - 2.4)
     }
   }
-  for (let i = 0; i < 1600; i++) {
-    ctxA.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.07)'
-    ctxA.fillRect(Math.floor(rand() * S), Math.floor(rand() * S), 1.5, 1.5)
+  for (let i = 0; i < 420; i++) {
     ctxH.fillStyle = rand() > 0.5 ? 'rgba(235,235,235,0.14)' : 'rgba(90,90,90,0.14)'
     ctxH.fillRect(Math.floor(rand() * S), Math.floor(rand() * S), 1.5, 1.5)
   }
@@ -627,6 +625,9 @@ export function getCampusPbrTextures(): CampusPbrTexturePack | null {
   return cachedPack
 }
 
+/** 按 WebGL 上下文缓存已烘焙的 PMREM 环境光贴图，切换校区与昼夜零重复编译 PMREM 着色器 */
+const pmremEnvCache = new WeakMap<WebGLRenderingContext | WebGL2RenderingContext, { dark?: THREE.Texture; light?: THREE.Texture }>()
+
 /**
  * 构建 256×128 高级蓝调通透建筑夜景 PMREM IBL 环境光贴图
  * 清冽通透的暮蓝天际线反光带 + 银白月光高光瓣 + 温润香槟金校园地平漫反光，
@@ -634,6 +635,10 @@ export function getCampusPbrTextures(): CampusPbrTexturePack | null {
  */
 export function buildCampusEnvironmentMap(renderer: THREE.WebGLRenderer, isDark: boolean): THREE.Texture | null {
   if (typeof document === 'undefined') return null
+  const gl = renderer.getContext()
+  const key = isDark ? 'dark' : 'light'
+  const cachedEntry = pmremEnvCache.get(gl)
+  if (cachedEntry?.[key]) return cachedEntry[key]!
   const W = 256
   const H = 128
   const pair = makeCanvas(W, H)
@@ -694,5 +699,8 @@ export function buildCampusEnvironmentMap(renderer: THREE.WebGLRenderer, isDark:
   const envRT = pmrem.fromEquirectangular(eqTex)
   eqTex.dispose()
   pmrem.dispose()
+  const nextEntry = cachedEntry ?? {}
+  nextEntry[key] = envRT.texture
+  pmremEnvCache.set(gl, nextEntry)
   return envRT.texture
 }

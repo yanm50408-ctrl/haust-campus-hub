@@ -178,21 +178,25 @@ function Panda() {
 
 export function ScanButtons({ onScan }: Pick<CampusActions, 'onScan'>) {
   return (
-    <div className="campus-scans" role="group" aria-label="西苑校区支付宝扫码">
-      {(['U净', '胖哒生活'] as const).map(service => (
-        <button type="button" key={service} onClick={() => onScan(service)} aria-label={service + '，支付宝扫一扫'}>
-          <span className="campus-scan-icon" data-service={service === 'U净' ? 'ujing' : 'panda'}>
-            {service === 'U净' ? <WashingMachine /> : <Panda />}
-          </span>
-          <span className="campus-scan-copy">
-            <b>{service}</b>
-            <small>支付宝扫一扫</small>
-          </span>
-          <span className="campus-scan-badge" aria-hidden="true">
-            <ScanLine />
-          </span>
-        </button>
-      ))}
+    <div className="campus-scans" role="group" aria-label="西苑校区支付宝快捷服务">
+      {(['U净', '胖哒生活'] as const).map(service => {
+        const isUjing = service === 'U净'
+        const hint = isUjing ? '直达支付宝小程序' : '支付宝扫一扫'
+        return (
+          <button type="button" key={service} onClick={() => onScan(service)} aria-label={`${service}，${hint}`}>
+            <span className="campus-scan-icon" data-service={isUjing ? 'ujing' : 'panda'}>
+              {isUjing ? <WashingMachine /> : <Panda />}
+            </span>
+            <span className="campus-scan-copy">
+              <b>{service}</b>
+              <small>{hint}</small>
+            </span>
+            <span className="campus-scan-badge" aria-hidden="true">
+              {isUjing ? <ChevronRight /> : <ScanLine />}
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }

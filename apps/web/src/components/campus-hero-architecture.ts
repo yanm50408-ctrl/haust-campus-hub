@@ -9,6 +9,7 @@ import {
   type NightUniform
 } from './campus-night-shaders'
 import { getCampusPbrTextures } from './campus-pbr-textures'
+import { buildCampusArchitecturalDetails } from './campus-architecture-details'
 
 /**
  * 双校区全建筑实景级 3D 地标与湿润广场景观增强引擎
@@ -28,6 +29,8 @@ import { getCampusPbrTextures } from './campus-pbr-textures'
 
 export interface HeroArchBundle {
   group: THREE.Group
+  mirrorTargets?: THREE.Object3D[]
+  mountCampusDetails?: () => THREE.Object3D | null
   applyDark: (isDark: boolean) => void
   dispose: () => void
 }
@@ -205,27 +208,56 @@ export function buildKaiyuanHeroArchitecture(
   addHollowCorniceTier(33.05, W + 5.2, D + 5.2, 1.05, 24.8, corniceGraniteMat)
   addHollowCorniceTier(34.55, W + 8.0, D + 8.0, 0.92, 26.0, darkRoofMetalMat)
 
-  // 屋顶精细立边金属压条（52 道，在夜空 IBL 下闪现建筑秩序感）
-  const ribCount = 26
-  const ribGeo = trackGeo(new THREE.BoxGeometry(0.42, 0.32, 22.0))
-  const roofRibs = new THREE.InstancedMesh(ribGeo, bronzeTrimMat, ribCount * 2)
-  roofRibs.frustumCulled = false
+  // 精致浅暖花岗岩屋顶外圈窄边压顶女儿墙（四边统一 1.45m 纤细边框，完整露出血统纯正的深青石板屋面，彻底根除拉伸石板条！）
   const dummy = new THREE.Object3D()
-  let rIdx = 0
-  for (let i = 0; i < ribCount; i++) {
-    const lx = -W * 0.48 + (W * 0.96 * i) / (ribCount - 1)
+  const outerRim = 1.45
+  const topW = W + 8.3
+  const topD = D + 8.3
+  const outerN = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(topW, 0.48, outerRim)), corniceGraniteMat)
+  outerN.position.set(0, 35.22, -topD * 0.5 + outerRim * 0.5)
+  const outerS = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(topW, 0.48, outerRim)), corniceGraniteMat)
+  outerS.position.set(0, 35.22, topD * 0.5 - outerRim * 0.5)
+  const outerW = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(outerRim, 0.48, topD - outerRim * 2)), corniceGraniteMat)
+  outerW.position.set(-topW * 0.5 + outerRim * 0.5, 35.22, 0)
+  const outerE = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(outerRim, 0.48, topD - outerRim * 2)), corniceGraniteMat)
+  outerE.position.set(topW * 0.5 - outerRim * 0.5, 35.22, 0)
+  libGroup.add(outerN, outerS, outerW, outerE)
+  // 内庭天窗四周花岗岩精细压顶框缘
+  const innerRimW = 105.6
+  const innerRimD = 57.2
+  const innerRimN = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(innerRimW, 0.56, 1.35)), corniceGraniteMat)
+  innerRimN.position.set(0, 35.18, -4.15 - innerRimD * 0.5)
+  const innerRimS = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(innerRimW, 0.56, 1.35)), corniceGraniteMat)
+  innerRimS.position.set(0, 35.18, -4.15 + innerRimD * 0.5)
+  const innerRimWBar = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.35, 0.56, innerRimD)), corniceGraniteMat)
+  innerRimWBar.position.set(-innerRimW * 0.5, 35.18, -4.15)
+  const innerRimEBar = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.35, 0.56, innerRimD)), corniceGraniteMat)
+  innerRimEBar.position.set(innerRimW * 0.5, 35.18, -4.15)
+  libGroup.add(innerRimN, innerRimS, innerRimWBar, innerRimEBar)
+
+  // 南立面 24 根标志性通高浅暖花岗岩外凸壁柱列阵（1:1 复刻图 2 开元图书馆宏伟柱廊韵律！）
+  const southPierGeo = trackGeo(new THREE.BoxGeometry(0.68, 28.4, 0.96))
+  const southPiers = new THREE.InstancedMesh(southPierGeo, corniceGraniteMat, 24)
+  southPiers.frustumCulled = false
+  for (let i = 0; i < 24; i++) {
+    const px = -24.5 + (68.0 * i) / 23
     dummy.rotation.set(0, 0, 0)
     dummy.scale.set(1, 1, 1)
-    dummy.position.set(lx, 35.12, D * 0.5 - 10.6)
+    dummy.position.set(px, 16.4, D * 0.5 - 3.6)
     dummy.updateMatrix()
-    roofRibs.setMatrixAt(rIdx++, dummy.matrix)
-
-    dummy.position.set(lx, 35.12, -D * 0.5 + 10.6)
-    dummy.updateMatrix()
-    roofRibs.setMatrixAt(rIdx++, dummy.matrix)
+    southPiers.setMatrixAt(i, dummy.matrix)
   }
-  roofRibs.instanceMatrix.needsUpdate = true
-  libGroup.add(roofRibs)
+  southPiers.instanceMatrix.needsUpdate = true
+  libGroup.add(southPiers)
+
+  // 左侧内凹深铜格栅主入口大门框（对标图 2 左侧深铜沉稳立体框景）
+  const leftFrameL = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.1, 25.5, 2.4)), corniceGraniteMat)
+  leftFrameL.position.set(-55.2, 15.8, D * 0.5 - 3.8)
+  const leftFrameR = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.1, 25.5, 2.4)), corniceGraniteMat)
+  leftFrameR.position.set(-25.8, 15.8, D * 0.5 - 3.8)
+  const leftFrameTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(31.5, 2.2, 2.4)), corniceGraniteMat)
+  leftFrameTop.position.set(-40.5, 28.2, D * 0.5 - 3.8)
+  libGroup.add(leftFrameL, leftFrameR, leftFrameTop)
 
   // 72 根 3D 悬挑梁头斗拱 + 南檐梁间暖金下射灯珠（1:1 复刻图 2 挑檐下逐格亮起的梁头光影）
   const corbelGeo = trackGeo(new THREE.BoxGeometry(0.85, 1.38, 3.8))
@@ -280,6 +312,7 @@ export function buildKaiyuanHeroArchitecture(
   atriumGlassMat.roughness = .13
   atriumGlassMat.metalness = .48
   atriumGlassMat.envMapIntensity = .85
+  atriumGlassMat.customProgramCacheKey = () => 'ky-lib-atrium-glass-v1'
   atriumGlassMat.onBeforeCompile = shader => {
     shader.uniforms.uNight = nightUniform
     shader.vertexShader = shader.vertexShader
@@ -317,6 +350,7 @@ export function buildKaiyuanHeroArchitecture(
       rails.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, slopeLength * (i/4 - .5), .15))
     }
     roof.add(beams, rails)
+    roof.traverse((o) => { if (o instanceof THREE.Mesh) o.layers.set(2) })
     libGroup.add(roof)
   }
 
@@ -445,32 +479,39 @@ export function buildKaiyuanHeroArchitecture(
     }
   }
 
-  // 右侧标志性河洛文化浮雕圆柱塔楼（512px 石材线刻表皮 + 分层深铜饰带 + 暖金冠环）
+  // 右侧标志性河洛文化浮雕「上宽下收倒圆台」塔楼（1:1 复刻图 2 开元图书馆标志性外倾弧面石材圆柱！）
   const rotundaX = 62.42
   const rotundaZ = 38.77
   const rotundaDrum = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(14.21, 14.21, 20.4, 64, 1, true)),
+    trackGeo(new THREE.CylinderGeometry(15.45, 13.72, 21.2, 64, 1, true)),
     rotundaSkinMat
   )
-  rotundaDrum.position.set(rotundaX, 16.5, rotundaZ)
+  rotundaDrum.position.set(rotundaX, 16.9, rotundaZ)
   rotundaDrum.frustumCulled = false
   libGroup.add(rotundaDrum)
 
-  for (const ry of [6.8, 13.4, 20.0, 26.2]) {
-    const ring = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(14.32, 0.23, 8, 64)), bronzeTrimMat)
+  // 逐层外扩的深铜腰带与暖金内嵌光环（精准贴合倒圆台斜率）
+  const rotundaBands: Array<[number, number]> = [
+    [7.2, 13.95],
+    [13.6, 14.48],
+    [20.0, 15.02],
+    [26.4, 15.56]
+  ]
+  for (const [ry, rr] of rotundaBands) {
+    const ring = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(rr, 0.25, 8, 64)), bronzeTrimMat)
     ring.rotation.x = Math.PI / 2
     ring.position.set(rotundaX, ry, rotundaZ)
     ring.frustumCulled = false
     libGroup.add(ring)
 
-    const glowRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(14.39, 0.12, 6, 64)), warmCoveMat)
+    const glowRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(rr + 0.08, 0.13, 6, 64)), warmCoveMat)
     glowRing.rotation.x = Math.PI / 2
     glowRing.position.set(rotundaX, ry - 0.36, rotundaZ)
     glowRing.frustumCulled = false
     libNightLights.add(glowRing)
   }
-  const rotundaCap = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(14.9, 15.9, 1.4, 32)), darkRoofMetalMat)
-  rotundaCap.position.set(rotundaX, 27.2, rotundaZ)
+  const rotundaCap = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(16.1, 15.65, 1.45, 48)), darkRoofMetalMat)
+  rotundaCap.position.set(rotundaX, 28.0, rotundaZ)
   rotundaCap.frustumCulled = false
   libGroup.add(rotundaCap)
 
@@ -554,74 +595,191 @@ export function buildKaiyuanHeroArchitecture(
   root.add(bridgesGroup)
 
   // =========================================================================
-  // 3. 开元全校区 18 栋核心教学/实验/餐厅/会议楼宇：精确贴合实测 glbMaxY 屋顶建筑构架与暖光脊
+  // 3. 开元核心地标专项 1:1 精雕（会议中心穹顶 + 公教钢架玻璃悬空连廊 + 新/老体育馆大跨拱肋 + 博园合院挑檐）
+  //    其余全部 60 栋校内楼宇接入多边形贴合超精细引擎（女儿墙/挑檐/腰线/天窗/机房/宿舍太阳能与阳台肋）
   // =========================================================================
-  const rooftopSpecs: Array<{ cx: number; cz: number; w: number; d: number; y: number; yaw: number; circular?: boolean }> = [
-    { cx: -7.3, cz: -2.2, w: 86, d: 24, y: 22.3, yaw: 0.14 },       // 公教 1
-    { cx: -93.5, cz: 57.5, w: 82, d: 24, y: 21.3, yaw: 0.14 },      // 公教 2
-    { cx: 71.5, cz: 31.0, w: 82, d: 24, y: 21.3, yaw: 0.14 },       // 公教 3
-    { cx: -111.8, cz: 123.8, w: 86, d: 24, y: 21.9, yaw: 0.14 },    // 公教 4
-    { cx: -5.5, cz: 100.6, w: 86, d: 24, y: 21.9, yaw: 0.14 },      // 公教 5
-    { cx: -211.0, cz: -548.1, w: 46, d: 46, y: 26.6, yaw: 0.18, circular: true }, // 开元会议中心
-    { cx: -202.2, cz: -384.5, w: 68, d: 22, y: 26.4, yaw: 0.18 },   // 文科 1 号楼
-    { cx: -63.2, cz: -414.0, w: 66, d: 22, y: 26.4, yaw: 0.18 },    // 文科 2 号楼
-    { cx: 464.1, cz: -187.5, w: 88, d: 26, y: 26.4, yaw: 0.18 },    // 工科 1 号楼
-    { cx: 674.1, cz: -233.5, w: 82, d: 26, y: 24.4, yaw: 0.18 },    // 工科 2 号楼
-    { cx: 502.0, cz: -72.0, w: 72, d: 24, y: 26.4, yaw: 0.18 },     // 工科 3 号楼
-    { cx: 667.9, cz: -132.2, w: 70, d: 24, y: 26.4, yaw: 0.18 },    // 工科 4 号楼
-    { cx: 788.0, cz: -130.4, w: 68, d: 24, y: 26.4, yaw: 0.18 },    // 工科 5 号楼
-    { cx: 588.6, cz: -152.9, w: 68, d: 24, y: 26.4, yaw: 0.18 },    // 工科 6 号楼
-    { cx: -282.3, cz: 169.1, w: 62, d: 24, y: 26.4, yaw: 0.16 },    // 致远楼
-    { cx: -297.1, cz: 435.5, w: 76, d: 26, y: 26.4, yaw: 0.16 },    // 农医教学楼
-    { cx: -495.5, cz: 441.1, w: 66, d: 24, y: 24.4, yaw: 0.16 },    // 工程试验中心
-    { cx: 266.5, cz: 59.6, w: 58, d: 22, y: 13.3, yaw: 0.16 }       // 博园
-  ]
-
   const rooftopDetails = new THREE.Group()
   const rooftopNightGlows = new THREE.Group()
-  for (const rt of rooftopSpecs) {
-    const g = new THREE.Group()
-    g.position.set(rt.cx, rt.y, rt.cz)
-    g.rotation.y = rt.yaw
-    if (rt.circular) {
-      const collar = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(21.5, 0.38, 8, 36)), bronzeTrimMat)
-      collar.rotation.x = Math.PI / 2
-      collar.position.set(0, 0.25, 0)
-      collar.frustumCulled = false
-      g.add(collar)
+  const brushedSteelMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x7c92ac,
+      roughness: 0.26,
+      metalness: 0.82,
+      envMapIntensity: 2.15
+    })
+  )
+  colorSwitched.push({ mat: brushedSteelMat, day: 0xc2ccd6, night: 0x7c92ac, nightEmissive: 0.0 })
 
-      const glowCollar = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(21.8, 0.22, 6, 36)), warmCoveMat)
-      glowCollar.rotation.x = Math.PI / 2
-      glowCollar.position.set(0, -0.15, 0)
-      glowCollar.frustumCulled = false
-      const ng = new THREE.Group()
-      ng.position.copy(g.position)
-      ng.rotation.copy(g.rotation)
-      ng.add(glowCollar)
-      rooftopNightGlows.add(ng)
-    } else {
-      const monitor = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rt.w * 0.42, 1.25, 4.8)), darkRoofMetalMat)
-      monitor.position.set(0, 0.62, 0)
-      monitor.frustumCulled = false
-      g.add(monitor)
+  // (3a) 开元会议中心（b-953701612, cx=-211.0, cz=-548.1, y=26.6）：24 肋钛锌放射穹顶 + 采光天窗冠 + 环形柱廊与入口雨棚
+  const confGroup = new THREE.Group()
+  confGroup.position.set(-211.0, 26.6, -548.1)
+  const confGlowGroup = new THREE.Group()
+  confGlowGroup.position.set(-211.0, 26.6, -548.1)
 
-      for (const sx of [-rt.w * 0.34, rt.w * 0.34]) {
-        const pent = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.2, 1.55, 5.0)), corniceGraniteMat)
-        pent.position.set(sx, 0.78, 0)
-        pent.frustumCulled = false
-        g.add(pent)
+  const confOuterCrown = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(28.5, 0.72, 10, 48)), corniceGraniteMat)
+  confOuterCrown.rotation.x = Math.PI / 2
+  confOuterCrown.position.y = 0.2
+  const confInnerCollar = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(21.6, 0.55, 8, 48)), bronzeTrimMat)
+  confInnerCollar.rotation.x = Math.PI / 2
+  confInnerCollar.position.y = 0.65
+  // 阶梯式低弧钛锌采光穹顶
+  const confDomeBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(16.8, 21.5, 2.4, 36)), darkRoofMetalMat)
+  confDomeBase.position.y = 1.6
+  const confDomeMid = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(10.2, 16.5, 1.9, 36)), atriumGlassMat)
+  confDomeMid.position.y = 3.55
+  const confOculusCap = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(7.2, 10.2, 0.95, 32)), brushedSteelMat)
+  confOculusCap.position.y = 4.9
+  confGroup.add(confOuterCrown, confInnerCollar, confDomeBase, confDomeMid, confOculusCap)
+
+  // 24 根放射状穹顶钢结构肋
+  const confRibGeo = trackGeo(new THREE.BoxGeometry(0.36, 0.42, 18.5))
+  const confRibs = new THREE.InstancedMesh(confRibGeo, brushedSteelMat, 24)
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2
+    dummy.position.set(Math.sin(ang) * 14.2, 2.65, Math.cos(ang) * 14.2)
+    dummy.rotation.set(-0.22, ang, 0, 'YXZ')
+    dummy.scale.set(1, 1, 1)
+    dummy.updateMatrix()
+    confRibs.setMatrixAt(i, dummy.matrix)
+  }
+  confRibs.instanceMatrix.needsUpdate = true
+  confGroup.add(confRibs)
+
+  // 会议中心双层暖金天际环灯
+  const confGlow1 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(28.7, 0.22, 6, 48)), warmCoveMat)
+  confGlow1.rotation.x = Math.PI / 2
+  confGlow1.position.y = -0.35
+  const confGlow2 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(16.9, 0.20, 6, 36)), subtleMonitorGlowMat)
+  confGlow2.rotation.x = Math.PI / 2
+  confGlow2.position.y = 2.75
+  confGlowGroup.add(confGlow1, confGlow2)
+  rooftopDetails.add(confGroup)
+  rooftopNightGlows.add(confGlowGroup)
+
+  // (3b) 开元老体育馆（b-953701618）大跨抛物线拉丝钢拱屋面 + 南操场看台（w-1071038446）悬挑弧形钢结构挑棚
+  const addStadiumArchRoof = (cx: number, cz: number, baseY: number, spanX: number, lenZ: number, yaw: number, rise: number, archCount: number) => {
+    const sg = new THREE.Group()
+    sg.position.set(cx, baseY, cz)
+    sg.rotation.y = yaw
+    const sng = new THREE.Group()
+    sng.position.copy(sg.position)
+    sng.rotation.copy(sg.rotation)
+
+    // 屋面周边深铜挑檐收口
+    const sideL = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.95, 0.85, lenZ + 0.8)), corniceGraniteMat)
+    sideL.position.set(-spanX * 0.5, 0.3, 0)
+    const sideR = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.95, 0.85, lenZ + 0.8)), corniceGraniteMat)
+    sideR.position.set(spanX * 0.5, 0.3, 0)
+    sg.add(sideL, sideR)
+
+    // 沿纵向布置多榀分段式抛物线钢拱桁架
+    const segs = 6
+    for (let a = 0; a < archCount; a++) {
+      const az = archCount > 1 ? ((a / (archCount - 1)) - 0.5) * (lenZ * 0.86) : 0
+      for (let s = 0; s < segs; s++) {
+        const t0 = -1 + (2 * s) / segs
+        const t1 = -1 + (2 * (s + 1)) / segs
+        const x0 = t0 * (spanX * 0.49)
+        const x1 = t1 * (spanX * 0.49)
+        const y0 = rise * (1 - t0 * t0) + 0.35
+        const y1 = rise * (1 - t1 * t1) + 0.35
+        const chordLen = Math.hypot(x1 - x0, y1 - y0)
+        const angZ = Math.atan2(y1 - y0, x1 - x0)
+        const chord = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(chordLen + 0.25, 0.72, 0.68)), brushedSteelMat)
+        chord.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, az)
+        chord.rotation.z = angZ
+        sg.add(chord)
       }
-
-      const strip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rt.w * 0.36, 0.22, 4.92)), subtleMonitorGlowMat)
-      strip.position.set(0, 0.34, 0)
-      strip.frustumCulled = false
-      const ng = new THREE.Group()
-      ng.position.copy(g.position)
-      ng.rotation.copy(g.rotation)
-      ng.add(strip)
-      rooftopNightGlows.add(ng)
     }
-    rooftopDetails.add(g)
+    // 顶部通长脊梁与柔和天窗灯带
+    const ridge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.4, 0.48, lenZ * 0.88)), darkRoofMetalMat)
+    ridge.position.y = rise + 0.58
+    sg.add(ridge)
+    for (const sx of [-spanX * 0.22, spanX * 0.22]) {
+      const strip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.16, lenZ * 0.84)), subtleMonitorGlowMat)
+      strip.position.set(sx, rise * 0.78 + 0.35, 0)
+      sng.add(strip)
+    }
+    rooftopDetails.add(sg)
+    rooftopNightGlows.add(sng)
+  }
+  addStadiumArchRoof(-700.0, 147.7, 23.6, 52.0, 86.0, (33.3 * Math.PI) / 180, 4.2, 7) // 开元老体育馆
+
+  // 开元南操场西侧看台（w-1071038446）：精准贴合原生 21.0m×65.0m 挑棚顶面（cx=151.05, cz=496.54, Y=17.4m, yaw=+8.78°）的银钛空间钢桁架弧形采光棚
+  const grandstand = new THREE.Group()
+  grandstand.position.set(151.05, 17.42, 496.54)
+  grandstand.rotation.y = Math.atan2(9.92, 64.24)
+  const gsGlow = new THREE.Group()
+  gsGlow.position.copy(grandstand.position)
+  gsGlow.rotation.copy(grandstand.rotation)
+  // 亮银钛金属屋面外缘收边（完整包覆 21.0×65.0 原生暗石墨屋面边框，消除发黑塑料块感）
+  const gsTrimE = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.55, 0.72, 65.4)), brushedSteelMat)
+  gsTrimE.position.set(10.55, -0.32, 0)
+  const gsTrimW = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.55, 0.72, 65.4)), brushedSteelMat)
+  gsTrimW.position.set(-10.55, -0.32, 0)
+  const gsTrimN = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(21.4, 0.72, 0.55)), brushedSteelMat)
+  gsTrimN.position.set(0, -0.32, -32.55)
+  const gsTrimS = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(21.4, 0.72, 0.55)), brushedSteelMat)
+  gsTrimS.position.set(0, -0.32, 32.55)
+  // 屋面张拉膜银灰反射面板（高光洁度微拱饰面）
+  const gsMembrane = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(19.6, 0.24, 63.4)), corniceGraniteMat)
+  gsMembrane.position.set(0, 0.14, 0)
+  grandstand.add(gsTrimE, gsTrimW, gsTrimN, gsTrimS, gsMembrane)
+  // 7 榀空间抛物线银钛钢拱肋（对齐 5 柱跨 + 两端山墙）
+  const gsSegs = 6
+  for (let i = 0; i < 7; i++) {
+    const gz = ((i / 6) - 0.5) * 61.6
+    for (let s = 0; s < gsSegs; s++) {
+      const t0 = -1 + (2 * s) / gsSegs
+      const t1 = -1 + (2 * (s + 1)) / gsSegs
+      const x0 = t0 * 10.2
+      const x1 = t1 * 10.2
+      const y0 = 2.15 * (1 - t0 * t0) + 0.18
+      const y1 = 2.15 * (1 - t1 * t1) + 0.18
+      const chord = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.16, 0.42, 0.44)),
+        brushedSteelMat
+      )
+      chord.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, gz)
+      chord.rotation.z = Math.atan2(y1 - y0, x1 - x0)
+      grandstand.add(chord)
+    }
+  }
+  // 屋脊通长采光带 + 面向足球场前檐暖光洗墙灯带
+  const gsSpine = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.15, 0.34, 62.6)), brushedSteelMat)
+  gsSpine.position.set(0, 2.38, 0)
+  grandstand.add(gsSpine)
+  const gsRoofGlow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.16, 61.2)), subtleMonitorGlowMat)
+  gsRoofGlow.position.set(0, 2.52, 0)
+  const gsFrontGlow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.18, 63.8)), warmCoveMat)
+  gsFrontGlow.position.set(10.35, -1.28, 0)
+  gsGlow.add(gsRoofGlow, gsFrontGlow)
+  grandstand.traverse((o) => { if (o instanceof THREE.Mesh) o.layers.set(2) })
+  gsGlow.traverse((o) => { if (o instanceof THREE.Mesh) o.layers.set(2) })
+  rooftopDetails.add(grandstand)
+  rooftopNightGlows.add(gsGlow)
+
+  // (3d) 开元博园（b-713711594）新中式坡檐与暖光游廊
+  const boyuan = new THREE.Group()
+  boyuan.position.set(266.5, 13.3, 53.2)
+  boyuan.rotation.y = (10.8 * Math.PI) / 180
+  const byEaveN = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(66.0, 0.58, 3.6)), darkRoofMetalMat)
+  byEaveN.position.set(0, 0.28, -22.5)
+  const byEaveS = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(66.0, 0.58, 3.6)), darkRoofMetalMat)
+  byEaveS.position.set(0, 0.28, 22.5)
+  const byRidge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(36.0, 1.45, 7.2)), corniceGraniteMat)
+  byRidge.position.set(0, 0.72, 0)
+  boyuan.add(byEaveN, byEaveS, byRidge)
+  rooftopDetails.add(boyuan)
+
+  // (3e) 延迟按帧挂载开元全校区 60 栋建筑真实多边形贴合超精细构件包（仅 6 个静态合并 Draw Call，不阻塞首帧！）
+  let kaiyuanCampusDetails: ReturnType<typeof buildCampusArchitecturalDetails> | null = null
+  let latestDark = initialDark
+  const mountCampusDetails = (): THREE.Object3D | null => {
+    if (kaiyuanCampusDetails) return kaiyuanCampusDetails.group
+    kaiyuanCampusDetails = buildCampusArchitecturalDetails('kaiyuan', [112.4152, 34.6032], latestDark, nightUniform)
+    root.add(kaiyuanCampusDetails.group)
+    return kaiyuanCampusDetails.group
   }
 
   // 公教中心庭院柔边羽化湿润花岗岩镜面广场（无缝衔接周围步道）
@@ -681,15 +839,30 @@ export function buildKaiyuanHeroArchitecture(
   batchBoxes(rooftopNightGlows)
   batchBoxes(libNightLights)
   batchBoxes(libGroup)
+  // 合批之后再把高空屋顶构件、桥柱与绿篱/采光顶置入 Layer 2（主相机+阴影全量可见，模糊镜面反射跳过，免编冗余 noTM 着色器）
+  rooftopDetails.traverse((o) => { if (o instanceof THREE.Mesh) o.layers.set(2) })
+  rooftopNightGlows.traverse((o) => { if (o instanceof THREE.Mesh) o.layers.set(2) })
+  bridgePosts.layers.set(2)
+  const libMirrorTargets: THREE.Object3D[] = []
+  libGroup.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return
+    if (o.material === hedgeMat || o.material === atriumGlassMat) {
+      o.layers.set(2)
+    } else if (o.layers.isEnabled(0)) {
+      libMirrorTargets.push(o)
+    }
+  })
   nightOnlyNodes.push(rooftopNightGlows)
   root.add(rooftopDetails, rooftopNightGlows)
 
   const applyDark = (isDark: boolean) => {
+    latestDark = isDark
     for (const node of nightOnlyNodes) node.visible = isDark
     for (const entry of colorSwitched) {
       entry.mat.color.setHex(isDark ? entry.night : entry.day)
       entry.mat.emissiveIntensity = isDark ? entry.nightEmissive : 0.0
     }
+    kaiyuanCampusDetails?.applyDark(isDark)
     portalGlass.emissiveIntensity = isDark ? .59 : 0
     atriumGlassMat.color.setHex(isDark ? 0x162438 : 0x82acc8)
   }
@@ -697,8 +870,11 @@ export function buildKaiyuanHeroArchitecture(
 
   return {
     group: root,
+    mirrorTargets: libMirrorTargets,
+    mountCampusDetails,
     applyDark,
     dispose() {
+      kaiyuanCampusDetails?.dispose()
       ownedGeos.forEach((g) => g.dispose())
       ownedMats.forEach((m) => m.dispose())
       lettering?.dispose()
@@ -733,8 +909,10 @@ export function buildXiyuanHeroArchitecture(
   }
 
   const glowTex = createSoftGlowTexture()
+  const pack = getCampusPbrTextures()
   const warmCoveMat = trackMat(makeLinearGlowMat(0xffd286, 0.80))
   const warmArchMat = trackMat(makeLinearGlowMat(0xffbf62, 0.78))
+  const subtleSkyGlowMat = trackMat(makeLinearGlowMat(0xffca78, 0.42))
   const warmPillarGlowMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: glowTex ?? undefined,
@@ -748,14 +926,149 @@ export function buildXiyuanHeroArchitecture(
   )
   const lampBulbMat = trackMat(makeLinearGlowMat(0xfff1ca, 1.0))
   const ironPoleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.34, metalness: 0.82, envMapIntensity: 1.4 }))
+  const classicStoneMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xb6aea0,
+      map: pack?.stoneAlbedo ?? null,
+      normalMap: pack?.stoneNormal ?? null,
+      normalScale: new THREE.Vector2(1.0, 1.0),
+      emissive: 0x2a2117,
+      emissiveIntensity: 0.08,
+      roughness: 0.85,
+      metalness: 0.0,
+      envMapIntensity: 0.28
+    })
+  )
+  colorSwitched.push({ mat: classicStoneMat, day: 0xd8d1c4, night: 0xb6aea0 })
+
+  const slateCrownMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x2a3546,
+      roughness: 0.68,
+      metalness: 0.10,
+      envMapIntensity: 0.56
+    })
+  )
+  patchArchitecturalRoofNight(slateCrownMat, nightUniform, { isPitched: true, isLandmark: true })
+  colorSwitched.push({ mat: slateCrownMat, day: 0x455366, night: 0x2a3546 })
+
+  const heroBronzeMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x4a3728,
+      roughness: 0.34,
+      metalness: 0.72,
+      envMapIntensity: 1.45
+    })
+  )
+  colorSwitched.push({ mat: heroBronzeMat, day: 0x624833, night: 0x4a3728 })
+
+  const heroSkylightGlassMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1a304a,
+      emissive: 0x9b6b34,
+      emissiveIntensity: initialDark ? 0.34 : 0.0,
+      roughness: 0.08,
+      metalness: 0.28,
+      envMapIntensity: 2.25
+    })
+  )
 
   // =========================================================================
-  // 1. 西苑 1 号教学主楼（1:1 对标参考图 1：湿润石板礼仪大道 + 修剪黄杨绿篱 + 四柱暖洗墙 + 6 座双球复古灯）
+  // 1. 西苑 1 号教学主楼（1:1 复刻参考图 1：古典 5F 宝瓶石栏冠冕、四根科林斯石柱、2F 阳台上栏、三拱门廊、6 级礼仪大台阶与两翼挑檐）
   // =========================================================================
   const b1 = new THREE.Group()
   b1.name = 'xiyuan-b1-hero-night'
   b1.position.set(-87.26, 0, -216.09)
   b1.rotation.y = (-18.37 * Math.PI) / 180
+
+  const b1Sculpt = new THREE.Group()
+  // (a) 5F 中央主塔古典外挑叠涩石檐 + 石材宝瓶栏杆女儿墙 + 中央雕花匾额山花（紧密贴合 5F 顶檐，对标图 1 最高冠冕）
+  const b1CrownF = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(18.0, 0.54, 1.45)), classicStoneMat)
+  b1CrownF.position.set(0, 21.75, 7.22)
+  const b1CrownB = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(18.0, 0.54, 1.45)), classicStoneMat)
+  b1CrownB.position.set(0, 21.75, -11.02)
+  const b1CrownL = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.45, 0.54, 18.8)), classicStoneMat)
+  b1CrownL.position.set(-8.45, 21.75, -1.9)
+  const b1CrownR = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.45, 0.54, 18.8)), classicStoneMat)
+  b1CrownR.position.set(8.45, 21.75, -1.9)
+  // 顶冠石材栏板扶手 + 雕花中央匾额框（高耸醒目）
+  const b1ParapetRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(17.4, 0.24, 0.52)), classicStoneMat)
+  b1ParapetRail.position.set(0, 22.92, 7.38)
+  const b1Cartouche = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.6, 1.45, 0.72)), classicStoneMat)
+  b1Cartouche.position.set(0, 22.76, 7.42)
+  for (const bx of [-7.6, -5.8, -4.0, 4.0, 5.8, 7.6]) {
+    const baluster = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.88, 0.42)), classicStoneMat)
+    baluster.position.set(bx, 22.42, 7.38)
+    b1Sculpt.add(baluster)
+  }
+  b1Sculpt.add(b1CrownF, b1CrownB, b1CrownL, b1CrownR, b1ParapetRail, b1Cartouche)
+
+  // (b) 2F–4F 中央四根古典巨柱（带柱础与柱头，挺立于中央石面之前，真实投射建筑阴影！）
+  const colGeo = trackGeo(new THREE.CylinderGeometry(0.40, 0.46, 11.1, 12))
+  for (const px of [-5.4, -1.8, 1.8, 5.4]) {
+    const col = new THREE.Mesh(colGeo, classicStoneMat)
+    col.position.set(px, 10.15, 7.52)
+    col.castShadow = true
+    const cap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.16, 0.46, 1.16)), classicStoneMat)
+    cap.position.set(px, 15.85, 7.52)
+    const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.12, 0.55, 1.12)), classicStoneMat)
+    plinth.position.set(px, 4.72, 7.52)
+    b1Sculpt.add(col, cap, plinth)
+  }
+
+  // (c) 2F 古典阳台石栏板 + 1F 外挑三拱门廊顶板与四根门廊石柱 + 6 级礼仪大台阶与台阶石栏墙
+  const porticoSlab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(14.8, 0.48, 2.75)), classicStoneMat)
+  porticoSlab.position.set(0, 4.46, 8.28)
+  const balcRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(14.6, 0.22, 0.36)), classicStoneMat)
+  balcRail.position.set(0, 5.42, 9.48)
+  b1Sculpt.add(porticoSlab, balcRail)
+  for (let i = -6; i <= 6; i++) {
+    const post = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.72, 0.24)), classicStoneMat)
+    post.position.set(i * 1.12, 5.02, 9.48)
+    b1Sculpt.add(post)
+  }
+  const groundColGeo = trackGeo(new THREE.CylinderGeometry(0.34, 0.38, 3.65, 10))
+  for (const gx of [-5.4, -1.85, 1.85, 5.4]) {
+    const gc = new THREE.Mesh(groundColGeo, classicStoneMat)
+    gc.position.set(gx, 2.52, 9.28)
+    gc.castShadow = true
+    b1Sculpt.add(gc)
+  }
+  // 6 级礼仪花岗岩大台阶与两侧石砌栏板
+  for (let s = 0; s < 6; s++) {
+    const step = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(12.2 + s * 0.35, 0.22, 0.62)), classicStoneMat)
+    step.position.set(0, 0.92 - s * 0.16, 9.45 + s * 0.56)
+    b1Sculpt.add(step)
+  }
+  for (const sx of [-6.0, 6.0]) {
+    const cheek = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.76, 1.55, 3.6)), classicStoneMat)
+    cheek.position.set(sx, 0.85, 10.65)
+    const pierHead = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.95, 2.05, 0.95)), classicStoneMat)
+    pierHead.position.set(sx, 1.05, 11.45)
+    b1Sculpt.add(cheek, pierHead)
+  }
+
+  // (d) 5F 三扇标志性圆弧高窗石材拱券窗框 + 两翼古典挑檐线脚与东西端头壁柱
+  for (const ax of [-3.6, 0, 3.6]) {
+    const archRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.08, 0.16, 6, 16, Math.PI)), classicStoneMat)
+    archRim.position.set(ax, 19.35, 7.26)
+    b1Sculpt.add(archRim)
+  }
+  for (const side of [-1, 1]) {
+    const wingCornice = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(34.6, 0.52, 1.15)), classicStoneMat)
+    wingCornice.position.set(side * 25.6, 16.36, 6.62)
+    const wingCorniceB = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(34.6, 0.52, 1.15)), classicStoneMat)
+    wingCorniceB.position.set(side * 25.6, 16.36, -10.52)
+    // 两翼外端经典转角石材壁柱框
+    const endCorner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.1, 16.4, 17.6)), classicStoneMat)
+    endCorner.position.set(side * 42.35, 8.2, -2.0)
+    // 两翼坡屋顶暗青屋脊梁
+    const ridge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(30.5, 0.44, 0.62)), slateCrownMat)
+    ridge.position.set(side * 25.5, 20.15, -2.0)
+    b1Sculpt.add(wingCornice, wingCorniceB, endCorner, ridge)
+  }
+  b1Sculpt.traverse((o) => { o.frustumCulled = false })
+  b1.add(b1Sculpt)
 
   const b1Lights = new THREE.Group()
   // 两翼与中央 5F 古典白檐底暗藏暖金灯带
@@ -922,12 +1235,44 @@ export function buildXiyuanHeroArchitecture(
   root.add(b1)
 
   // =========================================================================
-  // 2. 西苑图书馆 / 3 号楼国旗广场 / 4 号行政楼 / 5 号车辆学院 / 体育馆 / 美食广场：全校区湿润广场与建筑亮化
+  // 2. 西苑图书馆 / 3 号楼国旗广场 / 4 号行政楼 / 5 号车辆学院 / 体育馆 / 北苑餐厅：全地标 1:1 精雕 + 湿润广场
   // =========================================================================
   const xLib = new THREE.Group()
   xLib.name = 'xiyuan-library-hero-night'
   xLib.position.set(-95.01, 0, 15.93)
   xLib.rotation.y = (-19.06 * Math.PI) / 180
+
+  // 西苑图书馆 1:1 精雕：四边经典外挑石材冠檐 + 屋顶阶梯式玻璃采光阅览亭 + 正门四柱门廊雨棚与大台阶
+  const xLibSculpt = new THREE.Group()
+  const xlEaveF = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(56.4, 0.65, 1.4)), classicStoneMat)
+  xlEaveF.position.set(0, 23.65, 9.45)
+  const xlEaveB = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(56.4, 0.65, 1.4)), classicStoneMat)
+  xlEaveB.position.set(0, 23.65, -14.35)
+  const xlEaveL = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.4, 0.65, 24.4)), classicStoneMat)
+  xlEaveL.position.set(-27.6, 23.65, -2.45)
+  const xlEaveR = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.4, 0.65, 24.4)), classicStoneMat)
+  xlEaveR.position.set(27.6, 23.65, -2.45)
+  // 屋顶玻璃采光中庭亭 + 深铜钢架
+  const xlLanternBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(28.4, 1.45, 11.4)), classicStoneMat)
+  xlLanternBase.position.set(0, 25.15, -5.0)
+  const xlLanternGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(27.2, 1.25, 10.4)), heroSkylightGlassMat)
+  xlLanternGlass.position.set(0, 26.35, -5.0)
+  const xlLanternCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(29.8, 0.52, 12.6)), slateCrownMat)
+  xlLanternCap.position.set(0, 27.15, -5.0)
+  // 正门四柱深铜玻璃门廊雨棚
+  const xlPortico = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(16.8, 0.56, 4.2)), heroBronzeMat)
+  xlPortico.position.set(0, 5.15, 11.2)
+  const xlPorticoGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(16.0, 0.16, 3.6)), heroSkylightGlassMat)
+  xlPorticoGlass.position.set(0, 5.45, 11.2)
+  xLibSculpt.add(xlEaveF, xlEaveB, xlEaveL, xlEaveR, xlLanternBase, xlLanternGlass, xlLanternCap, xlPortico, xlPorticoGlass)
+  for (const lx of [-6.8, -2.6, 2.6, 6.8]) {
+    const col = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.38, 0.42, 4.8, 10)), classicStoneMat)
+    col.position.set(lx, 2.65, 12.85)
+    col.castShadow = true
+    xLibSculpt.add(col)
+  }
+  xLibSculpt.traverse((o) => { o.frustumCulled = false })
+  xLib.add(xLibSculpt)
 
   const libGlow = new THREE.Group()
   for (const sx of [-7.4, 7.4]) {
@@ -939,10 +1284,13 @@ export function buildXiyuanHeroArchitecture(
   const libTopStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(15.2, 0.30, 0.34)), warmCoveMat)
   libTopStrip.position.set(0, 20.6, 9.55)
   libTopStrip.frustumCulled = false
-  const libCanopyStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.8, 0.24, 0.38)), warmArchMat)
-  libCanopyStrip.position.set(0, 4.75, 11.8)
+  const libLanternStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(27.5, 0.26, 10.6)), subtleSkyGlowMat)
+  libLanternStrip.position.set(0, 26.35, -5.0)
+  libLanternStrip.frustumCulled = false
+  const libCanopyStrip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(16.2, 0.24, 0.38)), warmArchMat)
+  libCanopyStrip.position.set(0, 4.85, 13.15)
   libCanopyStrip.frustumCulled = false
-  libGlow.add(libTopStrip, libCanopyStrip)
+  libGlow.add(libTopStrip, libLanternStrip, libCanopyStrip)
   nightOnlyNodes.push(libGlow)
   xLib.add(libGlow)
 
@@ -969,17 +1317,55 @@ export function buildXiyuanHeroArchitecture(
   if (reflections) reflections.register(xLibPlaza)
   root.add(xLib)
 
-  // 西苑 3 号楼 + 北侧国旗广场 + 南侧大道湿润石板礼仪倒影广场
+  // 西苑 3 号楼（125m 南院宏伟苏式主楼 1:1 精雕：中央阶梯古典山花冠冕 + 六柱门廊 + 通长挑檐 + 屋顶老虎窗群）
   const b3 = new THREE.Group()
   b3.name = 'xiyuan-b3-hero-night'
   b3.position.set(17.99, 0, 125.13)
   b3.rotation.y = (160.62 * Math.PI) / 180
 
+  const b3Sculpt = new THREE.Group()
+  // 中央高塔阶梯山花冠顶与石材栏板
+  const b3CrownBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(34.8, 0.62, 20.6)), classicStoneMat)
+  b3CrownBase.position.set(0, 23.65, -1.1)
+  const b3Pediment = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(16.4, 1.75, 1.2)), classicStoneMat)
+  b3Pediment.position.set(0, 24.85, 8.95)
+  const b3PedimentCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(17.8, 0.42, 1.6)), classicStoneMat)
+  b3PedimentCap.position.set(0, 25.88, 8.95)
+  // 通长两翼古典白色挑檐线脚 + 屋顶暗青脊梁
+  const b3WingEaveF = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(125.4, 0.56, 1.25)), classicStoneMat)
+  b3WingEaveF.position.set(0, 18.25, 9.05)
+  const b3WingEaveB = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(125.4, 0.56, 1.25)), classicStoneMat)
+  b3WingEaveB.position.set(0, 18.25, -11.25)
+  const b3Ridge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(120.0, 0.52, 0.85)), slateCrownMat)
+  b3Ridge.position.set(0, 24.45, -1.1)
+  // 国旗广场正面 6 根三层高古典通柱 + 宏伟门廊雨棚与大台阶
+  const b3PorticoTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(20.6, 0.68, 4.4)), classicStoneMat)
+  b3PorticoTop.position.set(0, 15.85, 10.65)
+  const b3EntryCanopy = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(18.2, 0.45, 3.6)), heroBronzeMat)
+  b3EntryCanopy.position.set(0, 4.85, 11.4)
+  b3Sculpt.add(b3CrownBase, b3Pediment, b3PedimentCap, b3WingEaveF, b3WingEaveB, b3Ridge, b3PorticoTop, b3EntryCanopy)
+  for (const bx of [-8.8, -5.4, -2.0, 2.0, 5.4, 8.8]) {
+    const col = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.42, 0.48, 15.2, 10)), classicStoneMat)
+    col.position.set(bx, 8.0, 11.45)
+    col.castShadow = true
+    b3Sculpt.add(col)
+  }
+  // 两翼屋面 6 座经典欧式老虎窗采光亭
+  for (const dx of [-46, -30, -18, 18, 30, 46]) {
+    const dormer = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.4, 1.85, 4.2)), classicStoneMat)
+    dormer.position.set(dx, 20.6, 3.2)
+    const dormerCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.9, 0.34, 4.7)), slateCrownMat)
+    dormerCap.position.set(dx, 21.65, 3.2)
+    b3Sculpt.add(dormer, dormerCap)
+  }
+  b3Sculpt.traverse((o) => { o.frustumCulled = false })
+  b3.add(b3Sculpt)
+
   const b3Glow = new THREE.Group()
   const b3Center = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(34.0, 0.30, 0.34)), warmCoveMat)
   b3Center.position.set(0, 23.0, 9.12)
-  const b3Canopy = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(12.2, 0.26, 0.65)), warmArchMat)
-  b3Canopy.position.set(0, 4.65, 11.2)
+  const b3Canopy = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(17.6, 0.26, 0.45)), warmArchMat)
+  b3Canopy.position.set(0, 4.65, 13.0)
   for (const m of [b3Center, b3Canopy]) {
     m.frustumCulled = false
     b3Glow.add(m)
@@ -1017,6 +1403,120 @@ export function buildXiyuanHeroArchitecture(
   b3.add(b3SouthPlaza)
   if (reflections) reflections.register(b3SouthPlaza)
   root.add(b3)
+
+  // =========================================================================
+  // 2b. 西苑体育馆大跨度拉丝钛钢拱肋屋面 + 4 号行政楼 / 5 号车辆学院 / 北苑餐厅精雕冠冕
+  // =========================================================================
+  const xGymSteelMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x7c92ac,
+      roughness: 0.25,
+      metalness: 0.84,
+      envMapIntensity: 2.25
+    })
+  )
+  colorSwitched.push({ mat: xGymSteelMat, day: 0xc2ccd6, night: 0x7c92ac })
+
+  const xGym = new THREE.Group()
+  xGym.name = 'xiyuan-gym-arches'
+  xGym.position.set(-167.69, 0, 258.48)
+  xGym.rotation.y = (70.47 * Math.PI) / 180
+  xGym.scale.setScalar(0.90)
+  const xGymLights = new THREE.Group()
+  // 7 榀大跨抛物线拉丝钢拱桁架飞跃体育馆屋面
+  const gymSegs = 6
+  const gymSpanX = 72.0
+  const gymRise = 3.8
+  for (let a = 0; a < 7; a++) {
+    const az = -28.0 + (a * 46.0) / 6
+    for (let s = 0; s < gymSegs; s++) {
+      const t0 = -1 + (2 * s) / gymSegs
+      const t1 = -1 + (2 * (s + 1)) / gymSegs
+      const x0 = t0 * (gymSpanX * 0.49)
+      const x1 = t1 * (gymSpanX * 0.49)
+      const y0 = 19.2 + gymRise * (1 - t0 * t0)
+      const y1 = 19.2 + gymRise * (1 - t1 * t1)
+      const chord = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.3, 0.78, 0.72)),
+        xGymSteelMat
+      )
+      chord.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, az)
+      chord.rotation.z = Math.atan2(y1 - y0, x1 - x0)
+      xGym.add(chord)
+    }
+  }
+  for (const sx of [-16.0, 0, 16.0]) {
+    const skyRib = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.52, 0.22, 46.0)), subtleSkyGlowMat)
+    skyRib.position.set(sx, sx === 0 ? 23.1 : 22.2, -5.0)
+    xGymLights.add(skyRib)
+  }
+  // 体育馆正门悬挑大钢玻璃雨棚
+  const gymCanopy = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(26.0, 0.55, 6.2)), xGymSteelMat)
+  gymCanopy.position.set(0, 6.1, 27.2)
+  const gymCanopyGlow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(24.5, 0.20, 0.36)), warmCoveMat)
+  gymCanopyGlow.position.set(0, 5.75, 29.8)
+  xGym.add(gymCanopy)
+  xGymLights.add(gymCanopyGlow)
+  xGym.traverse((o) => { o.frustumCulled = false })
+  xGymLights.traverse((o) => { o.frustumCulled = false })
+  nightOnlyNodes.push(xGymLights)
+  xGym.add(xGymLights)
+  root.add(xGym)
+
+  // 西苑 4 号行政楼（w-370032632）+ 5 号车辆学院（w-370032573）+ 北苑餐厅（w-367116407）冠冕与门廊精雕
+  const addSecondaryHeroCrown = (
+    cx: number,
+    cz: number,
+    rotDeg: number,
+    w: number,
+    d: number,
+    roofY: number,
+    frontZ: number
+  ) => {
+    const g = new THREE.Group()
+    g.position.set(cx, 0, cz)
+    g.rotation.y = (rotDeg * Math.PI) / 180
+    const ng = new THREE.Group()
+    // 顶部石材挑檐与玻璃采光脊
+    const eaveF = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w + 1.0, 0.52, 1.1)), classicStoneMat)
+    eaveF.position.set(0, roofY, frontZ)
+    const eaveB = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w + 1.0, 0.52, 1.1)), classicStoneMat)
+    eaveB.position.set(0, roofY, frontZ - d)
+    const skyBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w * 0.42, 1.35, 5.2)), slateCrownMat)
+    skyBase.position.set(0, roofY + 0.72, frontZ - d * 0.5)
+    const skyGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w * 0.38, 0.75, 4.4)), heroSkylightGlassMat)
+    skyGlass.position.set(0, roofY + 1.52, frontZ - d * 0.5)
+    // 门厅深铜雨棚 + 两根石柱
+    const can = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(12.4, 0.42, 3.6)), heroBronzeMat)
+    can.position.set(0, 4.65, frontZ + 1.8)
+    const canGlow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(11.6, 0.18, 0.28)), warmArchMat)
+    canGlow.position.set(0, 4.38, frontZ + 3.4)
+    g.add(eaveF, eaveB, skyBase, skyGlass, can)
+    for (const sx of [-5.2, 5.2]) {
+      const col = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.32, 0.36, 4.5, 8)), classicStoneMat)
+      col.position.set(sx, 2.25, frontZ + 3.1)
+      g.add(col)
+    }
+    ng.add(canGlow)
+    g.traverse((o) => { o.frustumCulled = false })
+    ng.traverse((o) => { o.frustumCulled = false })
+    nightOnlyNodes.push(ng)
+    g.add(ng)
+    root.add(g)
+  }
+  addSecondaryHeroCrown(-124.84, 113.03, -18.73, 56.8, 15.0, 21.1, 3.7)   // 西苑 4 号楼
+  addSecondaryHeroCrown(-128.76, 171.01, -17.69, 64.0, 19.5, 19.05, 8.6)  // 西苑 5 号楼（车辆学院）
+  addSecondaryHeroCrown(22.58, -243.50, -19.43, 37.5, 28.0, 13.75, 14.2)  // 西苑北苑餐厅
+
+  // (2c) 延迟按帧挂载西苑全区 68 栋建筑真实多边形贴合超精细构件包（仅 6 个静态合并 Draw Call，不阻塞首帧！）
+  let xiyuanCampusDetails: ReturnType<typeof buildCampusArchitecturalDetails> | null = null
+  let xyLatestDark = initialDark
+  const mountCampusDetails = (): THREE.Object3D | null => {
+    if (xiyuanCampusDetails) return xiyuanCampusDetails.group
+    xiyuanCampusDetails = buildCampusArchitecturalDetails('xiyuan', [112.3674, 34.6634], xyLatestDark, nightUniform)
+    root.add(xiyuanCampusDetails.group)
+    return xiyuanCampusDetails.group
+  }
 
   // =========================================================================
   // 3. 真实 PBR 拉丝钛钢 + 反光玻璃护栏「西苑人行天桥」（精确对齐 OSM w-1033172216..2220）
@@ -1121,7 +1621,10 @@ export function buildXiyuanHeroArchitecture(
     ramp.castShadow = true
     overpass.add(ramp)
   }
-  overpass.traverse((o) => { o.frustumCulled = false })
+  overpass.traverse((o) => {
+    o.frustumCulled = false
+    if (o instanceof THREE.Mesh) o.layers.set(2)
+  })
   root.add(overpass)
 
   // =========================================================================
@@ -1183,16 +1686,35 @@ export function buildXiyuanHeroArchitecture(
     if (reflections) reflections.register(mesh)
   }
 
+  // 西苑地标附着细节（绿篱/天窗/冠饰）统一置入 Layer 2，平面湿石板倒影专注反射主楼立面与亮窗
+  const xyMirrorTargets: THREE.Object3D[] = []
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return
+    if (o.layers.isEnabled(1)) return
+    if (o.material === hedgeMat || o.material === heroSkylightGlassMat) {
+      o.layers.set(2)
+    } else if (o.layers.isEnabled(0)) {
+      xyMirrorTargets.push(o)
+    }
+  })
+
   const applyDark = (isDark: boolean) => {
+    xyLatestDark = isDark
     for (const node of nightOnlyNodes) node.visible = isDark
     for (const entry of colorSwitched) entry.mat.color.setHex(isDark ? entry.night : entry.day)
+    xiyuanCampusDetails?.applyDark(isDark)
+    heroSkylightGlassMat.emissiveIntensity = isDark ? 0.34 : 0.0
+    heroSkylightGlassMat.color.setHex(isDark ? 0x1a304a : 0x7ea7c8)
   }
   applyDark(initialDark)
 
   return {
     group: root,
+    mirrorTargets: xyMirrorTargets,
+    mountCampusDetails,
     applyDark,
     dispose() {
+      xiyuanCampusDetails?.dispose()
       ownedGeos.forEach((g) => g.dispose())
       ownedMats.forEach((m) => m.dispose())
       glowTex?.dispose()

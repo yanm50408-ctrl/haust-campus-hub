@@ -159,6 +159,8 @@ export class KaiyuanReflections {
   private readonly sampler = { value: null as THREE.Texture | null }
   private target: THREE.WebGLRenderTarget | null = null
   private dirty = true
+  private enabled = false
+  private lastRenderMs = 0
 
   surface(kind: 'lake' | 'granite', night: { value: number }, opts?: { feather?: boolean; sheenBoost?: number }) {
     const feather = Boolean(opts?.feather)
@@ -202,15 +204,63 @@ export class KaiyuanReflections {
 
   invalidate() { this.dirty = true }
 
+  /** 首帧楼宇绘制完毕并异步预编译反射着色器后，再启用平面镜面反射，杜绝开图首帧卡顿 */
+  enable() {
+    this.enabled = true
+    this.dirty = true
+  }
+
+  /** 在后台 GPU 线程并行预编译仅 Layer 0 核心楼宇的反射目标着色器，零主线程卡顿 */
+  async warmCompileAsync(renderer: THREE.WebGLRenderer, layer0Targets: THREE.Object3D[], scene: THREE.Scene) {
+    if (!layer0Targets.length || typeof renderer.compileAsync !== 'function') {
+      this.enable()
+      return
+    }
+    if (!this.target) {
+      const gl = renderer.getContext()
+      const maxBuf = Math.max(gl.drawingBufferWidth || 800, gl.drawingBufferHeight || 600)
+      const targetCap = maxBuf <= 1100 ? 360 : 580
+      const scale = Math.min(0.58, targetCap / maxBuf)
+      const w = Math.max(64, Math.round((gl.drawingBufferWidth || 800) * scale))
+      const h = Math.max(64, Math.round((gl.drawingBufferHeight || 600) * scale))
+      this.target = new THREE.WebGLRenderTarget(w, h, {
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter
+      })
+      this.sampler.value = this.target.texture
+    }
+    // 同步踢起 Layer 0 反射着色器编译后立即还原 RenderTarget，仅在微任务/定时器中无阻塞等待 GPU 线程就绪
+    const tasks: Promise<unknown>[] = []
+    const prev = renderer.getRenderTarget()
+    try {
+      renderer.setRenderTarget(this.target)
+      for (const obj of layer0Targets) {
+        tasks.push(renderer.compileAsync(obj, this.mirror, scene))
+      }
+    } finally {
+      renderer.setRenderTarget(prev)
+    }
+    try {
+      await Promise.all(tasks)
+    } catch {}
+    this.enable()
+  }
+
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, clip: THREE.Matrix4, zoom: number, minZoom = 16.25) {
-    this.strength.value = 0
-    if (zoom <= minZoom) return
+    if (!this.enabled || zoom <= minZoom) {
+      this.strength.value = 0
+      return
+    }
     this.frustum.setFromProjectionMatrix(clip)
-    if (!this.bounds.some(box => this.frustum.intersectsBox(box))) return
+    if (!this.bounds.some(box => this.frustum.intersectsBox(box))) {
+      this.strength.value = 0
+      return
+    }
     const gl = renderer.getContext()
     const maxBuf = Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight)
-    const targetCap = maxBuf <= 1100 ? 480 : 680
-    const scale = Math.min(.64, targetCap / maxBuf)
+    const isCompact = maxBuf <= 1100
+    const targetCap = isCompact ? 360 : 580
+    const scale = Math.min(isCompact ? 0.52 : 0.58, targetCap / maxBuf)
     const w = Math.max(1, Math.round(gl.drawingBufferWidth * scale))
     const h = Math.max(1, Math.round(gl.drawingBufferHeight * scale))
     if (!this.target) {
@@ -220,7 +270,13 @@ export class KaiyuanReflections {
       this.sampler.value = this.target.texture
     }
     this.strength.value = THREE.MathUtils.smoothstep(zoom, minZoom, minZoom + 0.75)
-    if (!this.dirty && this.previous.equals(clip) && this.target.width === w && this.target.height === h) return
+    const sizeMatch = this.target.width === w && this.target.height === h
+    if (!this.dirty && this.previous.equals(clip) && sizeMatch) return
+    // 拖拽/缩放连续运动期间按帧率节流刷新反射 FBO（移动端 95ms / 桌面 48ms），松手 moveend 时 invalidate 立即精绘一帧
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    const throttleMs = isCompact ? 95 : 48
+    if (!this.dirty && sizeMatch && this.lastRenderMs > 0 && now - this.lastRenderMs < throttleMs) return
+
     this.target.setSize(w, h)
     if (!syncCampusCamera(this.mirror, reflectedClip(clip, this.mirrorClip))) {
       this.strength.value = 0
@@ -234,6 +290,7 @@ export class KaiyuanReflections {
       renderer.clear(true, true, false)
       renderer.render(scene, this.mirror)
       this.previous.copy(clip)
+      this.lastRenderMs = now
       this.dirty = false
     } finally {
       renderer.setRenderTarget(prev)
