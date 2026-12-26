@@ -13,7 +13,7 @@ import {
   evaluateSprintMode,
   parseExamWindow
 } from '../src/lib/sprint-mode.ts'
-import { isHeroFireworksSeason } from '../src/lib/newyear2027.ts'
+import { isHeroFireworksSeason, isNewYear2027Window } from '../src/lib/newyear2027.ts'
 import { buildTermReport, formatTermReportText } from '../src/lib/term-report.ts'
 import { buildDemoBundle, buildDemoChaoxingDashboard } from '../src/demoData.ts'
 import type { Exam } from '../src/types'
@@ -105,6 +105,9 @@ test('hero fireworks holiday season and term mini-report builder compute accurat
   assert.equal(isHeroFireworksSeason(new Date(2026, 11, 31, 23, 59)), true)
   assert.equal(isHeroFireworksSeason(new Date(2027, 0, 1, 0, 1)), true)
   assert.equal(isHeroFireworksSeason(new Date(2027, 5, 15, 12, 0)), false)
+  assert.equal(isNewYear2027Window(new Date(2026, 11, 26, 15, 0)), true)
+  assert.equal(isNewYear2027Window(new Date(2027, 0, 5, 23, 0)), true)
+  assert.equal(isNewYear2027Window(new Date(2027, 4, 1, 12, 0)), false)
 
   const demo = buildDemoBundle()
   const cx = buildDemoChaoxingDashboard()

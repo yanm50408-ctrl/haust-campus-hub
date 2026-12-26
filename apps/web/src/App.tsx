@@ -54,10 +54,14 @@ import { ImmersiveUpdateView } from './components/ImmersiveUpdateView'
 import { Onboarding, type OnboardingRevealAction } from './components/Onboarding'
 import { TermReportModal } from './components/TermReportModal'
 import { FastCodeModal } from './components/FastCodeModal'
+import { useParcelImport } from './android/lib/parcel-import'
+import { DdlForceAlertModal } from './components/DdlForceAlertModal'
 import {
   evaluateAfterClassParcels,
   formatParcelNotification,
+  mergeParcelNotices,
   mergeParsedParcels,
+  type ParcelNotice,
   readParcelPrefs,
   readStoredParcels,
   writeParcelPrefs,
@@ -71,6 +75,7 @@ import {
   evaluateChaoxingDdl,
   formatDdlAlertNotification,
   readDdlRescuePrefs,
+  shouldTriggerForceDdlModal,
   writeDdlRescuePrefs,
   type DdlRescueItem,
   type DdlRescuePrefs
@@ -949,6 +954,7 @@ export default function App() {
   /* ---------------- 学习通 DDL 抢救条与 3 小时强提醒状态 ---------------- */
   const [chaoxingFilterTick, setChaoxingFilterTick] = useState(0)
   const [ddlPrefs, setDdlPrefs] = useState<DdlRescuePrefs>(() => readDdlRescuePrefs())
+  const [ddlForceModalManual, setDdlForceModalManual] = useState(false)
   const [pinnedDdlNotice, setPinnedDdlNotice] = useState<{
     title: string
     body: string
@@ -1033,6 +1039,10 @@ export default function App() {
         setSub(null)
         setTab('home')
         setParcelsOpen(true)
+      } else if (route === 'ddl-alert') {
+        setSub(null)
+        setTab('home')
+        setDdlForceModalManual(true)
       } else {
         setSub(null)
         setTab('home')
@@ -1931,36 +1941,45 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [onboardingOpen, demoMode, parcels, parcelPrefs, campusId, dormOrigin.name, syncPushSchedulesNow])
 
-  const handleAddParcels = useCallback((incoming: ParcelItem[]) => {
-    let addedCount = 0
-    setParcels((prev) => {
-      const { next, added } = mergeParsedParcels(prev, incoming)
-      addedCount = added.length
-      if (added.length > 0) writeStoredParcels(next)
-      return added.length > 0 ? next : prev
-    })
-    return addedCount
+  // 手动录入和通知回调可能在同一次渲染前到达，共用最新列表，防止覆盖彼此的修改。
+  const parcelItemsRef = useRef(parcels)
+  const saveParcels = useCallback((items: ParcelItem[], requireSuccess = false) => {
+    parcelItemsRef.current = writeStoredParcels(items, requireSuccess)
+    setParcels(parcelItemsRef.current)
   }, [])
+  const importParcelNotices = useCallback((pending: ParcelNotice[]) => {
+    const prevPendingCount = parcelItemsRef.current.filter((item) => !item.pickedUpAt).length
+    const merged = mergeParcelNotices(parcelItemsRef.current, pending, campusId)
+    saveParcels(merged, true)
+    const addedCount = merged.filter((item) => !item.pickedUpAt).length - prevPendingCount
+    if (addedCount > 0) {
+      toast(`已自动识别 ${addedCount} 个新取件码，按驿站分好组`)
+    }
+  }, [campusId, saveParcels, toast])
+  const parcelImport = useParcelImport(!onboardingOpen, importParcelNotices)
+
+  const handleAddParcels = useCallback((incoming: ParcelItem[]) => {
+    const { next, added } = mergeParsedParcels(parcelItemsRef.current, incoming)
+    if (added.length) saveParcels(next)
+    return added.length
+  }, [saveParcels])
 
   const handleToggleParcelPicked = useCallback((id: string) => {
-    setParcels((prev) => {
-      const next = prev.map((item) =>
-        item.id === id
-          ? { ...item, pickedUpAt: item.pickedUpAt ? undefined : new Date().toISOString() }
-          : item
-      )
-      return writeStoredParcels(next)
-    })
-  }, [])
+    saveParcels(parcelItemsRef.current.map((item) =>
+      item.id === id
+        ? { ...item, pickedUpAt: item.pickedUpAt ? undefined : new Date().toISOString() }
+        : item
+    ))
+  }, [saveParcels])
 
   const handleDeleteParcel = useCallback((id: string) => {
-    setParcels((prev) => writeStoredParcels(prev.filter((item) => item.id !== id)))
-  }, [])
+    saveParcels(parcelItemsRef.current.filter((item) => item.id !== id))
+  }, [saveParcels])
 
   const handleClearPickedParcels = useCallback(() => {
-    setParcels((prev) => writeStoredParcels(prev.filter((item) => !item.pickedUpAt)))
+    saveParcels(parcelItemsRef.current.filter((item) => !item.pickedUpAt))
     toast('已清空已取件记录')
-  }, [toast])
+  }, [saveParcels, toast])
 
   const handleChangeParcelPrefs = useCallback((next: ParcelPrefs) => {
     setParcelPrefs(writeParcelPrefs(next))
@@ -2060,21 +2079,52 @@ export default function App() {
     toast(`已标记「${item.title}」为已交（可在学习通页面恢复）`)
   }, [toast])
 
-  const handleSnoozeDdlItem = useCallback((item: DdlRescueItem) => {
-    setDdlPrefs((prev) =>
-      writeDdlRescuePrefs({
-        ...prev,
-        snoozedUntil: { ...prev.snoozedUntil, [item.key]: Date.now() + DDL_SNOOZE_MS }
-      })
-    )
-    toast(`已延后 30 分钟再强提醒「${item.title}」`)
+  const handleSnoozeDdlItems = useCallback((items: DdlRescueItem[], silent = false) => {
+    const until = Date.now() + DDL_SNOOZE_MS
+    setDdlPrefs((prev) => {
+      const nextSnoozed = { ...prev.snoozedUntil }
+      for (const item of items) nextSnoozed[item.key] = until
+      return writeDdlRescuePrefs({ ...prev, snoozedUntil: nextSnoozed })
+    })
+    setDdlForceModalManual(false)
+    if (!silent) {
+      toast(
+        items.length > 1
+          ? `已延后 30 分钟再强提醒这 ${items.length} 项任务`
+          : `已延后 30 分钟再强提醒「${items[0]?.title || '任务'}」`
+      )
+    }
   }, [toast])
+
+  const handleSnoozeDdlItem = useCallback((item: DdlRescueItem) => {
+    handleSnoozeDdlItems([item], false)
+  }, [handleSnoozeDdlItems])
+
+  const autoForceDdlItems = useMemo(
+    () =>
+      shouldTriggerForceDdlModal({
+        plan: ddlPlan,
+        prefs: ddlPrefs,
+        demoMode,
+        onboardingOpen,
+        splashOpen: newYearSplashMode !== 'off' || releaseWelcomeOpen,
+        nowMs: sprintClockMs
+      }),
+    [ddlPlan, ddlPrefs, demoMode, onboardingOpen, newYearSplashMode, releaseWelcomeOpen, sprintClockMs]
+  )
+
+  const forceDdlModalItems = useMemo(() => {
+    if (autoForceDdlItems.length > 0) return autoForceDdlItems
+    if (!ddlForceModalManual) return []
+    return ddlPlan.criticalItems.length > 0 ? ddlPlan.criticalItems : ddlPlan.items.slice(0, 3)
+  }, [autoForceDdlItems, ddlForceModalManual, ddlPlan.criticalItems, ddlPlan.items])
 
   const handleToggleDdlStrongAlert = useCallback(() => {
     setDdlPrefs((prev) => {
       const next = writeDdlRescuePrefs({ ...prev, strongAlert3h: !prev.strongAlert3h })
-      toast(next.strongAlert3h ? '已开启临近 3 小时强提醒（通知栏常驻抢救）' : '已关闭学习通 3 小时强提醒')
+      toast(next.strongAlert3h ? '已开启作业结束前 3 小时强制弹窗与通知提醒' : '已关闭学习通 3 小时强制提醒')
       if (!next.strongAlert3h) {
+        setDdlForceModalManual(false)
         void dismissDdlAlertNotification()
         setPinnedDdlNotice(null)
       }
@@ -3850,6 +3900,7 @@ export default function App() {
           onToggleDdlStrongAlert={handleToggleDdlStrongAlert}
           onPinDdlAlert={() => void handlePinDdlAlert()}
           onDismissDdlAlert={() => handleDismissDdlAlert(false)}
+          onOpenDdlForceModal={() => setDdlForceModalManual(true)}
           onOpenMentors={() => setSub('mentors')}
           onOpenFood={() => setSub('food')}
           onOpenGrades={openGrades}
@@ -3912,7 +3963,8 @@ export default function App() {
             onSnoozeItem: handleSnoozeDdlItem,
             onToggleStrongAlert: handleToggleDdlStrongAlert,
             onPinAlert: () => void handlePinDdlAlert(),
-            onDismissPinnedAlert: () => handleDismissDdlAlert(false)
+            onDismissPinnedAlert: () => handleDismissDdlAlert(false),
+            onOpenForceModal: () => setDdlForceModalManual(true)
           }}
         />
       )
@@ -3981,6 +4033,10 @@ export default function App() {
             toast('清除登录凭据失败，请重试')
             return
           }
+          let importStopped = true
+          await parcelImport.disable().catch(() => { importStopped = false })
+          saveParcels(parcelItemsRef.current.filter((item) => !item.id.startsWith('notice:')))
+          handleDismissPinnedParcel(true)
           resetSchool()
           await data.clearCache()
           await cancelAllNativePush(true)
@@ -3989,7 +4045,7 @@ export default function App() {
           clearChaoxingState()
           clearDiagnosticLogs()
           setStatus(null)
-          toast('已清除登录凭据与账号缓存')
+          toast(importStopped ? '已清除登录凭据与账号缓存' : '已清除凭据，请在系统设置中撤销通知使用权')
         }}
         onOpenTheme={() => setModal({ kind: 'theme' })}
         onChangeTheme={(t) => {
@@ -4187,6 +4243,7 @@ export default function App() {
         parcels={parcels}
         parcelPlan={parcelPlan}
         parcelPrefs={parcelPrefs}
+        parcelImport={parcelImport.controls}
         pinnedStationKey={pinnedParcelNotice?.stationKey ?? null}
         onAddParcels={handleAddParcels}
         onTogglePicked={handleToggleParcelPicked}
@@ -4208,7 +4265,7 @@ export default function App() {
                     className="parcel-pin-banner-body"
                     onClick={() => {
                       haptic('light')
-                      go('dashboard')
+                      setDdlForceModalManual(true)
                     }}
                   >
                     <span className="parcel-pin-banner-top">
@@ -4269,6 +4326,29 @@ export default function App() {
             document.body
           )
         : null}
+      <DdlForceAlertModal
+        open={forceDdlModalItems.length > 0}
+        items={forceDdlModalItems}
+        rescueTag={ddlPlan.rescueTag}
+        onOpenItem={(item) => {
+          handleSnoozeDdlItems([item], true)
+          if (demoMode) {
+            go('dashboard')
+            toast(`演示模式已跳至学习通，登录后点击「${item.title}」将直达提交页`)
+            return
+          }
+          openChaoxingItem(item.url, item.title)
+        }}
+        onMarkDone={(item) => {
+          handleMarkDdlDone(item)
+          if (forceDdlModalItems.length <= 1) setDdlForceModalManual(false)
+        }}
+        onSnoozeAll={(items) => handleSnoozeDdlItems(items, false)}
+        onDisableStrongAlert={() => {
+          setDdlForceModalManual(false)
+          if (ddlPrefs.strongAlert3h) handleToggleDdlStrongAlert()
+        }}
+      />
       <TermReportModal
         open={termReportOpen}
         report={termReportOpen ? buildTermReport({

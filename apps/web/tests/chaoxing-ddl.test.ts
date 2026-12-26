@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   buildDdlStrongAlertSchedules,
   DDL_SNOOZE_MS,
   evaluateChaoxingDdl,
   formatDdlAlertNotification,
   formatDdlCountdown,
-  resolveDdlDeadlineMs
+  resolveDdlDeadlineMs,
+  shouldTriggerForceDdlModal
 } from '../src/lib/chaoxing-ddl.ts'
 import { buildNativePushSchedules, DEFAULT_NATIVE_PUSH_PREFS } from '../src/android/lib/native-push.ts'
 import type { ChaoxingDashboard } from '../src/types.ts'
@@ -209,5 +211,78 @@ test('buildDdlStrongAlertSchedules & buildNativePushSchedules: 为临近 3 小�
   )
   const ddlPushItems = pushWithDdl.filter((p) => p.channel === 'haust_ddl')
   assert.equal(ddlPushItems.length, 2)
-  assert.ok(ddlPushItems.every((p) => p.route === 'dashboard' && p.ongoing === true))
+  assert.ok(ddlPushItems.every((p) => p.route === 'ddl-alert' && p.ongoing === true))
+})
+
+test('shouldTriggerForceDdlModal: 作业结束前 ≤3 小时自动触发强制弹窗，延后 30 分钟后静默、超期后再次强制弹出', () => {
+  const now = new Date(2026, 11, 27, 21, 30, 0).getTime()
+  const dash: ChaoxingDashboard = {
+    loggedIn: true,
+    fetchedAt: new Date(now).toISOString(),
+    works: [
+      {
+        workId: 'w-urgent',
+        courseId: 'c1',
+        clazzId: 'cl1',
+        course: '大学物理',
+        title: '热力学章节作业',
+        leftTime: '剩余2小时10分钟',
+        status: '待提交',
+        uncommitted: true,
+        url: 'https://mooc1-api.chaoxing.com/work/urgent'
+      }
+    ],
+    exams: []
+  }
+
+  const plan = evaluateChaoxingDdl({ dashboard: dash, nowMs: now })
+  // 真实登录态 + 开启 3h 强提醒 -> 自动弹出强制弹窗
+  const triggered = shouldTriggerForceDdlModal({
+    plan,
+    prefs: { strongAlert3h: true, snoozedUntil: {} },
+    demoMode: false,
+    onboardingOpen: false,
+    splashOpen: false,
+    nowMs: now
+  })
+  assert.equal(triggered.length, 1)
+  assert.equal(triggered[0].title, '热力学章节作业')
+
+  // 演示模式或关闭强提醒或引导页期间不自动打断
+  assert.equal(
+    shouldTriggerForceDdlModal({ plan, prefs: { strongAlert3h: true, snoozedUntil: {} }, demoMode: true, nowMs: now }).length,
+    0
+  )
+  assert.equal(
+    shouldTriggerForceDdlModal({ plan, prefs: { strongAlert3h: false, snoozedUntil: {} }, demoMode: false, nowMs: now }).length,
+    0
+  )
+
+  // 点击「30 分钟后再弹」后 15 分钟内静默，31 分钟后仍未交作业再次强制弹窗
+  const snoozed = { [triggered[0].key]: now + DDL_SNOOZE_MS }
+  const plan15m = evaluateChaoxingDdl({ dashboard: dash, snoozedUntil: snoozed, nowMs: now + 15 * 60_000 })
+  assert.equal(
+    shouldTriggerForceDdlModal({ plan: plan15m, prefs: { strongAlert3h: true, snoozedUntil: snoozed }, nowMs: now + 15 * 60_000 }).length,
+    0
+  )
+  const plan31m = evaluateChaoxingDdl({ dashboard: dash, snoozedUntil: snoozed, nowMs: now + 31 * 60_000 })
+  assert.equal(
+    shouldTriggerForceDdlModal({ plan: plan31m, prefs: { strongAlert3h: true, snoozedUntil: snoozed }, nowMs: now + 31 * 60_000 }).length,
+    1
+  )
+})
+
+test('Android native phone popup registers DdlAlertActivity with lockscreen/overlay capabilities & haust_ddl_v2 channel', () => {
+  const manifest = readFileSync(new URL('../../../mobile/android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
+  const receiver = readFileSync(new URL('../../../mobile/android/app/src/main/java/cn/edu/haust/campusassistant/NativePushReceiver.java', import.meta.url), 'utf8')
+  const activity = readFileSync(new URL('../../../mobile/android/app/src/main/java/cn/edu/haust/campusassistant/DdlAlertActivity.java', import.meta.url), 'utf8')
+
+  assert.ok(manifest.includes('android:name=".DdlAlertActivity"'))
+  assert.ok(manifest.includes('android:showWhenLocked="true"'))
+  assert.ok(manifest.includes('android:turnScreenOn="true"'))
+  assert.ok(manifest.includes('android.permission.USE_FULL_SCREEN_INTENT'))
+  assert.ok(manifest.includes('android.permission.SYSTEM_ALERT_WINDOW'))
+  assert.ok(receiver.includes('haust_ddl_v2') && receiver.includes('DdlAlertActivity.class'))
+  assert.ok(receiver.includes('setFullScreenIntent') && receiver.includes('Settings.canDrawOverlays'))
+  assert.ok(activity.includes('setShowWhenLocked(true)') && activity.includes('setFinishOnTouchOutside(false)'))
 })

@@ -401,6 +401,7 @@ export function Dashboard(props: {
     onToggleStrongAlert: () => void
     onPinAlert: () => void
     onDismissPinnedAlert: () => void
+    onOpenForceModal?: () => void
   }
 }) {
   const [section, setSection] = useState<Section>('todo')
@@ -1042,6 +1043,8 @@ export function Dashboard(props: {
               onToggleStrongAlert={props.ddlRescue.onToggleStrongAlert}
               onPinAlert={props.ddlRescue.onPinAlert}
               onDismissPinnedAlert={props.ddlRescue.onDismissPinnedAlert}
+              onOpenForceModal={props.ddlRescue.onOpenForceModal}
+              onToast={props.onToast}
             />
           ) : hero ? (
             <button

@@ -11,7 +11,7 @@ import type { AirconElectricityResult } from '../../types/aircon-electricity.ts'
 import type { DormElectricityResult } from '../../types/dorm-electricity.ts'
 
 export type NativePushChannel = 'haust_course' | 'haust_exam' | 'haust_power' | 'haust_digest' | 'haust_parcel' | 'haust_ddl'
-export type NativePushRoute = 'home' | 'schedule' | 'exam' | 'dashboard' | 'resources' | 'notices' | 'chargers' | 'parcels'
+export type NativePushRoute = 'home' | 'schedule' | 'exam' | 'dashboard' | 'resources' | 'notices' | 'chargers' | 'parcels' | 'ddl-alert'
 export type LiveChipMode = 'countdown' | 'room' | 'course'
 
 export interface NativePushScheduleItem {
@@ -69,6 +69,8 @@ export interface NativePushStatus {
   liveUpdatesAllowed: boolean
   dndAccessGranted: boolean
   ignoringBatteryOptimizations: boolean
+  canDrawOverlays?: boolean
+  canUseFullScreenIntent?: boolean
   hideFromRecents?: boolean
   liveSessionCount: number
   scheduledCount: number
@@ -103,6 +105,14 @@ type NativePushPluginContract = {
   openExactAlarmSettings(): Promise<{ opened: boolean }>
   openDndSettings(): Promise<{ opened: boolean }>
   openBatterySettings(): Promise<{ opened: boolean }>
+  openOverlaySettings(): Promise<{ opened: boolean }>
+  openFullScreenIntentSettings(): Promise<{ opened: boolean }>
+  scheduleDdlPopupTest(opts?: { delaySeconds?: number; title?: string; body?: string }): Promise<{
+    scheduled: boolean
+    exact?: boolean
+    triggerAt?: number
+    canDrawOverlays?: boolean
+  }>
   setHideFromRecents(opts: { enabled: boolean }): Promise<{ enabled: boolean }>
   sendLivePreview(): Promise<{ started: boolean }>
   sendNoticeDigestTest(): Promise<{ sent: boolean; count: number }>
@@ -567,7 +577,7 @@ export function buildNativePushSchedules(
         channel: 'haust_ddl',
         title: d.title,
         body: d.body,
-        route: 'dashboard',
+        route: 'ddl-alert',
         ongoing: d.ongoing
       })
     }
@@ -894,7 +904,7 @@ export async function pinDdlAlertNotificationNow(title: string, body: string): P
       channel: 'haust_ddl',
       title,
       body,
-      route: 'dashboard',
+      route: 'ddl-alert',
       ongoing: true
     })
     return Boolean(res.sent)
@@ -910,6 +920,40 @@ export async function dismissDdlAlertNotification(): Promise<void> {
     await NativePush.cancelNotification({ id: DDL_ALERT_NOTIFICATION_ID })
   } catch {
     /* ignore */
+  }
+}
+
+/** 打开 Android「显示在其他应用上层（悬浮窗）」权限页，用于锁屏/刷其他 App 时直接弹出 DDL 强提醒卡片 */
+export async function openNativeOverlaySettings(): Promise<boolean> {
+  if (!isAndroidNativePushSupported()) return false
+  try {
+    return Boolean((await NativePush.openOverlaySettings()).opened)
+  } catch {
+    return false
+  }
+}
+
+/** 打开 Android 14+「全屏通知」权限页，用于息屏/锁屏直接点亮屏幕弹出 DDL 强提醒卡片 */
+export async function openNativeFullScreenIntentSettings(): Promise<boolean> {
+  if (!isAndroidNativePushSupported()) return false
+  try {
+    return Boolean((await NativePush.openFullScreenIntentSettings()).opened)
+  } catch {
+    return false
+  }
+}
+
+/** 预约 N 秒后触发一次真实的手机端原生 DDL 强制弹窗测试（点完切回桌面或锁屏即可实测） */
+export async function scheduleNativeDdlPopupTest(opts?: {
+  delaySeconds?: number
+  title?: string
+  body?: string
+}): Promise<{ scheduled: boolean; exact?: boolean; triggerAt?: number; canDrawOverlays?: boolean }> {
+  if (!isAndroidNativePushSupported()) return { scheduled: false }
+  try {
+    return await NativePush.scheduleDdlPopupTest(opts)
+  } catch {
+    return { scheduled: false }
   }
 }
 
@@ -1024,7 +1068,7 @@ export async function consumePendingPushRoute(): Promise<NativePushRoute | null>
   if (!isAndroidNativePushSupported()) return null
   try {
     const { route } = await NativePush.consumePendingRoute()
-    if (route === 'home' || route === 'schedule' || route === 'exam' || route === 'dashboard' || route === 'resources' || route === 'notices' || route === 'chargers' || route === 'parcels') {
+    if (route === 'home' || route === 'schedule' || route === 'exam' || route === 'dashboard' || route === 'resources' || route === 'notices' || route === 'chargers' || route === 'parcels' || route === 'ddl-alert') {
       return route
     }
     return null
@@ -1040,7 +1084,7 @@ export function subscribeNativePushRoute(cb: (route: NativePushRoute) => void): 
   void NativePush.addListener('pushRoute', (ev) => {
     if (!active) return
     const route = ev?.route
-    if (route === 'home' || route === 'schedule' || route === 'exam' || route === 'dashboard' || route === 'resources' || route === 'notices' || route === 'chargers' || route === 'parcels') {
+    if (route === 'home' || route === 'schedule' || route === 'exam' || route === 'dashboard' || route === 'resources' || route === 'notices' || route === 'chargers' || route === 'parcels' || route === 'ddl-alert') {
       cb(route)
     }
   }).then((h) => {

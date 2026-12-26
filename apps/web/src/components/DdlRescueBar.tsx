@@ -8,10 +8,21 @@ import {
   ChevronUp,
   Clock3,
   ExternalLink,
-  Flame
+  Flame,
+  ShieldAlert,
+  Smartphone
 } from 'lucide-react'
 import { haptic } from '../haptics'
 import {
+  getNativePushStatus,
+  isAndroidNativePushSupported,
+  openNativeFullScreenIntentSettings,
+  openNativeOverlaySettings,
+  scheduleNativeDdlPopupTest,
+  type NativePushStatus
+} from '../android/lib/native-push'
+import {
+  formatDdlAlertNotification,
   formatDdlCountdown,
   type DdlRescueItem,
   type DdlRescuePlan,
@@ -29,7 +40,9 @@ export function DdlRescueBar({
   onSnoozeItem,
   onToggleStrongAlert,
   onPinAlert,
-  onDismissPinnedAlert
+  onDismissPinnedAlert,
+  onOpenForceModal,
+  onToast
 }: {
   plan: DdlRescuePlan
   prefs: DdlRescuePrefs
@@ -42,9 +55,32 @@ export function DdlRescueBar({
   onToggleStrongAlert: () => void
   onPinAlert: () => void
   onDismissPinnedAlert: () => void
+  onOpenForceModal?: () => void
+  onToast?: (msg: string) => void
 }) {
   const [expanded, setExpanded] = useState(false)
   const [tickNow, setTickNow] = useState(() => Date.now())
+  const [nativeStatus, setNativeStatus] = useState<NativePushStatus | null>(null)
+  const isAndroid = isAndroidNativePushSupported()
+
+  useEffect(() => {
+    if (!expanded || !isAndroid) return
+    let active = true
+    const refresh = () => {
+      void getNativePushStatus().then((st) => {
+        if (active) setNativeStatus(st)
+      })
+    }
+    refresh()
+    const onVis = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      active = false
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [expanded, isAndroid])
 
   // 仅当存在 ≤3 小时紧急 DDL 时开启 1 秒精准跳秒倒计时，避免无谓重渲染
   useEffect(() => {
@@ -213,8 +249,8 @@ export function DdlRescueBar({
 
           <div className="ddl-drawer-foot">
             <div className="ddl-pref-copy">
-              <b>临近 3 小时强提醒</b>
-              <small>剩 3h / 1h 自动常驻通知栏，防止睡前忘交</small>
+              <b>临近 3 小时强制弹窗与手机弹屏</b>
+              <small>剩 3h / 1h 锁屏亮屏弹窗、桌面上层悬浮弹窗 + 常驻通知栏</small>
             </div>
             <button
               type="button"
@@ -231,6 +267,78 @@ export function DdlRescueBar({
             </button>
           </div>
 
+          {isAndroid ? (
+            <div className="ddl-phone-perm-strip">
+              <div className="ddl-phone-perm-copy">
+                <b>
+                  <Smartphone aria-hidden="true" />
+                  <span>
+                    {nativeStatus?.canDrawOverlays && nativeStatus?.canUseFullScreenIntent !== false
+                      ? '手机锁屏与桌面上层弹窗已就绪'
+                      : '开启手机桌面上层 / 锁屏弹窗权限'}
+                  </span>
+                </b>
+                <small>
+                  {nativeStatus?.canDrawOverlays
+                    ? '刷微信/抖音或锁屏时，截止前 3 小时也会直接弹出原生抢救卡片'
+                    : '授权「显示在其他应用上层」后，切到桌面或刷其他 App 也能直接弹屏'}
+                </small>
+              </div>
+              <div className="ddl-phone-perm-ops">
+                {!nativeStatus?.canDrawOverlays ? (
+                  <button
+                    type="button"
+                    className="ddl-perm-btn is-accent"
+                    onClick={() => {
+                      haptic('light')
+                      void openNativeOverlaySettings()
+                    }}
+                  >
+                    <ShieldAlert aria-hidden="true" />
+                    <span>开桌面上层弹窗</span>
+                  </button>
+                ) : null}
+                {nativeStatus && nativeStatus.canUseFullScreenIntent === false ? (
+                  <button
+                    type="button"
+                    className="ddl-perm-btn is-accent"
+                    onClick={() => {
+                      haptic('light')
+                      void openNativeFullScreenIntentSettings()
+                    }}
+                  >
+                    <span>开锁屏全屏弹窗</span>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="ddl-perm-btn"
+                  onClick={() => {
+                    haptic('light')
+                    const sample = formatDdlAlertNotification(plan.items.slice(0, 2))
+                    void scheduleNativeDdlPopupTest({
+                      delaySeconds: 5,
+                      title: sample.title,
+                      body: sample.body
+                    }).then((res) => {
+                      if (res.scheduled) {
+                        onToast?.(
+                          res.canDrawOverlays
+                            ? '已预约 5 秒后手机弹窗，请立刻切回桌面或锁屏体验！'
+                            : '已预约 5 秒后强提醒弹窗（锁屏直接弹屏；桌面弹屏建议先开桌面上层权限）'
+                        )
+                      } else {
+                        onToast?.('预约测试失败，请检查系统通知权限')
+                      }
+                    })
+                  }}
+                >
+                  <span>5 秒测手机弹窗</span>
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           {!inDashboard && onOpenDashboard ? (
             <div className="ddl-drawer-links">
               <button
@@ -243,8 +351,21 @@ export function DdlRescueBar({
                 }}
               >
                 <BellRing aria-hidden="true" />
-                <span>{pinnedAlert ? '撤下通知栏强提醒' : '立刻顶到通知栏'}</span>
+                <span>{pinnedAlert ? '撤下通知栏强提醒' : '顶到通知栏'}</span>
               </button>
+              {onOpenForceModal ? (
+                <button
+                  type="button"
+                  className="ddl-foot-link is-alert"
+                  onClick={() => {
+                    haptic('light')
+                    onOpenForceModal()
+                  }}
+                >
+                  <Flame aria-hidden="true" />
+                  <span>预览 3h 强弹窗</span>
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="ddl-foot-link is-primary"
@@ -253,7 +374,7 @@ export function DdlRescueBar({
                   onOpenDashboard()
                 }}
               >
-                <span>进入学习通全部待办</span>
+                <span>进入学习通</span>
                 <ChevronRight aria-hidden="true" />
               </button>
             </div>

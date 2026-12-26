@@ -13,6 +13,7 @@ import {
   X
 } from 'lucide-react'
 import { useAndroidBack } from '../hooks'
+import type { ParcelImportControls } from '../android/lib/parcel-import'
 import { haptic } from '../haptics'
 import { Icon } from '../icons'
 import { trackAppEvent } from '../lib/dau'
@@ -137,6 +138,42 @@ const ORDER_ENTRIES: FastCodeEntry[] = [
   }
 ]
 
+function ParcelImportCard({ controls }: { controls: NonNullable<ParcelImportControls> }) {
+  const { enabled, granted, connected, configure, busy, error, refresh } = controls
+  const state = !enabled ? '未开启' : !granted ? '待授权' : connected ? '已开启' : '等待系统连接'
+  const stateTone = !enabled ? 'is-off' : granted && connected ? 'is-live' : 'is-warn'
+  return (
+    <section className={`fc-import-box fc-auto-import ${stateTone}`} aria-label="自动识别取件码">
+      <div className="fc-dismissal-copy">
+        <div className="fc-auto-head">
+          <b aria-live="polite"><Package aria-hidden="true" /><span>菜鸟 · 淘宝自动取件码</span></b>
+          <span className={`fc-auto-pill ${stateTone}`}>{state}</span>
+        </div>
+        <small>
+          {enabled && granted
+            ? '新通知里有取件码就自动加入下方列表。只提示「点击查看」或隐藏号码时，请手动粘贴。'
+            : '安卓「通知使用权」可访问设备通知。只在本机识别菜鸟、淘宝新通知里的取件码，不读取短信，不保存或上传通知原文。'}
+        </small>
+        {enabled && !granted ? <small>请在系统设置中允许「河科汇 · 取件码自动识别」。</small> : null}
+        {enabled && granted && !connected ? <small>若一直未连接，请检查系统通知使用权和后台运行设置。</small> : null}
+        {!enabled && granted ? <small>已停止识别。可在系统设置中撤销通知使用权。</small> : null}
+        {error ? <small className="fc-auto-error" role="alert">{error}</small> : null}
+      </div>
+      <div className="fc-import-actions">
+        <button type="button" className="fc-clip-btn" disabled={busy} onClick={() => void configure(!enabled)}>
+          {enabled ? '关闭识别' : granted ? '开启自动识别' : '开启并去授权'}
+        </button>
+        {enabled || granted ? (
+          <button type="button" className="fc-sample-btn" disabled={busy} onClick={() => void configure()}>
+            {granted ? '系统权限' : '去授权'}
+          </button>
+        ) : null}
+        {error ? <button type="button" className="fc-sample-btn" disabled={busy} onClick={() => void refresh()}>重试</button> : null}
+      </div>
+    </section>
+  )
+}
+
 type ModalTab = 'parcels' | 'codes'
 
 export function FastCodeModal({
@@ -150,6 +187,7 @@ export function FastCodeModal({
   parcels,
   parcelPlan,
   parcelPrefs,
+  parcelImport,
   pinnedStationKey,
   onAddParcels,
   onTogglePicked,
@@ -171,6 +209,7 @@ export function FastCodeModal({
   parcels: ParcelItem[]
   parcelPlan: AfterClassParcelPlan
   parcelPrefs: ParcelPrefs
+  parcelImport?: ParcelImportControls
   pinnedStationKey: string | null
   onAddParcels: (items: ParcelItem[]) => number
   onTogglePicked: (id: string) => void
@@ -295,7 +334,7 @@ export function FastCodeModal({
         <div className="fc-head">
           <div>
             <h3 id="fc-title" className="pf-dialog-title">下课顺路取快递</h3>
-            <p className="fc-sub">粘贴短信自动按驿站分组 · 路过时顶在通知栏</p>
+            <p className="fc-sub">取件码按驿站分组 · 路过时顶在通知栏</p>
           </div>
           <button type="button" className="iconbtn fc-close" aria-label="关闭取件码窗口" onClick={onClose}>
             <Icon name="close" />
@@ -333,6 +372,7 @@ export function FastCodeModal({
         <div className="fc-scroll-body">
           {tab === 'parcels' ? (
             <div className="fc-parcel-pane">
+              {parcelImport ? <ParcelImportCard controls={parcelImport} /> : null}
               {/* 短信/剪贴板提取面板 */}
               <div className="fc-import-box">
                 <div className="fc-import-actions">
@@ -457,18 +497,20 @@ export function FastCodeModal({
                               <BellRing aria-hidden="true" />
                               <span>{isPinned ? '已顶置' : '顶通知栏'}</span>
                             </button>
-                            <button
-                              type="button"
-                              className="fc-nav-btn"
-                              aria-label={`在地图上查看${group.stationName}`}
-                              onClick={() => {
-                                haptic('light')
-                                onClose()
-                                onLocateStation(group.stationName)
-                              }}
-                            >
-                              <Compass aria-hidden="true" />
-                            </button>
+                            {group.poi ? (
+                              <button
+                                type="button"
+                                className="fc-nav-btn"
+                                aria-label={`在地图上查看${group.stationName}`}
+                                onClick={() => {
+                                  haptic('light')
+                                  onClose()
+                                  onLocateStation(group.stationName)
+                                }}
+                              >
+                                <Compass aria-hidden="true" />
+                              </button>
+                            ) : null}
                           </div>
                         </div>
 

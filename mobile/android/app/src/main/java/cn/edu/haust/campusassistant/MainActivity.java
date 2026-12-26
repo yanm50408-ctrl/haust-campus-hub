@@ -70,6 +70,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(DeviceAuthPlugin.class);
         registerPlugin(NativePushPlugin.class);
+        registerPlugin(ParcelImportPlugin.class);
         registerPlugin(CampusLiveIslandPlugin.class);
         registerPlugin(CampusWidgetPlugin.class);
         registerPlugin(CalendarSyncPlugin.class);

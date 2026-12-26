@@ -360,6 +360,24 @@ export function evaluateChaoxingDdl(opts: {
   }
 }
 
+export function shouldTriggerForceDdlModal(opts: {
+  plan: DdlRescuePlan
+  prefs: DdlRescuePrefs
+  demoMode?: boolean
+  onboardingOpen?: boolean
+  splashOpen?: boolean
+  nowMs?: number
+}): DdlRescueItem[] {
+  const nowMs = opts.nowMs ?? Date.now()
+  if (!opts.prefs.strongAlert3h || opts.demoMode || opts.onboardingOpen || opts.splashOpen) {
+    return []
+  }
+  return opts.plan.activeCriticalItems.filter((item) => {
+    const snoozeUntil = opts.prefs.snoozedUntil[item.key] ?? 0
+    return snoozeUntil <= nowMs
+  })
+}
+
 /** 生成顶在通知栏的学习通 DDL 3 小时强提醒标题与正文 */
 export function formatDdlAlertNotification(items: DdlRescueItem[]): { title: string; body: string } {
   const first = items[0]

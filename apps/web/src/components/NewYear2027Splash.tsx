@@ -19,7 +19,7 @@ export type NewYear2027SplashProps = {
 }
 
 export default function NewYear2027Splash({ previewMode = false, onFinish }: NewYear2027SplashProps) {
-  const durationSec = previewMode ? 10 : 6
+  const durationSec = previewMode ? 10 : 7
   const [fading, setFading] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(durationSec)
   const [phase, setPhase] = useState<Phase>('arrival')

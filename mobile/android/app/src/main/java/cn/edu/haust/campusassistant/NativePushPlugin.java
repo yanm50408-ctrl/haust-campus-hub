@@ -2,6 +2,7 @@ package cn.edu.haust.campusassistant;
 
 import android.Manifest;
 import android.app.AlarmManager;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -129,6 +130,97 @@ public class NativePushPlugin extends Plugin {
         }
         JSObject ret = new JSObject();
         ret.put("opened", opened);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openOverlaySettings(PluginCall call) {
+        Context ctx = getContext();
+        String pkg = ctx.getPackageName();
+        boolean opened = false;
+        Intent[] candidates = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? new Intent[]{
+                new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + pkg)),
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+        }
+                : new Intent[]{
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+        };
+        for (Intent intent : candidates) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(intent);
+                opened = true;
+                break;
+            } catch (Exception ignored) {
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("opened", opened);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openFullScreenIntentSettings(PluginCall call) {
+        Context ctx = getContext();
+        String pkg = ctx.getPackageName();
+        boolean opened = false;
+        Intent[] candidates = Build.VERSION.SDK_INT >= 34
+                ? new Intent[]{
+                new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + pkg)),
+                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg),
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+        }
+                : new Intent[]{
+                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg),
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+        };
+        for (Intent intent : candidates) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(intent);
+                opened = true;
+                break;
+            } catch (Exception ignored) {
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("opened", opened);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void scheduleDdlPopupTest(PluginCall call) {
+        Context ctx = getContext();
+        NativePushReceiver.ensureChannels(ctx);
+        int delaySec = Math.max(2, Math.min(60, call.getInt("delaySeconds", 5)));
+        String title = call.getString("title", "🚨 DDL 抢救（剩 3 小时）· 高等数学作业");
+        String body = call.getString("body", "[线上作业] 高等数学 · 今晚 23:59 截止，仅剩 3 小时，快点去交作业！");
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) {
+            JSObject ret = new JSObject();
+            ret.put("scheduled", false);
+            call.resolve(ret);
+            return;
+        }
+        long triggerAt = System.currentTimeMillis() + delaySec * 1000L;
+        boolean exact = NativePushReceiver.canUseExactAlarms(ctx);
+        PendingIntent pi = NativePushReceiver.buildAlarmPendingIntent(
+                ctx,
+                NativePushReceiver.DDL_NOTIFICATION_ID,
+                NativePushReceiver.CHANNEL_DDL,
+                title,
+                body,
+                "ddl-alert",
+                true,
+                PendingIntent.FLAG_UPDATE_CURRENT
+        );
+        NativePushReceiver.scheduleSingleAlarm(ctx, am, triggerAt, pi, exact, true);
+        JSObject ret = new JSObject();
+        ret.put("scheduled", true);
+        ret.put("exact", exact);
+        ret.put("triggerAt", triggerAt);
+        ret.put("canDrawOverlays", Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(ctx));
         call.resolve(ret);
     }
 
@@ -419,6 +511,14 @@ public class NativePushPlugin extends Plugin {
         ret.put("liveUpdatesAllowed", LiveCourseController.canPostPromotedLiveUpdates(ctx));
         ret.put("dndAccessGranted", LiveCourseController.isDndAccessGranted(ctx));
         ret.put("ignoringBatteryOptimizations", power != null && power.isIgnoringBatteryOptimizations(ctx.getPackageName()));
+        boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(ctx);
+        boolean canFullScreen = true;
+        if (Build.VERSION.SDK_INT >= 34) {
+            NotificationManager nmSys = ctx.getSystemService(NotificationManager.class);
+            canFullScreen = nmSys != null && nmSys.canUseFullScreenIntent();
+        }
+        ret.put("canDrawOverlays", canOverlay);
+        ret.put("canUseFullScreenIntent", canFullScreen);
         boolean hideFromRecents = ctx.getSharedPreferences(NativePushReceiver.PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(MainActivity.KEY_HIDE_FROM_RECENTS, false);
         ret.put("hideFromRecents", hideFromRecents);

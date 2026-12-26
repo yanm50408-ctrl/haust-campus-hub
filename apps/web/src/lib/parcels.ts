@@ -11,6 +11,7 @@ import type { CourseTable } from '../types.ts'
 
 export type ParcelBrandId =
   | 'cainiao'
+  | 'taobao'
   | 'sf'
   | 'jd'
   | 'jitu'
@@ -31,6 +32,7 @@ export type ParcelBrandMeta = {
 
 export const PARCEL_BRANDS: Record<ParcelBrandId, ParcelBrandMeta> = {
   cainiao: { id: 'cainiao', label: '菜鸟驿站', short: '菜鸟', accent: '#007aff' },
+  taobao: { id: 'taobao', label: '淘宝物流', short: '淘宝', accent: '#f65a17' },
   sf: { id: 'sf', label: '顺丰速运', short: '顺丰', accent: '#1f2937' },
   jd: { id: 'jd', label: '京东快递', short: '京东', accent: '#e1251b' },
   jitu: { id: 'jitu', label: '极兔速递', short: '极兔', accent: '#dc2626' },
@@ -159,9 +161,11 @@ export function readStoredParcels(): ParcelItem[] {
   )
 }
 
-export function writeStoredParcels(items: ParcelItem[]): ParcelItem[] {
+export function writeStoredParcels(items: ParcelItem[], requireSuccess = false): ParcelItem[] {
   const trimmed = items.slice(0, 60)
-  safeWriteJson(PARCELS_STORAGE_KEY, trimmed)
+  // 自动导入成功后会确认原生队列，不能吞掉配额不足等写入错误。
+  if (requireSuccess) localStorage.setItem(PARCELS_STORAGE_KEY, JSON.stringify(trimmed))
+  else safeWriteJson(PARCELS_STORAGE_KEY, trimmed)
   return trimmed
 }
 
@@ -437,6 +441,48 @@ export function mergeParsedParcels(existing: ParcelItem[], incoming: ParcelItem[
   }
 }
 
+/** 安卓只传取件所需的结构化字段，不接收整条通知。 */
+export type ParcelNotice = {
+  id: string
+  source: 'cainiao' | 'taobao'
+  code: string
+  station: string
+  time: number
+}
+
+export function mergeParcelNotices(existing: ParcelItem[], notices: ParcelNotice[], campus: MapCampusId): ParcelItem[] {
+  const next = [...existing]
+  for (const notice of notices) {
+    const { source, code, station, time } = notice
+    if ((source !== 'cainiao' && source !== 'taobao') || !Number.isFinite(time) ||
+        !/^[A-Z0-9-]{4,16}$/.test(code) || !/\d/.test(code) || /^\d{9,}$/.test(code.replaceAll('-', ''))) continue
+
+    const known = /^(?:乾园(?:小木屋)?|嘉园|菁园(?:6|11)|西苑(?:南门|东北角|西侧|北院))$/.test(station)
+    const location = known ? resolveParcelStation(station, source, campus) : null
+    const campusId = location?.campusId ?? (station === '西苑' ? 'xiyuan' : station === '开元' ? 'kaiyuan' : campus)
+    const item: ParcelItem = {
+      id: 'notice:' + notice.id,
+      code, brand: source, campusId,
+      stationName: location?.stationName ?? '取件点待确认',
+      poiId: location?.poi?.id,
+      nearGate: location?.nearGate,
+      createdAt: new Date(time).toISOString()
+    }
+
+    // 同一包裹可能先后收到淘宝、菜鸟和手动粘贴的消息。保留更具体的位置及已取件状态。
+    const index = next.findIndex((old) => old.id === item.id || (
+      old.code.toUpperCase() === code && (!station || old.campusId === campusId || !old.poiId) &&
+      (!old.poiId || !item.poiId || old.poiId === item.poiId) &&
+      (!old.pickedUpAt || time <= Date.parse(old.pickedUpAt) + 24 * 60 * 60 * 1000)
+    ))
+    if (index < 0) next.unshift(item)
+    else if (!next[index].poiId && item.poiId && !next[index].pickedUpAt) {
+      next[index] = { ...item, id: next[index].id, createdAt: next[index].createdAt }
+    }
+  }
+  return next.slice(0, 60)
+}
+
 function parseHmToday(hm: string, refDate: Date): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hm || '').trim())
   if (!m) return null
@@ -614,7 +660,7 @@ export function formatParcelNotification(
   let routeLead = ''
   if (group.isNearUser && group.nearUserMeters != null) {
     routeLead = `距驿站仅约 ${group.nearUserMeters}m，已将取件码置顶：`
-  } else if (dismissal) {
+  } else if (dismissal && group.walkMinutes != null) {
     const detourText =
       group.isOnTheWay && (group.detourMinutes ?? 0) <= 3
         ? `回${dormName || '宿舍'}顺路经过`

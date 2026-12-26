@@ -11,11 +11,11 @@ function formatLocalDay(d: Date): string {
 
 /**
  * 2027 元旦跨年定时窗口（本地时间）：
- * 2026-12-31 00:00:00 至 2027-01-03 23:59:59
+ * 2026-12-25 00:00:00 至 2027-01-05 23:59:59（覆盖跨年测试与元旦假期）
  */
 export function isNewYear2027Window(now = new Date()): boolean {
-  const start = new Date(2026, 11, 31, 0, 0, 0, 0).getTime()
-  const end = new Date(2027, 0, 3, 23, 59, 59, 999).getTime()
+  const start = new Date(2026, 11, 25, 0, 0, 0, 0).getTime()
+  const end = new Date(2027, 0, 5, 23, 59, 59, 999).getTime()
   const t = now.getTime()
   return t >= start && t <= end
 }

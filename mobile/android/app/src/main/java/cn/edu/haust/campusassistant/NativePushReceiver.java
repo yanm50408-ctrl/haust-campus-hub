@@ -12,6 +12,7 @@ import android.content.SharedPreferences;
 import android.graphics.BitmapFactory;
 import android.os.Build;
 import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
@@ -36,9 +37,14 @@ public class NativePushReceiver extends BroadcastReceiver {
     public static final String CHANNEL_POWER = "haust_power";
     public static final String CHANNEL_DIGEST = "haust_digest";
     public static final String CHANNEL_PARCEL = "haust_parcel";
-    public static final String CHANNEL_DDL = "haust_ddl";
+    public static final String CHANNEL_DDL = "haust_ddl_v2";
+    public static final String CHANNEL_DDL_LEGACY = "haust_ddl";
+
+    public static final int PARCEL_NOTIFICATION_ID = 20260777;
+    public static final int DDL_NOTIFICATION_ID = 20260778;
 
     public static final String ACTION_FIRE_PUSH = "cn.edu.haust.campusassistant.ACTION_FIRE_PUSH";
+    public static final String ACTION_SNOOZE_DDL = "cn.edu.haust.campusassistant.ACTION_SNOOZE_DDL";
     public static final String EXTRA_ID = "push_id";
     public static final String EXTRA_CHANNEL = "push_channel";
     public static final String EXTRA_TITLE = "push_title";
@@ -49,7 +55,23 @@ public class NativePushReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (context == null || intent == null) return;
-        if (!ACTION_FIRE_PUSH.equals(intent.getAction())) return;
+        String action = intent.getAction();
+        if (ACTION_SNOOZE_DDL.equals(action)) {
+            int id = intent.getIntExtra(EXTRA_ID, DDL_NOTIFICATION_ID);
+            String title = intent.getStringExtra(EXTRA_TITLE);
+            String body = intent.getStringExtra(EXTRA_BODY);
+            cancelNotificationById(context, id);
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (am != null && title != null && !title.trim().isEmpty()) {
+                long triggerAt = System.currentTimeMillis() + 30 * 60_000L;
+                PendingIntent pi = buildAlarmPendingIntent(
+                        context, DDL_NOTIFICATION_ID, CHANNEL_DDL, title, body == null ? "" : body, "ddl-alert", true, PendingIntent.FLAG_UPDATE_CURRENT
+                );
+                scheduleSingleAlarm(context, am, triggerAt, pi, canUseExactAlarms(context), true);
+            }
+            return;
+        }
+        if (!ACTION_FIRE_PUSH.equals(action)) return;
 
         withShortWakeLock(context, "fire_push", 5_000L, () -> {
             int id = intent.getIntExtra(EXTRA_ID, (int) (System.currentTimeMillis() & 0x7fffffff));
@@ -61,11 +83,11 @@ public class NativePushReceiver extends BroadcastReceiver {
             if (title == null || title.trim().isEmpty()) return;
 
             int notifyId = CHANNEL_PARCEL.equals(channel)
-                    ? 20260777
+                    ? PARCEL_NOTIFICATION_ID
                     : CHANNEL_DDL.equals(channel)
-                    ? 20260778
+                    ? DDL_NOTIFICATION_ID
                     : id;
-            showNotification(context, notifyId, channel, title, body == null ? "" : body, route == null ? "home" : route, ongoing);
+            showNotification(context, notifyId, channel, title, body == null ? "" : body, route == null ? "home" : route, ongoing, true);
             pruneExpiredSchedules(context);
         });
     }
@@ -93,9 +115,12 @@ public class NativePushReceiver extends BroadcastReceiver {
     }
 
     public static String sanitizeChannel(String raw) {
+        if (CHANNEL_DDL_LEGACY.equals(raw) || CHANNEL_DDL.equals(raw)) {
+            return CHANNEL_DDL;
+        }
         if (CHANNEL_COURSE.equals(raw) || CHANNEL_EXAM.equals(raw)
                 || CHANNEL_POWER.equals(raw) || CHANNEL_DIGEST.equals(raw)
-                || CHANNEL_PARCEL.equals(raw) || CHANNEL_DDL.equals(raw)) {
+                || CHANNEL_PARCEL.equals(raw)) {
             return raw;
         }
         return CHANNEL_COURSE;
@@ -112,7 +137,27 @@ public class NativePushReceiver extends BroadcastReceiver {
         createChannel(nm, CHANNEL_POWER, "低电量预警", "宿舍电费或空调电费低于设定阈值时提醒", NotificationManager.IMPORTANCE_HIGH);
         createChannel(nm, CHANNEL_DIGEST, "每日早报", "每日定时汇总今日课程安排与近期考试", NotificationManager.IMPORTANCE_DEFAULT);
         createChannel(nm, CHANNEL_PARCEL, "下课顺路取快递", "下课或接近驿站时将取件码置顶在通知栏，方便直接取件", NotificationManager.IMPORTANCE_HIGH);
-        createChannel(nm, CHANNEL_DDL, "学习通 DDL 3 小时强提醒", "作业或章节测验临近 3 小时截止时强提醒并常驻通知栏", NotificationManager.IMPORTANCE_HIGH);
+        createDdlAlarmChannel(nm);
+    }
+
+    private static void createDdlAlarmChannel(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        if (nm.getNotificationChannel(CHANNEL_DDL) != null) return;
+        NotificationChannel ch = new NotificationChannel(
+                CHANNEL_DDL,
+                "学习通 DDL 3 小时强制弹窗",
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        ch.setDescription("作业或章节测验结束前 3 小时弹出锁屏/悬浮强提醒并常驻通知栏");
+        ch.enableVibration(true);
+        ch.setVibrationPattern(new long[]{0L, 220L, 100L, 260L, 100L, 300L});
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        ch.setShowBadge(true);
+        try {
+            ch.setBypassDnd(true);
+        } catch (Exception ignored) {
+        }
+        nm.createNotificationChannel(ch);
     }
 
     private static void createSilentLiveChannel(NotificationManager nm, String id, String name, String desc) {
@@ -158,9 +203,22 @@ public class NativePushReceiver extends BroadcastReceiver {
             String route,
             boolean ongoing
     ) {
+        return showNotification(context, id, channelId, title, body, route, ongoing, false);
+    }
+
+    public static boolean showNotification(
+            Context context,
+            int id,
+            String channelId,
+            String title,
+            String body,
+            String route,
+            boolean ongoing,
+            boolean launchNativePopup
+    ) {
         ensureChannels(context);
         NotificationManagerCompat nm = NotificationManagerCompat.from(context);
-        if (!nm.areNotificationsEnabled()) return false;
+        boolean notifEnabled = nm.areNotificationsEnabled();
 
         Intent launch = new Intent(context, MainActivity.class);
         launch.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -170,12 +228,15 @@ public class NativePushReceiver extends BroadcastReceiver {
         PendingIntent contentIntent = PendingIntent.getActivity(context, id, launch, piFlags);
 
         String safeChannel = sanitizeChannel(channelId);
-        int priority = CHANNEL_DIGEST.equals(safeChannel)
+        boolean isDdl = CHANNEL_DDL.equals(safeChannel);
+        int priority = isDdl
+                ? NotificationCompat.PRIORITY_MAX
+                : CHANNEL_DIGEST.equals(safeChannel)
                 ? NotificationCompat.PRIORITY_DEFAULT
                 : NotificationCompat.PRIORITY_HIGH;
 
-        int accentColor = CHANNEL_DDL.equals(safeChannel) ? 0xFFFF3B30 : 0xFF007AFF;
-        Notification notification = new NotificationCompat.Builder(context, safeChannel)
+        int accentColor = isDdl ? 0xFFFF3B30 : 0xFF007AFF;
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, safeChannel)
                 .setSmallIcon(R.drawable.ic_stat_kexiaomiao)
                 .setLargeIcon(BitmapFactory.decodeResource(context.getResources(), R.mipmap.ic_launcher))
                 .setColor(accentColor)
@@ -185,21 +246,65 @@ public class NativePushReceiver extends BroadcastReceiver {
                 .setAutoCancel(!ongoing)
                 .setOngoing(ongoing)
                 .setPriority(priority)
-                .setCategory(CHANNEL_DDL.equals(safeChannel)
+                .setVisibility(isDdl ? NotificationCompat.VISIBILITY_PUBLIC : NotificationCompat.VISIBILITY_PRIVATE)
+                .setCategory(isDdl
                         ? NotificationCompat.CATEGORY_ALARM
                         : CHANNEL_COURSE.equals(safeChannel) || CHANNEL_EXAM.equals(safeChannel) || CHANNEL_PARCEL.equals(safeChannel)
                         ? NotificationCompat.CATEGORY_REMINDER
                         : NotificationCompat.CATEGORY_STATUS)
-                .setContentIntent(contentIntent)
-                .build();
+                .setContentIntent(contentIntent);
 
-        try {
-            nm.notify(id, notification);
-            return true;
-        } catch (SecurityException e) {
-            Log.w(TAG, "notify permission denied: " + e.getMessage());
-            return false;
+        Intent alertIntent = null;
+        if (isDdl) {
+            alertIntent = new Intent(context, DdlAlertActivity.class);
+            alertIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            alertIntent.putExtra(EXTRA_ID, id);
+            alertIntent.putExtra(EXTRA_TITLE, title);
+            alertIntent.putExtra(EXTRA_BODY, body);
+            alertIntent.putExtra(EXTRA_ROUTE, "ddl-alert");
+
+            PendingIntent fullScreenPi = PendingIntent.getActivity(context, id + 17, alertIntent, piFlags);
+            builder.setDefaults(NotificationCompat.DEFAULT_ALL);
+            builder.setVibrate(new long[]{0L, 220L, 100L, 260L, 100L, 300L});
+            try {
+                builder.setFullScreenIntent(fullScreenPi, true);
+            } catch (Exception ignored) {
+            }
+
+            Intent snoozeIntent = new Intent(context, NativePushReceiver.class);
+            snoozeIntent.setAction(ACTION_SNOOZE_DDL);
+            snoozeIntent.putExtra(EXTRA_ID, id);
+            snoozeIntent.putExtra(EXTRA_TITLE, title);
+            snoozeIntent.putExtra(EXTRA_BODY, body);
+            PendingIntent snoozePi = PendingIntent.getBroadcast(context, id + 31, snoozeIntent, piFlags);
+            builder.addAction(0, "立即去交", contentIntent);
+            builder.addAction(0, "30分钟后再弹", snoozePi);
         }
+
+        boolean posted = false;
+        if (notifEnabled) {
+            try {
+                nm.notify(id, builder.build());
+                posted = true;
+            } catch (SecurityException e) {
+                Log.w(TAG, "notify permission denied: " + e.getMessage());
+            }
+        }
+
+        // 已获「显示在其他应用上层」权限时，手机处于桌面/刷其他 App 状态也直接弹出原生强制卡片
+        if (isDdl && launchNativePopup && alertIntent != null) {
+            boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context);
+            if (canOverlay) {
+                try {
+                    context.startActivity(alertIntent);
+                    posted = true;
+                } catch (Exception e) {
+                    Log.w(TAG, "direct DdlAlertActivity launch skipped: " + e.getMessage());
+                }
+            }
+        }
+
+        return posted;
     }
 
     public static void cancelNotificationById(Context context, int id) {

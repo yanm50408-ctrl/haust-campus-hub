@@ -1,10 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   buildParcelDismissalSchedules,
   evaluateAfterClassParcels,
   formatParcelNotification,
   mergeParsedParcels,
+  mergeParcelNotices,
+  writeStoredParcels,
+  type ParcelNotice,
   parseParcelText,
   redactParcelHint,
   SAMPLE_PARCEL_SMS
@@ -13,6 +17,65 @@ import { resolveDormCoordinate } from '../src/campus-map.ts'
 import { buildNativePushSchedules, DEFAULT_NATIVE_PUSH_PREFS } from '../src/android/lib/native-push.ts'
 import type { CourseTable } from '../src/types.ts'
 import type { Sess } from '../src/adapters.ts'
+
+const delivery: ParcelNotice = {
+  id: 'test-a', code: '12-3-4088', station: '', source: 'taobao', time: Date.parse('2026-12-25T10:00:00+08:00')
+}
+
+test('自动识别：无站点时不猜驿站、不展示虚构步行时间，只保留结构化字段', () => {
+  const withExtra = { ...delivery, title: '不应保存', text: '模拟手机号 13800138000' }
+  const rows = mergeParcelNotices([], [withExtra], 'kaiyuan')
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].brand, 'taobao')
+  assert.equal(rows[0].stationName, '取件点待确认')
+  assert.equal(rows[0].poiId, undefined)
+  assert.doesNotMatch(JSON.stringify(rows), /不应保存|13800138000/)
+  const plan = evaluateAfterClassParcels({
+    parcels: rows, campusId: 'kaiyuan', todaySessions: [],
+    dormOrigin: resolveDormCoordinate({ campusId: 'kaiyuan', dormText: '乾园5号楼' })
+  })
+  assert.equal(plan.primaryGroup?.poi, undefined)
+  assert.equal(plan.nearbyGroup, null)
+  assert.match(formatParcelNotification(plan.primaryGroup!).body, /淘宝：12-3-4088/)
+})
+
+test('自动识别：两平台重复推送只保留一个，精确地点可补全，允许异站同码', () => {
+  const second = { ...delivery, id: 'test-b', source: 'cainiao' as const, station: '乾园' }
+  const rows = mergeParcelNotices([], [delivery, second, delivery], 'kaiyuan')
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].poiId, 'poi-express-qianyuan-street')
+  assert.equal(mergeParcelNotices(rows, [second], 'kaiyuan').length, 1)
+  const other = mergeParcelNotices(rows, [{ ...second, id: 'test-c', station: '西苑北院' }], 'kaiyuan')
+  assert.equal(other.length, 2)
+  assert.equal(other[0].campusId, 'xiyuan')
+  assert.equal(other[0].poiId, 'poi-xiyuan-express-49')
+})
+
+test('自动识别：手动已添加或刚取走的包裹不会被通知重新加入', () => {
+  const saved = parseParcelText(SAMPLE_PARCEL_SMS)
+  const rows = mergeParcelNotices(saved, [delivery], 'kaiyuan')
+  assert.deepEqual(rows, saved)
+  const picked = rows.map((item) => ({ ...item, pickedUpAt: new Date(delivery.time + 3600000).toISOString() }))
+  assert.deepEqual(mergeParcelNotices(picked, [delivery], 'kaiyuan'), picked)
+  assert.equal(mergeParcelNotices(picked, [{ ...delivery, id: 'later', time: delivery.time + 172800000 }], 'kaiyuan').length, picked.length + 1)
+})
+
+test('自动识别：异常来源、手机号和遮挡号码拒绝入库，存储失败不可确认队列', () => {
+  assert.deepEqual(mergeParcelNotices([], [
+    { ...delivery, source: 'sms' } as unknown as ParcelNotice,
+    { ...delivery, code: '13800138000' }, { ...delivery, code: '12-**-07' }
+  ], 'kaiyuan'), [])
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  try {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+      setItem() { throw new Error('空间不足') }
+    } })
+    assert.throws(() => writeStoredParcels([], true), /空间不足/)
+  } finally {
+    if (saved) Object.defineProperty(globalThis, 'localStorage', saved)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  }
+})
 
 test('parseParcelText: 多条快递短信自动识别品牌、提取多取件码并按开元驿站分组且脱敏手机号', () => {
   const items = parseParcelText(SAMPLE_PARCEL_SMS, 'kaiyuan', '2026-12-25T10:00:00.000Z')
@@ -191,4 +254,13 @@ test('buildParcelDismissalSchedules & buildNativePushSchedules: 下课前 3 分�
     nowMs
   )
   assert.ok(enabledSchedules.some((s) => s.channel === 'haust_parcel' && s.ongoing === true))
+})
+
+test('Android NotificationListenerService 配置正确（exported=true + BIND_NOTIFICATION_LISTENER_SERVICE + 插件注册）', () => {
+  const manifest = readFileSync(new URL('../../../mobile/android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
+  const mainAct = readFileSync(new URL('../../../mobile/android/app/src/main/java/cn/edu/haust/campusassistant/MainActivity.java', import.meta.url), 'utf8')
+  const serviceBlock = /<service[\s\S]*?\.ParcelNotificationListener[\s\S]*?<\/service>/.exec(manifest)?.[0] || ''
+  assert.ok(serviceBlock.includes('android:exported="true"'), 'NotificationListenerService must be exported=true for system_server to bind')
+  assert.ok(serviceBlock.includes('android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'))
+  assert.ok(mainAct.includes('registerPlugin(ParcelImportPlugin.class)'))
 })

@@ -53,6 +53,7 @@ type HomeProps = CampusActions & {
   onToggleDdlStrongAlert: () => void
   onPinDdlAlert: () => void
   onDismissDdlAlert: () => void
+  onOpenDdlForceModal: () => void
   onOpenExternal: (url: string) => Promise<boolean>
   onOpenHekehui: () => void
   onOpenMentors: () => void
@@ -232,8 +233,8 @@ export function Home(props: HomeProps) {
     const gateNote = primaryParcelGroup.nearGate ? ` · 近${primaryParcelGroup.nearGate}` : ''
     const routeSummary = primaryParcelGroup.isNearUser && primaryParcelGroup.nearUserMeters != null
       ? `距 ${primaryParcelGroup.stationName} 仅约 ${primaryParcelGroup.nearUserMeters}m${gateNote}`
-      : dismissal
-        ? `《${dismissal.courseName}》${dismissal.endTimeStr} 下课 → ${primaryParcelGroup.stationName}${gateNote}${primaryParcelGroup.isOnTheWay ? `（回${dormOrigin.name}顺路${primaryParcelGroup.detourMinutes ? ` · 绕路 ${primaryParcelGroup.detourMinutes} 分钟` : ''}）` : `（步行约 ${primaryParcelGroup.walkMinutes ?? 3} 分钟）`}`
+      : dismissal && primaryParcelGroup.walkMinutes != null
+        ? `《${dismissal.courseName}》${dismissal.endTimeStr} 下课 → ${primaryParcelGroup.stationName}${gateNote}${primaryParcelGroup.isOnTheWay ? `（回${dormOrigin.name}顺路${primaryParcelGroup.detourMinutes ? ` · 绕路 ${primaryParcelGroup.detourMinutes} 分钟` : ''}）` : `（步行约 ${primaryParcelGroup.walkMinutes} 分钟）`}`
         : `${primaryParcelGroup.stationName}${gateNote}${primaryParcelGroup.walkMinutes ? ` · 步行约 ${primaryParcelGroup.walkMinutes} 分钟` : ''}`
     return (
       <section className="parcel-home-card" aria-label="下课顺路取快递">
@@ -309,11 +310,12 @@ export function Home(props: HomeProps) {
             className="parcel-home-map"
             onClick={() => {
               haptic('light')
-              props.onLocateBuilding(primaryParcelGroup.stationName)
+              if (primaryParcelGroup.poi) props.onLocateBuilding(primaryParcelGroup.stationName)
+              else props.onOpenParcels()
             }}
           >
             <Compass aria-hidden="true" />
-            <span>驿站位置</span>
+            <span>{primaryParcelGroup.poi ? '驿站位置' : '查看详情'}</span>
           </button>
         </div>
         {props.parcelPlan.groups.length > 1 ? (
@@ -401,6 +403,8 @@ export function Home(props: HomeProps) {
           onToggleStrongAlert={props.onToggleDdlStrongAlert}
           onPinAlert={props.onPinDdlAlert}
           onDismissPinnedAlert={props.onDismissDdlAlert}
+          onOpenForceModal={props.onOpenDdlForceModal}
+          onToast={props.onToast}
         />
 
         {/* 期末突击模式自动/手动状态条 */}
