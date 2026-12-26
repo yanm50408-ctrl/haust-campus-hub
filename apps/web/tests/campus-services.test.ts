@@ -164,3 +164,14 @@ test('Hekehui puts auto-filtered 校园消息 in its own segment and tucks contr
   assert.ok(supportSource.includes('<ContributorRanking') && supportSource.includes('subtle'), 'ContributorSupportModal must tuck subtle contributor thanks inside hekehui reward UI')
   assert.ok(profileSource.includes('<ContributorRanking') && profileSource.includes('subtle'), 'Profile support page must tuck subtle contributor thanks inside hekehui reward tab')
 })
+
+test('Test repo keeps original Hekehui applicationId and PKCS12 release signing config', () => {
+  const gradle = readFileSync(new URL('../../../mobile/android/app/build.gradle', import.meta.url), 'utf8')
+  const stringsXml = readFileSync(new URL('../../../mobile/android/app/src/main/res/values/strings.xml', import.meta.url), 'utf8')
+  const capConfig = readFileSync(new URL('../../../mobile/capacitor.config.json', import.meta.url), 'utf8')
+  assert.ok(gradle.includes('applicationId "cn.luoyangcampus.hekehui"'), 'Test repo must keep cn.luoyangcampus.hekehui')
+  assert.ok(gradle.includes('storeType "PKCS12"'), 'Release signing must preserve PKCS12 keystore type')
+  assert.ok(stringsXml.includes('<string name="package_name">cn.luoyangcampus.hekehui</string>'))
+  assert.ok(stringsXml.includes('<string name="app_name">河科汇</string>'))
+  assert.ok(capConfig.includes('"appId": "cn.luoyangcampus.hekehui"'))
+})

@@ -1,6 +1,6 @@
 {
-  "appId": "cn.edu.haust.campusassistant",
-  "appName": "科小喵",
+  "appId": "cn.luoyangcampus.hekehui",
+  "appName": "河科汇",
   "webDir": "../apps/web/dist",
   "android": {
     "allowMixedContent": false,
