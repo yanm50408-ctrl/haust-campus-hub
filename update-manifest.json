@@ -1,51 +1,51 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T11:59:50Z",
+  "updatedAt": "2026-12-26T13:56:50Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 54,
-    "versionName": "0.03",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
+    "versionCode": 55,
+    "versionName": "0.04",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk"
     ],
-    "size": 16769788,
-    "sha256": "669ae2551b438b3aebc14d85e92d4f35df10ec20cc9594748984192ddd444854",
-    "publishedAt": "2026-12-26T11:59:50Z",
-    "notes": "版本 v0.03：开元与西苑双校区 3D 夜景地图彻底去塑料感物理渲染（PBR）大升级——真实空中相机分解与全区平面镜面湿花岗岩液金倒影、纯矿物质哑光古红砖与凿面石材 vs 镜面玻璃极强材质反差、1024px 超清室内纵深图集、22 片体积透明镂空植物叶卡树冠（告别低模青绿团块）、2048px 静态软阴影、深炭夜色底图与指数级大气距离薄雾，并新增拉丝钛钢玻璃西苑人行天桥、深蓝宝微波夜水泳池与 2D 网架圆顶采光顶；保留河科汇原包名与签名。"
+    "size": 16770448,
+    "sha256": "8dcf65ec40436c8e09a7f6a9679be3f4932257e12a354e83de94686e29e7ae7c",
+    "publishedAt": "2026-12-26T13:56:50Z",
+    "notes": "版本 v0.04：开元与西苑双校区 3D 夜景地图升级为「高级蓝调通透感」视觉体系并专项治理开图卡顿——抬升暮蓝银辉 PMREM 天光与空气感远景薄雾、保持纯矿物质哑光砖石与湿花岗岩液金倒影反差；彻底移除开元 38 栋与西苑 212 栋全部校外建筑，聚焦纯净校内 3D 校园；消除首次开图双重 setStyle 重载、合并 18+ 份重复 PBR 着色器编译为 3 个共享程序、程序化法线贴图提速约 20 倍、平面反射跳过透明叶卡树冠、仅挂接可见 DOM 标签并空闲预热地图分包，移动端冷启流畅度大幅提升；保留河科汇原包名与签名。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 54,
-    "versionName": "0.03",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
+    "versionCode": 55,
+    "versionName": "0.04",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk"
     ],
-    "size": 16769788,
-    "sha256": "669ae2551b438b3aebc14d85e92d4f35df10ec20cc9594748984192ddd444854",
-    "publishedAt": "2026-12-26T11:59:50Z",
-    "notes": "版本 v0.03：开元与西苑双校区 3D 夜景地图彻底去塑料感物理渲染（PBR）大升级——真实空中相机分解与全区平面镜面湿花岗岩液金倒影、纯矿物质哑光古红砖与凿面石材 vs 镜面玻璃极强材质反差、1024px 超清室内纵深图集、22 片体积透明镂空植物叶卡树冠（告别低模青绿团块）、2048px 静态软阴影、深炭夜色底图与指数级大气距离薄雾，并新增拉丝钛钢玻璃西苑人行天桥、深蓝宝微波夜水泳池与 2D 网架圆顶采光顶；保留河科汇原包名与签名。"
+    "size": 16770448,
+    "sha256": "8dcf65ec40436c8e09a7f6a9679be3f4932257e12a354e83de94686e29e7ae7c",
+    "publishedAt": "2026-12-26T13:56:50Z",
+    "notes": "版本 v0.04：开元与西苑双校区 3D 夜景地图升级为「高级蓝调通透感」视觉体系并专项治理开图卡顿——抬升暮蓝银辉 PMREM 天光与空气感远景薄雾、保持纯矿物质哑光砖石与湿花岗岩液金倒影反差；彻底移除开元 38 栋与西苑 212 栋全部校外建筑，聚焦纯净校内 3D 校园；消除首次开图双重 setStyle 重载、合并 18+ 份重复 PBR 着色器编译为 3 个共享程序、程序化法线贴图提速约 20 倍、平面反射跳过透明叶卡树冠、仅挂接可见 DOM 标签并空闲预热地图分包，移动端冷启流畅度大幅提升；保留河科汇原包名与签名。"
   },
   "changelog": [
     {
       "channel": "stable",
-      "versionCode": 54,
-      "versionName": "0.03",
-      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
+      "versionCode": 55,
+      "versionName": "0.04",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
       "mirrors": [
-        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
-        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk",
-        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.03/hekehui-v0.03.apk"
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.04/hekehui-v0.04.apk"
       ],
-      "size": 16769788,
-      "sha256": "669ae2551b438b3aebc14d85e92d4f35df10ec20cc9594748984192ddd444854",
-      "publishedAt": "2026-12-26T11:59:50Z",
-      "notes": "版本 v0.03：开元与西苑双校区 3D 夜景地图彻底去塑料感物理渲染（PBR）大升级——真实空中相机分解与全区平面镜面湿花岗岩液金倒影、纯矿物质哑光古红砖与凿面石材 vs 镜面玻璃极强材质反差、1024px 超清室内纵深图集、22 片体积透明镂空植物叶卡树冠（告别低模青绿团块）、2048px 静态软阴影、深炭夜色底图与指数级大气距离薄雾，并新增拉丝钛钢玻璃西苑人行天桥、深蓝宝微波夜水泳池与 2D 网架圆顶采光顶；保留河科汇原包名与签名。"
+      "size": 16770448,
+      "sha256": "8dcf65ec40436c8e09a7f6a9679be3f4932257e12a354e83de94686e29e7ae7c",
+      "publishedAt": "2026-12-26T13:56:50Z",
+      "notes": "版本 v0.04：开元与西苑双校区 3D 夜景地图升级为「高级蓝调通透感」视觉体系并专项治理开图卡顿——抬升暮蓝银辉 PMREM 天光与空气感远景薄雾、保持纯矿物质哑光砖石与湿花岗岩液金倒影反差；彻底移除开元 38 栋与西苑 212 栋全部校外建筑，聚焦纯净校内 3D 校园；消除首次开图双重 setStyle 重载、合并 18+ 份重复 PBR 着色器编译为 3 个共享程序、程序化法线贴图提速约 20 倍、平面反射跳过透明叶卡树冠、仅挂接可见 DOM 标签并空闲预热地图分包，移动端冷启流畅度大幅提升；保留河科汇原包名与签名。"
     }
   ]
 }
