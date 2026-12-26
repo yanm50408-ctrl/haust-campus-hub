@@ -1,6 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  DoorOpen,
+  Droplets,
+  LocateFixed,
+  Moon,
+  Navigation,
+  Package,
+  RotateCcw,
+  Search,
+  Sun,
+  X,
+  Zap
+} from 'lucide-react'
 import type { Sess, chargerView } from '../adapters'
-import { Icon } from '../icons'
 import {
   BUILDING_CATEGORY_LABEL,
   CAMPUS_SHORT_LABEL,
@@ -22,8 +38,9 @@ import {
 } from '../campus-map'
 import { distanceLabel, haversineMeters, resolveStationCoord, walkingHint } from '../android/lib/charge-core'
 import { trackChargeEvent } from '../android/lib/charge-track'
-import { KaiyuanMap, MAP_VIEW_CAMERA, type MapViewMode } from '../components/KaiyuanMap'
+import { KaiyuanMap, MAP_VIEW_CAMERA, type MapTone, type MapViewMode } from '../components/KaiyuanMap'
 import { haptic } from '../haptics'
+import '../styles/campus-map.css'
 
 type MapPoiFilter = 'all' | 'express' | 'bath' | 'charger'
 export type MapTarget = MapPoiFilter | 'library'
@@ -47,18 +64,6 @@ type MapProps = {
   onOpenSchedule: () => void
 }
 
-function syncScrollFade(el: HTMLElement | null) {
-  if (!el) return
-  const maxScroll = el.scrollWidth - el.clientWidth
-  if (maxScroll <= 4) {
-    el.dataset.fade = 'none'
-    return
-  }
-  const atLeft = el.scrollLeft <= 3
-  const atRight = el.scrollLeft >= maxScroll - 3
-  el.dataset.fade = atLeft ? 'right' : atRight ? 'left' : 'both'
-}
-
 function buildChargerPois(
   rows: NonNullable<ReturnType<typeof chargerView>>['rows'],
   campusId: MapCampusId
@@ -77,7 +82,7 @@ function buildChargerPois(
         height: 10,
         center: areaCenters.嘉园,
         badge: '待同步',
-        desc: '嘉园各宿舍楼下电动自行车充电点，点下方「查看充电桩」刷新实时空闲数。',
+        desc: '嘉园各宿舍楼下电动自行车充电点，点下方「全部充电桩」刷新实时空闲数。',
         isPoi: true,
         approximate: true
       },
@@ -88,7 +93,7 @@ function buildChargerPois(
         height: 10,
         center: areaCenters.菁园,
         badge: '待同步',
-        desc: '菁园各宿舍楼下电动自行车充电点，点下方「查看充电桩」刷新实时空闲数。',
+        desc: '菁园各宿舍楼下电动自行车充电点，点下方「全部充电桩」刷新实时空闲数。',
         isPoi: true,
         approximate: true
       },
@@ -99,15 +104,15 @@ function buildChargerPois(
         height: 10,
         center: areaCenters.乾园,
         badge: '待同步',
-        desc: '乾园宿舍楼周边电动自行车充电点，点下方「查看充电桩」刷新实时空闲数。',
+        desc: '乾园宿舍楼周边电动自行车充电点，点下方「全部充电桩」刷新实时空闲数。',
         isPoi: true,
         approximate: true
       }
     ]
   }
+
   const usedCoords = new Map<string, number>()
   return rows.map((row, idx) => {
-    // 1) 优先使用实测标定坐标，避免后端坐标漂移或按楼栋名猜测偏移
     const exactCenter = chargerCenters[row.name]
     if (exactCenter) {
       return {
@@ -122,7 +127,6 @@ function buildChargerPois(
         isPoi: true
       }
     }
-    // 2) 后端有真实经纬度（GCJ-02 → WGS-84）且落在当前校区范围内时直接落点
     const backendCenter = resolveStationCoord(row)
     if (backendCenter && isCoordInCampus(backendCenter, campusId)) {
       return {
@@ -137,7 +141,6 @@ function buildChargerPois(
         isPoi: true
       }
     }
-    // 3) 匹配到具体楼栋或片区兜底（片区兜底标记 approximate，不参与编造测距）
     const matched = matchRoomToBuilding(row.name, campusBuildings)
     let baseCenter: [number, number] = matched?.center ?? areaCenters[campusId === 'xiyuan' ? '西苑' : '开元']
     if (!matched) {
@@ -151,8 +154,8 @@ function buildChargerPois(
     const key = `${baseCenter[0].toFixed(4)},${baseCenter[1].toFixed(4)}`
     const dup = usedCoords.get(key) ?? 0
     usedCoords.set(key, dup + 1)
-    const offsetLng = dup ? ((dup % 2 === 1 ? 1 : -1) * Math.ceil(dup / 2) * 0.00028) : 0
-    const offsetLat = dup ? ((dup % 3 === 0 ? -1 : 1) * 0.00018) : 0
+    const offsetLng = dup ? (dup % 2 === 1 ? 1 : -1) * Math.ceil(dup / 2) * 0.00028 : 0
+    const offsetLat = dup ? (dup % 3 === 0 ? -1 : 1) * 0.00018 : 0
     return {
       id: `poi-charger-${campusId}-${idx}-${row.name}`,
       chargerKey: row.key,
@@ -170,46 +173,35 @@ function buildChargerPois(
 
 export default function CampusMapPage(props: MapProps) {
   const { campusId, chargers, userLocation, locateSeq, locating, initialTarget } = props
+  // 默认 3D 夜景图（支持随时一键切回日景或 2.5D / 2D 视角）
   const [viewMode, setViewMode] = useState<MapViewMode>('3d')
+  const [mapTone, setMapTone] = useState<MapTone>('night')
   const [resetSeq, setResetSeq] = useState(0)
-  const initialFilter = initialTarget === 'library' ? 'all' : initialTarget
+
+  const initialFilter: MapPoiFilter = initialTarget === 'library' ? 'all' : initialTarget
   const mapUserLocation = useMemo(
     () => (userLocation && isCoordInCampus(userLocation, campusId) ? userLocation : null),
     [userLocation, campusId]
   )
   const [mapFilter, setMapFilter] = useState<MapPoiFilter>(initialFilter)
-  const [expandedPoi, setExpandedPoi] = useState<Exclude<MapPoiFilter, 'all'> | null>(initialFilter === 'all' ? null : initialFilter)
   const [selectedPlace, setSelectedPlace] = useState<CampusBuilding | null>(() => {
     if (props.focus) return props.focus.building
-    if (initialTarget === 'library') return getCampusBuildings(campusId).find(b => b.name.includes('图书馆')) ?? null
+    if (initialTarget === 'library') return getCampusBuildings(campusId).find((b) => b.name.includes('图书馆')) ?? null
     return null
   })
   const [mapQuery, setMapQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [focusHint, setFocusHint] = useState(props.focus ? `已定位教室：${props.focus.room}` : '')
   const searchInputRef = useRef<HTMLInputElement | null>(null)
-  const poiScrollRefs = useRef<Record<string, HTMLDivElement | null>>({})
-  const poiDockRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const syncAll = () => {
-      syncScrollFade(poiDockRef.current)
-      if (expandedPoi) syncScrollFade(poiScrollRefs.current[expandedPoi] || null)
-    }
-    const raf = requestAnimationFrame(() => requestAnimationFrame(syncAll))
-    const timer = window.setTimeout(syncAll, 360)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.clearTimeout(timer)
-    }
-  }, [expandedPoi, chargers?.rows?.length])
 
   const switchCampus = (next: MapCampusId) => {
+    if (next === campusId) return
+    haptic('light')
     props.onCampusChange(next)
     setSelectedPlace(null)
-    setExpandedPoi(null)
     setMapFilter('all')
     setMapQuery('')
+    setSearchOpen(false)
     setFocusHint('')
   }
 
@@ -225,6 +217,7 @@ export default function CampusMapPage(props: MapProps) {
       return da - db
     })
   }, [chargers?.rows, campusId, userLocation])
+
   const allPlaces = useMemo(() => {
     const namedBuildings = getCampusBuildings(campusId).filter((b) => b.name && !b.context)
     const campusPois = getCampusPois(campusId)
@@ -268,9 +261,19 @@ export default function CampusMapPage(props: MapProps) {
   const expressPois = useMemo(() => allPlaces.filter((b) => b.category === 'express'), [allPlaces])
   const bathPois = useMemo(() => allPlaces.filter((b) => b.category === 'bath'), [allPlaces])
 
-  const openPoiCategory = (target: Exclude<MapPoiFilter, 'all'>) => {
+  const activeCategoryItems = useMemo(() => {
+    if (mapFilter === 'express') return { title: '快递驿站', items: expressPois }
+    if (mapFilter === 'charger') return { title: '校园充电桩', items: chargerPois }
+    if (mapFilter === 'bath') return { title: '校园澡堂', items: bathPois }
+    return null
+  }, [mapFilter, expressPois, chargerPois, bathPois])
+
+  const togglePoiCategory = (target: Exclude<MapPoiFilter, 'all'>) => {
     haptic('light')
-    setExpandedPoi(target)
+    if (mapFilter === target) {
+      setMapFilter('all')
+      return
+    }
     setMapFilter(target)
     setSelectedPlace(null)
     setFocusHint('')
@@ -278,12 +281,6 @@ export default function CampusMapPage(props: MapProps) {
       trackChargeEvent('page_view', { page: 'app/map', campus: campusId })
       trackChargeEvent('map_view', { page: 'app/map', campus: campusId, props: { entry: 'charger_dock' } })
     }
-  }
-
-  const closePoiCategory = () => {
-    haptic('light')
-    setExpandedPoi(null)
-    setMapFilter('all')
   }
 
   const navigateWithAmapApp = async (name: string, center?: [number, number]) => {
@@ -302,8 +299,13 @@ export default function CampusMapPage(props: MapProps) {
 
   const cycleViewMode = () => {
     haptic('light')
-    const order: MapViewMode[] = ['2.5d', '3d', '2d']
+    const order: MapViewMode[] = ['3d', '2.5d', '2d']
     setViewMode(order[(order.indexOf(viewMode) + 1) % order.length])
+  }
+
+  const toggleMapTone = () => {
+    haptic('light')
+    setMapTone((prev) => (prev === 'night' ? 'day' : 'night'))
   }
 
   const resetMapCamera = () => {
@@ -311,34 +313,30 @@ export default function CampusMapPage(props: MapProps) {
     setSelectedPlace(null)
     setFocusHint('')
     setMapFilter('all')
-    setExpandedPoi(null)
     setResetSeq((n) => n + 1)
   }
 
   const locateUserOnMap = () => {
     haptic('light')
-    const applyLocation = (coord: [number, number] | null) => {
+    void props.onLocateUser().then((coord) => {
       if (!coord) {
         setResetSeq((n) => n + 1)
         return
       }
       const inCampus = detectCampusAtLocation(coord)
       if (inCampus) {
-        if (inCampus !== campusId) {
-          switchCampus(inCampus)
-        }
+        if (inCampus !== campusId) switchCampus(inCampus)
       } else {
         setResetSeq((n) => n + 1)
       }
-    }
-    void props.onLocateUser().then(applyLocation)
+    })
   }
 
   const openSearch = () => {
     if (searchOpen) return
     haptic('light')
     setSearchOpen(true)
-    window.setTimeout(() => searchInputRef.current?.focus(), 140)
+    window.setTimeout(() => searchInputRef.current?.focus(), 120)
   }
 
   const closeSearch = () => {
@@ -348,9 +346,17 @@ export default function CampusMapPage(props: MapProps) {
     searchInputRef.current?.blur()
   }
 
+  const bottomPaddingPx = selectedPlace ? 228 : activeCategoryItems ? 148 : 88
+  const selectedDist =
+    selectedPlace && userLocation && !selectedPlace.approximate
+      ? haversineMeters(userLocation, selectedPlace.center)
+      : null
+  const selectedWalk = walkingHint(selectedDist)
+
   return (
-    <div className="home-amap campus-map-page">
-      <div className="home-map-backdrop">
+    <div className="cmap-root campus-map-page" data-map-tone={mapTone}>
+      {/* 全画幅 3D 校园离线地图底图（默认 3D 夜景图） */}
+      <div className="cmap-canvas-wrap">
         <KaiyuanMap
           campusId={campusId}
           places={visibleMapPlaces}
@@ -360,8 +366,9 @@ export default function CampusMapPage(props: MapProps) {
           alwaysShowLabels={mapFilter !== 'all' || Boolean(mapQuery.trim())}
           showBadges={mapFilter !== 'all'}
           viewMode={viewMode}
+          tone={mapTone}
           resetSeq={resetSeq}
-          bottomPaddingPx={selectedPlace ? 220 : 120}
+          bottomPaddingPx={bottomPaddingPx}
           onSelect={(place) => {
             haptic('light')
             setSelectedPlace(place)
@@ -372,47 +379,62 @@ export default function CampusMapPage(props: MapProps) {
               setSelectedPlace(null)
               setFocusHint('')
             }
-            if (expandedPoi) closePoiCategory()
             if (searchOpen) closeSearch()
           }}
         />
+        <div className="cmap-top-scrim" aria-hidden="true" />
       </div>
 
-      <div className={`home-map-topbar home-topbar-v2${searchOpen ? ' is-searching' : ''}`}>
-        <div className="home-topbar-row home-topbar-row-v2">
-          {!searchOpen && (
-            <div className="map-page-actions">
-              <button className="iconbtn" type="button" aria-label="返回" onClick={props.onBack}><Icon name="left" /></button>
-              <button className="map-page-campus" type="button" aria-label="切换地图校区"
-                onClick={() => switchCampus(campusId === 'kaiyuan' ? 'xiyuan' : 'kaiyuan')}>
-                {CAMPUS_SHORT_LABEL[campusId]}校区 ▾
-              </button>
-            </div>
-          )}
-          <div className={`home-topbar-right-btns${searchOpen ? ' is-open' : ''}`}>
-            <div
-              className={`home-morph-search home-morph-search-v2${searchOpen ? ' is-open' : ''}`}
-              onClick={!searchOpen ? openSearch : undefined}
-              role={!searchOpen ? 'button' : undefined}
-              tabIndex={!searchOpen ? 0 : undefined}
-              aria-label={!searchOpen ? '搜索校园楼栋、快递、澡堂、充电桩' : undefined}
-              onKeyDown={(e) => {
-                if (!searchOpen && (e.key === 'Enter' || e.key === ' ')) {
-                  e.preventDefault()
-                  openSearch()
-                }
+      {/* 顶部 Apple Maps 悬浮磨砂控制栏 */}
+      <header className={`cmap-topbar${searchOpen ? ' is-searching' : ''}`}>
+        {!searchOpen ? (
+          <div className="cmap-top-left">
+            <button
+              type="button"
+              className="cmap-circle-btn"
+              aria-label="返回"
+              onClick={() => {
+                haptic('light')
+                props.onBack()
               }}
             >
-              <span className="home-morph-icon" aria-hidden="true">
-                <Icon name="search" />
-              </span>
+              <ChevronLeft />
+            </button>
+
+            <div className="cmap-campus-seg" role="group" aria-label="切换地图校区">
+              {(['kaiyuan', 'xiyuan'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={campusId === id}
+                  onClick={() => switchCampus(id)}
+                >
+                  {CAMPUS_SHORT_LABEL[id]}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className={`cmap-search-pill${searchOpen ? ' is-open' : ''}`}>
+          {!searchOpen ? (
+            <button
+              type="button"
+              className="cmap-circle-btn"
+              aria-label="搜索校园楼栋、快递、澡堂、充电桩"
+              onClick={openSearch}
+            >
+              <Search />
+            </button>
+          ) : (
+            <div className="cmap-search-box">
+              <Search className="cmap-search-ico" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="search"
-                className="home-morph-input"
-                placeholder="查找教学楼、快递点、澡堂、充电桩…"
+                className="cmap-search-input"
+                placeholder={`搜索${CAMPUS_SHORT_LABEL[campusId]}教学楼、快递、澡堂、充电桩…`}
                 value={mapQuery}
-                tabIndex={searchOpen ? 0 : -1}
                 onChange={(e) => setMapQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') closeSearch()
@@ -420,90 +442,111 @@ export default function CampusMapPage(props: MapProps) {
               />
               <button
                 type="button"
-                className="home-morph-close"
+                className="cmap-search-close"
                 aria-label="收起搜索"
-                tabIndex={searchOpen ? 0 : -1}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  closeSearch()
-                }}
+                onClick={closeSearch}
               >
-                <Icon name="close" />
+                <X />
               </button>
             </div>
-
-          </div>
+          )}
         </div>
+
         {searchOpen && searchResults.length > 0 ? (
-          <section className="card home-top-search-results" aria-label="地图搜索结果">
-            {searchResults.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="home-search-row"
-                onClick={() => {
-                  haptic('light')
-                  setSelectedPlace(item)
-                  setMapQuery('')
-                  setSearchOpen(false)
-                  setFocusHint('')
-                }}
-              >
-                <span className="pill">{item.badge || BUILDING_CATEGORY_LABEL[item.category]}</span>
-                <b>{item.name}</b>
-                <Icon name="arrow" />
-              </button>
-            ))}
+          <section className="cmap-search-results" aria-label="地图搜索结果">
+            {searchResults.map((item) => {
+              const dist =
+                userLocation && !item.approximate ? haversineMeters(userLocation, item.center) : null
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="cmap-search-row"
+                  onClick={() => {
+                    haptic('light')
+                    setSelectedPlace(item)
+                    setMapQuery('')
+                    setSearchOpen(false)
+                    setFocusHint('')
+                  }}
+                >
+                  <span className="cmap-row-pill">{item.badge || BUILDING_CATEGORY_LABEL[item.category]}</span>
+                  <span className="cmap-row-copy">
+                    <b>{item.name}</b>
+                    {dist != null ? <small>直线 {distanceLabel(dist)}</small> : null}
+                  </span>
+                  <ChevronRight className="cmap-row-arrow" aria-hidden="true" />
+                </button>
+              )
+            })}
           </section>
         ) : null}
+      </header>
 
-        {!searchOpen ? (
-          <div className="home-topbar-body">
-            <div className="home-left-stack" />
-            {/* 右侧极简 2 键：3D/2.5D/2D 切换 + 定位 */}
-            <div className="home-map-actions home-map-actions-v2">
-              <button type="button" className="iconbtn" aria-label="重置地图" onClick={resetMapCamera}><Icon name="refresh" /></button>
-              <button
-                type="button"
-                className="iconbtn home-view-btn"
-                aria-label="切换 2.5D / 3D / 2D 视角"
-                onClick={cycleViewMode}
-              >
-                {MAP_VIEW_CAMERA[viewMode].label}
-              </button>
-              <button
-                type="button"
-                className={`iconbtn${locating ? ' is-locating' : ''}`}
-                aria-label={locating ? '正在定位' : '定位我的当前位置'}
-                onClick={locateUserOnMap}
-              >
-                <Icon name="pin" />
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      {/* 右侧统一竖排磨砂胶囊控制组：3D视角 · 夜景/日景 · 定位 · 复位 */}
+      {!searchOpen ? (
+        <aside className="cmap-controls" aria-label="地图视角与模式控制">
+          <button
+            type="button"
+            className={`cmap-ctrl-item${viewMode === '3d' ? ' is-accent' : ''}`}
+            aria-label="切换 3D / 2.5D / 2D 视角"
+            title={`当前 ${MAP_VIEW_CAMERA[viewMode].label} 视角，点击切换`}
+            onClick={cycleViewMode}
+          >
+            <span className="cmap-ctrl-text">{MAP_VIEW_CAMERA[viewMode].label}</span>
+          </button>
+          <i className="cmap-ctrl-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className={`cmap-ctrl-item${mapTone === 'night' ? ' is-night-on' : ''}`}
+            aria-label={mapTone === 'night' ? '切换地图为日景' : '切换地图为 3D 夜景'}
+            title={mapTone === 'night' ? '当前 3D 夜景图，点击切日景' : '当前日景图，点击切 3D 夜景'}
+            onClick={toggleMapTone}
+          >
+            {mapTone === 'night' ? <Moon /> : <Sun />}
+          </button>
+          <i className="cmap-ctrl-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className={`cmap-ctrl-item${locating ? ' is-locating' : ''}`}
+            aria-label={locating ? '正在定位' : '定位我的当前位置'}
+            title="定位当前位置"
+            onClick={locateUserOnMap}
+          >
+            <LocateFixed />
+          </button>
+          <i className="cmap-ctrl-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className="cmap-ctrl-item"
+            aria-label="重置地图视角"
+            title="回到校区总览"
+            onClick={resetMapCamera}
+          >
+            <RotateCcw />
+          </button>
+        </aside>
+      ) : null}
 
-      <div className="home-map-dock">
-        {selectedPlace ? (() => {
-          const selectedDist = userLocation && !selectedPlace.approximate
-            ? haversineMeters(userLocation, selectedPlace.center)
-            : null
-          const selectedWalk = walkingHint(selectedDist)
-          return (
-          <section className="card cm-selected-card home-map-selected-float" aria-label="已选地点详情">
-            <div className="cm-selected-head">
-              <div>
-                <div className="cm-selected-pills">
-                  <span className="pill">{BUILDING_CATEGORY_LABEL[selectedPlace.category]}</span>
+      {/* 底部 Apple Maps 悬浮磨砂交互坞 */}
+      <footer className="cmap-dock">
+        {selectedPlace ? (
+          <section className="cmap-detail" aria-label="已选地点详情">
+            <div className="cmap-detail-handle" aria-hidden="true" />
+            <div className="cmap-detail-head">
+              <div className="cmap-detail-copy">
+                <div className="cmap-detail-badges">
+                  <span className="cmap-badge is-cat">{BUILDING_CATEGORY_LABEL[selectedPlace.category]}</span>
+                  {selectedPlace.badge ? <span className="cmap-badge is-meta">{selectedPlace.badge}</span> : null}
                   {selectedDist != null ? (
-                    <span className="pill cm-dist-pill">
-                      直线 {distanceLabel(selectedDist)}{selectedWalk ? ` · ${selectedWalk}` : ''}
+                    <span className="cmap-badge is-dist">
+                      {distanceLabel(selectedDist)}
+                      {selectedWalk ? ` · ${selectedWalk}` : ''}
                     </span>
                   ) : !selectedPlace.approximate ? (
                     <button
                       type="button"
-                      className="pill cm-dist-btn"
+                      className="cmap-badge is-btn"
                       disabled={locating}
                       onClick={locateUserOnMap}
                     >
@@ -512,218 +555,209 @@ export default function CampusMapPage(props: MapProps) {
                   ) : null}
                 </div>
                 <h3>{selectedPlace.name}</h3>
-                {focusHint ? <small className="cm-focus-hint">{focusHint}</small> : null}
-                {selectedPlace.desc ? <p className="cm-selected-desc">{selectedPlace.desc}</p> : null}
+                {focusHint ? <small className="cmap-focus-hint">{focusHint}</small> : null}
+                {selectedPlace.desc ? <p className="cmap-detail-desc">{selectedPlace.desc}</p> : null}
               </div>
               <button
                 type="button"
-                className="iconbtn"
+                className="cmap-detail-close"
                 aria-label="关闭选中"
                 onClick={() => {
+                  haptic('light')
                   setSelectedPlace(null)
                   setFocusHint('')
                 }}
               >
-                <Icon name="close" />
+                <X />
               </button>
             </div>
+
             {selectedTodayClasses.length > 0 ? (
-              <div className="cm-selected-classes">
+              <div className="cmap-detail-classes">
                 {selectedTodayClasses.map((s) => (
-                  <span key={s.id} className="cm-class-chip">
-                    第 {s.start}{s.end > s.start ? `–${s.end}` : ''} 节 · {s.name}（{s.room}）
+                  <span key={s.id} className="cmap-class-chip">
+                    第 {s.start}
+                    {s.end > s.start ? `–${s.end}` : ''} 节 · {s.name}（{s.room}）
                   </span>
                 ))}
               </div>
             ) : null}
-            <div className="cm-hero-actions">
-                  <button
-                    type="button"
-                    className="softbtn"
-                    onClick={() => void navigateWithAmapApp(selectedPlace.name, selectedPlace.center)}
-                  >
-                    <Icon name="external" /> 高德导航
-                  </button>
-                  <button
-                    type="button"
-                    className="softbtn"
-                    onClick={() => void navigateWithBaiduApp(selectedPlace.name, selectedPlace.center)}
-                  >
-                    <Icon name="external" /> 百度导航
-                  </button>
+
+            <div className="cmap-detail-actions">
               <button
                 type="button"
-                className="softbtn"
-                onClick={() => {
-                  haptic('light')
-                  props.onOpenSchedule()
-                }}
+                className="cmap-act-btn is-primary"
+                onClick={() => void navigateWithAmapApp(selectedPlace.name, selectedPlace.center)}
               >
-                <Icon name="cal" /> 打开课表
+                <Navigation /> 高德导航
+              </button>
+              <button
+                type="button"
+                className="cmap-act-btn"
+                onClick={() => void navigateWithBaiduApp(selectedPlace.name, selectedPlace.center)}
+              >
+                <Compass /> 百度导航
               </button>
               {selectedPlace.category === 'teaching' ? (
                 <button
                   type="button"
-                  className="softbtn"
+                  className="cmap-act-btn"
                   onClick={() => {
                     haptic('light')
                     props.onOpenClassrooms(selectedPlace.name)
                   }}
                 >
-                  <Icon name="grid" /> 查空教室
+                  <DoorOpen /> 查空教室
                 </button>
               ) : null}
               {selectedPlace.category === 'charger' ? (
-                <>
-                  <button
-                    type="button"
-                    className="softbtn"
-                    onClick={() => {
-                      if (selectedPlace.chargerKey) {
-                        haptic('light')
-                        props.onOpenChargerDetail(selectedPlace.chargerKey)
-                        return
-                      }
-                      props.onOpenChargers()
-                    }}
-                  >
-                    <Icon name="bolt" /> 查看插口明细
-                  </button>
-                  <button type="button" className="softbtn" onClick={props.onOpenChargers}>
-                    <Icon name="bolt" /> 全部充电桩
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </section>
-          )
-        })() : null}
-
-        {!selectedPlace ? (
-          <div className="home-quick-tray-v2">
-
-            <div
-              ref={poiDockRef}
-              className={`home-poi-dock home-poi-dock-v2 scroll-fade-x${expandedPoi ? ' has-expanded' : ''}`}
-              data-fade="none"
-              onScroll={(e) => syncScrollFade(e.currentTarget)}
-            >
-              {(
-                [
-                  { key: 'express' as const, label: '快递', icon: 'pin', tone: 'fp-apricot', items: expressPois },
-                  { key: 'charger' as const, label: '充电桩', icon: 'bolt', tone: 'fp-teal', items: chargerPois },
-                  { key: 'bath' as const, label: '澡堂', icon: 'sun', tone: 'fp-cyan', items: bathPois }
-                ]
-              ).filter((group) => group.items.length > 0).map((group) => {
-                const isOpen = expandedPoi === group.key
-                const isCollapsedAway = expandedPoi !== null && !isOpen
-                return (
-                  <div
-                    key={group.key}
-                    className={`home-poi-capsule home-quick-pill-v2${isOpen ? ' is-open' : ''}${isCollapsedAway ? ' is-away' : ''}`}
-                    onClick={!isOpen ? () => openPoiCategory(group.key) : undefined}
-                    onKeyDown={e => {
-                      if (!isOpen && (e.key === 'Enter' || e.key === ' ')) {
-                        e.preventDefault()
-                        openPoiCategory(group.key)
-                      }
-                    }}
-                    role={!isOpen ? 'button' : undefined}
-                    tabIndex={!isOpen ? 0 : undefined}
-                    aria-label={!isOpen ? `展开${group.label}位置选项` : undefined}
-                  >
-                    <div className="hpc-trigger">
-                      <span className={`hqp-ico ${group.tone}`} aria-hidden="true">
-                        <Icon name={group.icon} />
-                      </span>
-                      <span className="hpc-label">{group.label}</span>
-                    </div>
-
-                    <div className="hpc-options">
-                      <button
-                        type="button"
-                        className="hmd-back"
-                        aria-label="返回分类胶囊"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          closePoiCategory()
-                        }}
-                      >
-                        <Icon name="left" />
-                      </button>
-                      <div
-                        ref={(el) => { poiScrollRefs.current[group.key] = el }}
-                        className="hpc-scroll scroll-fade-x"
-                        data-fade="none"
-                        role="toolbar"
-                        aria-label={`${group.label}地点列表`}
-                        onScroll={(e) => syncScrollFade(e.currentTarget)}
-                      >
-                        {group.items.map((item) => {
-                          const chipDist = userLocation && !item.approximate
-                            ? haversineMeters(userLocation, item.center)
-                            : null
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              className="hpc-chip"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                haptic('light')
-                                setSelectedPlace(item)
-                                setFocusHint('')
-                              }}
-                            >
-                              <span>{item.name.replace(/快递点$|充电桩$/, '')}</span>
-                              {chipDist != null ? <small className="hpc-dist">{distanceLabel(chipDist)}</small> : null}
-                              {item.badge ? <em>{item.badge}</em> : null}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-
                 <button
                   type="button"
-                  className={`home-poi-capsule home-quick-pill-v2${expandedPoi ? ' is-away' : ''}`}
+                  className="cmap-act-btn"
                   onClick={() => {
                     haptic('light')
-                    props.onOpenClassrooms()
+                    if (selectedPlace.chargerKey) props.onOpenChargerDetail(selectedPlace.chargerKey)
+                    else props.onOpenChargers()
                   }}
-                  aria-label="查询空闲教室"
                 >
-                  <div className="hpc-trigger">
-                    <span className="hqp-ico fp-cyan" aria-hidden="true">
-                      <Icon name="grid" />
-                    </span>
-                    <span className="hpc-label">空教室</span>
-                  </div>
+                  <Zap /> 插口明细
                 </button>
-
+              ) : null}
               <button
                 type="button"
-                className={`home-poi-capsule home-quick-pill-v2${expandedPoi ? ' is-away' : ''}`}
+                className="cmap-act-btn"
                 onClick={() => {
                   haptic('light')
                   props.onOpenSchedule()
                 }}
-                aria-label="查看课程日程"
               >
-                <div className="hpc-trigger">
-                  <span className="hqp-ico fp-indigo" aria-hidden="true">
-                    <Icon name="calendar" />
-                  </span>
-                  <span className="hpc-label">日程</span>
-                </div>
+                <CalendarDays /> 课表
               </button>
             </div>
-          </div>
-        ) : null}
-      </div>
+          </section>
+        ) : (
+          <>
+            {activeCategoryItems && activeCategoryItems.items.length > 0 ? (
+              <section className="cmap-shelf" aria-label={`${activeCategoryItems.title}列表`}>
+                <div className="cmap-shelf-head">
+                  <b>
+                    {activeCategoryItems.title}
+                    <em>{activeCategoryItems.items.length} 处</em>
+                  </b>
+                  <button
+                    type="button"
+                    className="cmap-shelf-close"
+                    aria-label="收起分类列表"
+                    onClick={() => {
+                      haptic('light')
+                      setMapFilter('all')
+                    }}
+                  >
+                    <X />
+                  </button>
+                </div>
+                <div className="cmap-shelf-scroll">
+                  {activeCategoryItems.items.map((item) => {
+                    const chipDist =
+                      userLocation && !item.approximate ? haversineMeters(userLocation, item.center) : null
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="cmap-poi-chip"
+                        onClick={() => {
+                          haptic('light')
+                          setSelectedPlace(item)
+                          setFocusHint('')
+                        }}
+                      >
+                        <span>{item.name.replace(/快递点$|充电桩$/, '')}</span>
+                        {chipDist != null ? <small>{distanceLabel(chipDist)}</small> : null}
+                        {item.badge ? <em>{item.badge}</em> : null}
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            <nav className="cmap-bar" aria-label="校园设施筛选与快捷入口">
+              {expressPois.length > 0 ? (
+                <button
+                  type="button"
+                  className={`cmap-bar-pill${mapFilter === 'express' ? ' is-active' : ''}`}
+                  aria-pressed={mapFilter === 'express'}
+                  onClick={() => togglePoiCategory('express')}
+                >
+                  <span className="cmap-pill-ico is-amber" aria-hidden="true">
+                    <Package />
+                  </span>
+                  <span>快递</span>
+                </button>
+              ) : null}
+
+              {chargerPois.length > 0 ? (
+                <button
+                  type="button"
+                  className={`cmap-bar-pill${mapFilter === 'charger' ? ' is-active' : ''}`}
+                  aria-pressed={mapFilter === 'charger'}
+                  onClick={() => togglePoiCategory('charger')}
+                >
+                  <span className="cmap-pill-ico is-teal" aria-hidden="true">
+                    <Zap />
+                  </span>
+                  <span>充电桩</span>
+                  {chargers && chargers.total > 0 ? <em className="cmap-pill-count">{chargers.free}</em> : null}
+                </button>
+              ) : null}
+
+              {bathPois.length > 0 ? (
+                <button
+                  type="button"
+                  className={`cmap-bar-pill${mapFilter === 'bath' ? ' is-active' : ''}`}
+                  aria-pressed={mapFilter === 'bath'}
+                  onClick={() => togglePoiCategory('bath')}
+                >
+                  <span className="cmap-pill-ico is-cyan" aria-hidden="true">
+                    <Droplets />
+                  </span>
+                  <span>澡堂</span>
+                </button>
+              ) : null}
+
+              <i className="cmap-bar-sep" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="cmap-bar-pill"
+                onClick={() => {
+                  haptic('light')
+                  props.onOpenClassrooms()
+                }}
+              >
+                <span className="cmap-pill-ico is-blue" aria-hidden="true">
+                  <DoorOpen />
+                </span>
+                <span>空教室</span>
+              </button>
+
+              <button
+                type="button"
+                className="cmap-bar-pill"
+                onClick={() => {
+                  haptic('light')
+                  props.onOpenSchedule()
+                }}
+              >
+                <span className="cmap-pill-ico is-indigo" aria-hidden="true">
+                  <CalendarDays />
+                </span>
+                <span>日程</span>
+              </button>
+            </nav>
+          </>
+        )}
+      </footer>
     </div>
   )
 }

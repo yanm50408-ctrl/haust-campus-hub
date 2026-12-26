@@ -15,6 +15,7 @@ import {
 } from '../src/lib/sprint-mode.ts'
 import { isHeroFireworksSeason, isNewYear2027Window } from '../src/lib/newyear2027.ts'
 import { buildTermReport, formatTermReportText } from '../src/lib/term-report.ts'
+import { isTermReportAutoWindow, type UsageStatsSnapshot } from '../src/lib/usage-stats.ts'
 import { buildDemoBundle, buildDemoChaoxingDashboard } from '../src/demoData.ts'
 import type { Exam } from '../src/types'
 
@@ -109,8 +110,24 @@ test('hero fireworks holiday season and term mini-report builder compute accurat
   assert.equal(isNewYear2027Window(new Date(2027, 0, 5, 23, 0)), true)
   assert.equal(isNewYear2027Window(new Date(2027, 4, 1, 12, 0)), false)
 
+  assert.equal(isTermReportAutoWindow(new Date(2026, 11, 26, 15, 0)), true)
+  assert.equal(isTermReportAutoWindow(new Date(2027, 0, 10, 12, 0)), true)
+  assert.equal(isTermReportAutoWindow(new Date(2027, 4, 1, 12, 0)), false)
+
   const demo = buildDemoBundle()
   const cx = buildDemoChaoxingDashboard()
+  const mockUsage: UsageStatsSnapshot = {
+    openCount: 28,
+    firstOpenDay: '2026-09-01',
+    activeDays: ['2026-09-01', '2026-12-25', '2026-12-26'],
+    featureCounts: { schedule: 16, hekehui: 11, chaoxing: 9, map: 5, parcels: 3 },
+    materialDownloadCount: 7,
+    materialPreviewCount: 12,
+    recentMaterials: [{ title: '高等数学期末冲刺真题', fileType: 'PDF', action: 'download', at: '2026-12-26' }],
+    ddlRescuedCount: 4,
+    parcelsPickedCount: 6,
+    aiAskedCount: 8
+  }
   const report = buildTermReport({
     studentName: demo.status.studentName,
     campusId: 'kaiyuan',
@@ -121,15 +138,22 @@ test('hero fireworks holiday season and term mini-report builder compute accurat
     notices: demo.notices,
     readNoticeIds: ['jwc:demo-jwc-1'],
     favoriteResourcesCount: 3,
-    dormLabel: '嘉园6号楼'
+    dormLabel: '嘉园6号楼',
+    usageStats: mockUsage
   })
   assert.equal(report.courseCount, 4)
   assert.equal(report.totalCredits, 14.5)
   assert.equal(report.examTotal, 3)
   assert.equal(report.readNoticesCount, 1)
   assert.equal(report.favoriteResourcesCount, 3)
+  assert.equal(report.openCount, 28)
+  assert.equal(report.activeDaysCount, 3)
+  assert.equal(report.materialDownloadCount, 7)
+  assert.equal(report.topFeatures[0]?.key, 'schedule')
+  assert.equal(report.topFeatures[1]?.key, 'hekehui')
+  assert.ok(report.newYearLines.length >= 3)
   const shareText = formatTermReportText(report)
-  assert.ok(shareText.includes('学期小报告') && shareText.includes('14.5 学分'))
+  assert.ok(shareText.includes('学期年度报告') && shareText.includes('28 次') && shareText.includes('下载 7 次'))
 })
 
 test('HeroFireworks directly reuses Codex original newyear-2027-fireworks engine and shell types', () => {

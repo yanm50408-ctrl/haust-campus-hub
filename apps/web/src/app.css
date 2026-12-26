@@ -3120,20 +3120,19 @@ b, strong { font-weight: 650; }
   pointer-events: none;
 }
 
-/* 苹果地图级选中水滴定位针与柔和脉冲光环 */
+/* 苹果地图级选中水滴定位针与柔和脉冲光环（禁止在 MapLibre Marker 根节点做 transform 动画以免顶掉定位坐标） */
 .km-focus-pin {
-  position: relative;
   width: 30px;
   height: 38px;
   pointer-events: none;
   display: grid;
   place-items: center;
-  animation: km-pin-drop 360ms var(--ik-spring) both;
 }
 .km-focus-drop {
   position: relative;
   z-index: 2;
-  filter: drop-shadow(0 4px 10px rgba(85, 72, 217, 0.42));
+  filter: drop-shadow(0 4px 12px rgba(85, 72, 217, 0.5));
+  animation: km-pin-drop 360ms var(--ik-spring) both;
 }
 .km-focus-pulse {
   position: absolute;

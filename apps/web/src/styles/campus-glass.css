@@ -184,11 +184,17 @@ body {
 .dialog,
 .pf-dialog,
 .fc-dialog {
-  background: var(--glass-strong);
+  background: rgb(255 255 255 / 94%);
   border: 0;
   box-shadow: var(--glass-rim), 0 24px 64px rgb(12 24 44 / 24%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+}
+
+[data-theme="dark"] .dialog,
+[data-theme="dark"] .pf-dialog,
+[data-theme="dark"] .fc-dialog {
+  background: rgb(24 28 38 / 94%);
 }
 
 /* Floating liquid glass 5-tab bottom navigation */
@@ -365,7 +371,7 @@ body {
   margin: calc(-1 * var(--safe-top)) calc(-1 * var(--edge)) 0;
   padding: calc(var(--safe-top) + 14px) var(--edge) 0;
   height: calc(var(--hero-h) + var(--safe-top));
-  background: #071226 url('/kaiyuan-library-night-3d.jpg') center 58% / cover no-repeat;
+  background: #071226 url('/kaiyuan-library-night-3d.jpg') center 66% / cover no-repeat;
   color: #ffffff;
   transition: background-image 280ms ease;
 }
@@ -410,7 +416,7 @@ body {
   background-color: #071226;
   background-image: url('/xiyuan-b1-night-3d.jpg');
   background-repeat: no-repeat;
-  background-position: center 62%;
+  background-position: center 64%;
   background-size: cover;
 }
 

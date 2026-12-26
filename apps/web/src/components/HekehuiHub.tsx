@@ -6,6 +6,8 @@ import { LiquidSegmented } from './LiquidSegmented'
 import { haptic } from '../haptics'
 import { data } from '../api'
 import { trackAppEvent } from '../lib/dau'
+import { buildKxmAttachment, type KxmExcerpt } from '../lib/kxm-assistant'
+import { recordMaterialActivity } from '../lib/usage-stats'
 import { noticeDate, noticeKey } from '../adapters'
 import { CAMPUS_SHORT_LABEL, type MapCampusId } from '../campus-map'
 import {
@@ -131,12 +133,15 @@ function DocumentPreviewModal(props: {
   onToast?: (msg: string) => void
   onQuarantined?: (id: string) => void
   onEditSubmission?: (record: LocalUgcSubmissionRecord) => void
+  onAskKexiaomiao?: (attachment: KxmExcerpt) => void
 }) {
   const { resource } = props
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [docxHtml, setDocxHtml] = useState('')
+  const [docxPlainText, setDocxPlainText] = useState('')
   const [pdfPageDataUrl, setPdfPageDataUrl] = useState('')
+  const [pdfPageText, setPdfPageText] = useState('')
   const [pdfPage, setPdfPage] = useState(1)
   const [pdfTotalPages, setPdfTotalPages] = useState(0)
   const [previewMode, setPreviewMode] = useState<'doc' | 'images'>('doc')
@@ -172,7 +177,18 @@ function DocumentPreviewModal(props: {
     if (!ctx) throw new Error('无法初始化预览画布')
     try {
       await page.render({ canvasContext: ctx, viewport, canvas }).promise
-      return { dataUrl: canvas.toDataURL('image/png'), safePage }
+      let extractedText = ''
+      try {
+        const textContent = await page.getTextContent()
+        extractedText = (textContent?.items || [])
+          .map((it: any) => (typeof it?.str === 'string' ? it.str : ''))
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+      } catch {
+        /* ignore text extraction failures */
+      }
+      return { dataUrl: canvas.toDataURL('image/png'), safePage, extractedText }
     } finally {
       page.cleanup()
       canvas.width = canvas.height = 0
@@ -185,7 +201,9 @@ function DocumentPreviewModal(props: {
       pdfDocRef.current?.destroy?.().catch(() => {})
       pdfDocRef.current = null
       setDocxHtml('')
+      setDocxPlainText('')
       setPdfPageDataUrl('')
+      setPdfPageText('')
       setPdfPage(1)
       setPdfTotalPages(0)
       setErrorMsg('')
@@ -233,9 +251,13 @@ function DocumentPreviewModal(props: {
 
         if (resource.fileType === 'docx') {
           const mammoth = await import('mammoth')
-          const result = await mammoth.convertToHtml({ arrayBuffer: buffer })
+          const [result, rawTxt] = await Promise.all([
+            mammoth.convertToHtml({ arrayBuffer: buffer }),
+            mammoth.extractRawText({ arrayBuffer: buffer }).catch(() => ({ value: '' }))
+          ])
           if (!cancelled) {
             setDocxHtml(sanitizeDocxHtml(result.value || '<p>文档内容为空</p>'))
+            setDocxPlainText(rawTxt.value || '')
           }
         } else {
           const { loadPdfjs, pdfDocumentParams } = await import('../lib/pdfjs-loader')
@@ -251,6 +273,7 @@ function DocumentPreviewModal(props: {
           if (!cancelled) {
             setPdfPage(rendered.safePage)
             setPdfPageDataUrl(rendered.dataUrl)
+            setPdfPageText(rendered.extractedText)
           }
         }
       } catch (err) {
@@ -283,6 +306,7 @@ function DocumentPreviewModal(props: {
       if (pdfDocRef.current !== doc) return
       setPdfPage(rendered.safePage)
       setPdfPageDataUrl(rendered.dataUrl)
+      setPdfPageText(rendered.extractedText)
     } catch (err) {
       if (pdfDocRef.current === doc) setErrorMsg(err instanceof Error ? err.message : '页面渲染失败')
     } finally {
@@ -361,6 +385,7 @@ function DocumentPreviewModal(props: {
                     className="softbtn"
                     onClick={() => {
                       haptic('light')
+                      recordMaterialActivity(resource.title, 'image', 'download')
                       void data.openInApp(img.url, `${resource.title}-图${idx + 1}`, '河科汇').then((ok) => {
                         if (!ok) void data.openExternal(img.url)
                         else props.onToast?.('已在应用内打开图片，可保存到相册/下载目录')
@@ -416,6 +441,33 @@ function DocumentPreviewModal(props: {
         ) : null}
       </div>
 
+      {props.onAskKexiaomiao ? (
+        <button
+          type="button"
+          className="kxm-entry"
+          disabled={loading}
+          onClick={() => {
+            haptic('light')
+            const excerptBody =
+              (resource.fileType === 'pdf' && pdfPageText) ||
+              (resource.fileType === 'docx' && docxPlainText) ||
+              [resource.summary, `课程：${resource.course} · 学科：${resource.discipline}`].filter(Boolean).join('\n')
+            const titleLabel =
+              resource.fileType === 'pdf' && pdfPageText
+                ? `${resource.title} · 第 ${pdfPage} 页`
+                : resource.fileType === 'docx' && docxPlainText
+                  ? `${resource.title} · 正文节选`
+                  : `${resource.title} · 仅目录摘要`
+            props.onClose()
+            props.onAskKexiaomiao?.(buildKxmAttachment(titleLabel, excerptBody))
+          }}
+        >
+          <span className="kxm-pet is-idle" aria-hidden="true"><i /></span>
+          <span>问科小喵 · 总结这份资料重点</span>
+          <span aria-hidden="true">›</span>
+        </button>
+      ) : null}
+
       <div className="hk-preview-actions">
         <button
           type="button"
@@ -448,6 +500,7 @@ function DocumentPreviewModal(props: {
               props.onToast?.('资料来源地址不受信任，已安全拦截')
               return
             }
+            recordMaterialActivity(resource.title, resource.fileType, 'download')
             void data.openInApp(resource.r2Url, resource.title, '河科汇').then((ok) => {
               if (!ok) {
                 void data.openExternal(resource.r2Url)
@@ -468,6 +521,7 @@ function DocumentPreviewModal(props: {
               props.onToast?.('资料来源地址不受信任，已安全拦截')
               return
             }
+            recordMaterialActivity(resource.title, resource.fileType, 'download')
             void data.openExternal(resource.r2Url)
           }}
         >
@@ -507,6 +561,7 @@ function DocumentPreviewModal(props: {
 
 export function HekehuiHub(props: {
   onOpenAI: () => void
+  onAskKexiaomiao?: (attachment?: KxmExcerpt) => void
   hubTab: HubTab
   onChangeTab: (tab: HubTab) => void
   gradesPanel: ReactNode
@@ -912,6 +967,7 @@ export function HekehuiHub(props: {
                       onClick={() => {
                         haptic('light')
                         trackAppEvent('hk_preview')
+                        recordMaterialActivity(item.title, item.fileType, 'preview')
                         setPreviewItem(item)
                       }}
                     >
@@ -947,6 +1003,20 @@ export function HekehuiHub(props: {
 
       {hubTab === 'ai' ? (
         <div className="hk-section">
+          {props.onAskKexiaomiao ? (
+            <button
+              type="button"
+              className="kxm-entry"
+              onClick={() => {
+                haptic('light')
+                props.onAskKexiaomiao?.()
+              }}
+            >
+              <span className="kxm-pet is-idle" aria-hidden="true"><i /></span>
+              <span>唤出科小喵小气泡 · 查课表、考程与资料</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          ) : null}
           <div className="hk-chip-row" role="tablist" aria-label="AI 专区分类">
             {AI_CATEGORIES.map((cat) => (
               <button
@@ -1097,6 +1167,7 @@ export function HekehuiHub(props: {
         onToggleFavorite={toggleFavorite}
         onClose={() => setPreviewItem(null)}
         onToast={props.onToast}
+        onAskKexiaomiao={props.onAskKexiaomiao}
         onQuarantined={(id) => {
           const updated = removeLocalUgcResource(id)
           setCatalog(updated)

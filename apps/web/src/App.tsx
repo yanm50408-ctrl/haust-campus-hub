@@ -53,6 +53,7 @@ import { DormElecBinding } from './components/DormElecBinding'
 import { ImmersiveUpdateView } from './components/ImmersiveUpdateView'
 import { Onboarding, type OnboardingRevealAction } from './components/Onboarding'
 import { TermReportModal } from './components/TermReportModal'
+import { KexiaomiaoBubble, type KxmBubbleHandle } from './components/KexiaomiaoBubble'
 import { FastCodeModal } from './components/FastCodeModal'
 import { useParcelImport } from './android/lib/parcel-import'
 import { DdlForceAlertModal } from './components/DdlForceAlertModal'
@@ -82,7 +83,17 @@ import {
 } from './lib/chaoxing-ddl'
 import { evaluateSprintMode, readSprintModePref, writeSprintModePref, type SprintModePref } from './lib/sprint-mode'
 import { buildTermReport } from './lib/term-report'
-import { readHekehuiFavorites } from './lib/hekehui'
+import { readCachedHekehuiCatalog, readHekehuiFavorites } from './lib/hekehui'
+import {
+  clearUsageStats,
+  markTermReportSeen,
+  readUsageStats,
+  recordAppOpen,
+  recordDdlRescued,
+  recordFeatureUse,
+  recordParcelPicked,
+  shouldAutoShowTermReport
+} from './lib/usage-stats'
 import {
   isHeroFireworksSeason,
   markNewYear2027Seen,
@@ -681,11 +692,32 @@ export default function App() {
   const [heroFireworksPref, setHeroFireworksPref] = useState<HeroFireworksPref>(readHeroFireworksPref)
   const [fireworkBurstSeq, setFireworkBurstSeq] = useState(0)
   const [termReportOpen, setTermReportOpen] = useState(false)
+  const [autoReportPending, setAutoReportPending] = useState<boolean>(() => shouldAutoShowTermReport())
+  const kxmRef = useRef<KxmBubbleHandle | null>(null)
+  const usageBootRecordedRef = useRef(false)
   const [hekehuiInitQuery, setHekehuiInitQuery] = useState('')
   const [hekehuiSearchSeq, setHekehuiSearchSeq] = useState(0)
   const [newYearSplashMode, setNewYearSplashMode] = useState<'off' | 'auto' | 'preview'>(() =>
     shouldAutoShowNewYear2027() ? 'auto' : 'off'
   )
+
+  // 纯本机记录打开次数（零上传）
+  useEffect(() => {
+    if (usageBootRecordedRef.current) return
+    usageBootRecordedRef.current = true
+    recordAppOpen()
+  }, [])
+
+  // 开屏自动弹出学期年度报告：若正在播放跨年烟花开屏则在其结束后无缝衔接打开，否则进入首页后自动打开一次
+  useEffect(() => {
+    if (!autoReportPending || onboardingOpen || newYearSplashMode !== 'off') return
+    const timer = window.setTimeout(() => {
+      setAutoReportPending(false)
+      markTermReportSeen()
+      setTermReportOpen(true)
+    }, 260)
+    return () => window.clearTimeout(timer)
+  }, [autoReportPending, onboardingOpen, newYearSplashMode])
 
   const [modal, setModal] = useState<
     | null
@@ -1342,6 +1374,13 @@ export default function App() {
       setImmersiveUpdateOpen(false)
       return true
     }
+    if (termReportOpen) {
+      setTermReportOpen(false)
+      return true
+    }
+    if (kxmRef.current?.back()) {
+      return true
+    }
     if (releaseWelcomeOpen) {
       markReleaseWelcomeSeen()
       setReleaseWelcomeOpen(false)
@@ -1965,6 +2004,8 @@ export default function App() {
   }, [saveParcels])
 
   const handleToggleParcelPicked = useCallback((id: string) => {
+    const target = parcelItemsRef.current.find((item) => item.id === id)
+    if (target && !target.pickedUpAt) recordParcelPicked()
     saveParcels(parcelItemsRef.current.map((item) =>
       item.id === id
         ? { ...item, pickedUpAt: item.pickedUpAt ? undefined : new Date().toISOString() }
@@ -2076,6 +2117,7 @@ export default function App() {
   const handleMarkDdlDone = useCallback((item: DdlRescueItem) => {
     const next = { ...readChaoxingManualDone(), [item.key]: Date.now() }
     writeChaoxingManualDone(next)
+    recordDdlRescued()
     toast(`已标记「${item.title}」为已交（可在学习通页面恢复）`)
   }, [toast])
 
@@ -2107,10 +2149,10 @@ export default function App() {
         prefs: ddlPrefs,
         demoMode,
         onboardingOpen,
-        splashOpen: newYearSplashMode !== 'off' || releaseWelcomeOpen,
+        splashOpen: newYearSplashMode !== 'off' || releaseWelcomeOpen || termReportOpen,
         nowMs: sprintClockMs
       }),
-    [ddlPlan, ddlPrefs, demoMode, onboardingOpen, newYearSplashMode, releaseWelcomeOpen, sprintClockMs]
+    [ddlPlan, ddlPrefs, demoMode, onboardingOpen, newYearSplashMode, releaseWelcomeOpen, termReportOpen, sprintClockMs]
   )
 
   const forceDdlModalItems = useMemo(() => {
@@ -2282,6 +2324,9 @@ export default function App() {
     }
     setSub(null)
     setTab(t)
+    if (t === 'dashboard') recordFeatureUse('chaoxing')
+    else if (t === 'resources') recordFeatureUse('hekehui')
+    else if (t === 'chargers') recordFeatureUse('chargers')
     window.scrollTo({ top: 0 })
   }
 
@@ -2341,7 +2386,8 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (onboardingOpen || immersiveUpdateOpen || modal || releaseWelcomeOpen) return
+    // 跨年与学期年度报告窗口内不再弹出旧版 v0.3.8 欢迎弹窗，避免叠加打扰开屏体验
+    if (onboardingOpen || immersiveUpdateOpen || modal || releaseWelcomeOpen || termReportOpen || autoReportPending || newYearSplashMode !== 'off' || isHeroFireworksSeason()) return
     if (hasSeenReleaseWelcome()) return
     const timer = window.setTimeout(() => {
       if (!hasSeenReleaseWelcome()) {
@@ -2349,7 +2395,7 @@ export default function App() {
       }
     }, 650)
     return () => window.clearTimeout(timer)
-  }, [onboardingOpen, immersiveUpdateOpen, modal, releaseWelcomeOpen])
+  }, [onboardingOpen, immersiveUpdateOpen, modal, releaseWelcomeOpen, termReportOpen, autoReportPending, newYearSplashMode])
 
   /* ---------------- 演示模式与首次引导分流 ---------------- */
   const applyDemoBundle = useCallback(() => {
@@ -3421,6 +3467,7 @@ export default function App() {
   ))
 
   function openMap(target: MapTarget = 'all', room: string | null = null) {
+    recordFeatureUse('map')
     setMapTarget(target)
     const match = room && matchRoomToCampusBuilding(room, campusId)
     if (match && match.campusId !== campusId) changeCampus(match.campusId)
@@ -3445,10 +3492,17 @@ export default function App() {
     onRefresh: manualRefresh,
     onCampusChange: changeCampus,
     onOpenMap: openMap,
-    onOpenSchedule: () => setSub('schedule'),
-    onOpenNotices: () => setSub('notices'),
+    onOpenSchedule: () => {
+      recordFeatureUse('schedule')
+      setSub('schedule')
+    },
+    onOpenNotices: () => {
+      recordFeatureUse('notices')
+      setSub('notices')
+    },
     onOpenChargers: () => openChargers(),
     onOpenClassrooms: (building?: string) => {
+      recordFeatureUse('classrooms')
       setClassroomInitBuilding(building)
       setClassroomInitCampus(CAMPUS_SHORT_LABEL[campusId])
       setSub('classrooms')
@@ -3465,6 +3519,7 @@ export default function App() {
     },
     onScan: async (service: ScanService) => {
       haptic('light')
+      recordFeatureUse('scan')
       if (!(await data.openExternal(ALIPAY_SCAN))) {
         toast(`无法打开支付宝，请用支付宝扫一扫扫描${service}设备码`)
       }
@@ -3474,6 +3529,7 @@ export default function App() {
   }
 
   function openGrades() {
+    recordFeatureUse('grades')
     go('resources')
     setHubTab('gpa')
   }
@@ -3529,7 +3585,15 @@ export default function App() {
           />
         </Suspense>
       )
-    if (sub === 'ai') return <AIPage onBack={() => setSub(null)} studentName={status?.studentName} />
+    if (sub === 'ai') {
+      return (
+        <AIPage
+          onBack={() => setSub(null)}
+          studentName={status?.studentName}
+          onSummonBubble={() => kxmRef.current?.show()}
+        />
+      )
+    }
     if (sub === 'fitness')
       return (
         <Suspense fallback={<div className="empty" style={{ paddingTop: 96 }}>正在加载体质测试…</div>}>
@@ -3628,6 +3692,7 @@ export default function App() {
           />
           <HekehuiHub
             onOpenAI={() => setSub('ai')}
+            onAskKexiaomiao={(att) => kxmRef.current?.open(att ?? null)}
             hubTab={hubTab}
             onChangeTab={setHubTab}
             campusId={campusId}
@@ -3878,7 +3943,10 @@ export default function App() {
           onOpenTermReport={() => setTermReportOpen(true)}
           parcelPlan={parcelPlan}
           pinnedParcelStationKey={pinnedParcelNotice?.stationKey ?? null}
-          onOpenParcels={() => setParcelsOpen(true)}
+          onOpenParcels={() => {
+            recordFeatureUse('parcels')
+            setParcelsOpen(true)
+          }}
           onPinParcelGroup={(group) => void handlePinParcelGroup(group)}
           onDismissPinnedParcel={() => handleDismissPinnedParcel(false)}
           onMarkParcelPicked={handleToggleParcelPicked}
@@ -3902,10 +3970,13 @@ export default function App() {
           onDismissDdlAlert={() => handleDismissDdlAlert(false)}
           onOpenDdlForceModal={() => setDdlForceModalManual(true)}
           onOpenMentors={() => setSub('mentors')}
-          onOpenFood={() => setSub('food')}
+          onOpenFood={() => {
+            recordFeatureUse('food')
+            setSub('food')
+          }}
           onOpenGrades={openGrades}
           onOpenFitness={() => setSub('fitness')}
-          onOpenAI={() => setSub('ai')}
+          onOpenAI={() => kxmRef.current?.open()}
           gradesData={gradesData}
           fitnessData={fitnessData}
           chargers={chView}
@@ -4044,6 +4115,8 @@ export default function App() {
           setPushNextItem(null)
           clearChaoxingState()
           clearDiagnosticLogs()
+          kxmRef.current?.clearAll()
+          clearUsageStats()
           setStatus(null)
           toast(importStopped ? '已清除登录凭据与账号缓存' : '已清除凭据，请在系统设置中撤销通知使用权')
         }}
@@ -4349,6 +4422,52 @@ export default function App() {
           if (ddlPrefs.strongAlert3h) handleToggleDdlStrongAlert()
         }}
       />
+      <KexiaomiaoBubble
+        ref={kxmRef}
+        blocked={
+          onboardingOpen ||
+          newYearSplashMode !== 'off' ||
+          termReportOpen ||
+          parcelsOpen ||
+          immersiveUpdateOpen ||
+          releaseWelcomeOpen ||
+          Boolean(modal) ||
+          sub === 'map' ||
+          sub === 'ai'
+        }
+        campusId={campusId}
+        onAskLogged={() => recordFeatureUse('ai')}
+        onOpenFullAI={() => setSub('ai')}
+        getSnapshot={() => ({
+          campus: campusId,
+          week: currentWeek,
+          demoMode,
+          lastSync,
+          table: effectiveTable,
+          exams: campusExams,
+          tasks: chaoxingDash?.loggedIn
+            ? [
+                ...(chaoxingDash.works || [])
+                  .filter((w) => w.uncommitted)
+                  .map((w) => `作业 · ${w.course} · ${w.title}${w.leftTime ? `（${w.leftTime}）` : ''}`),
+                ...(chaoxingDash.exams || [])
+                  .filter((e) => !e.finished)
+                  .map((e) => `测验 · ${e.course} · ${e.title}${e.timeLeft ? `（${e.timeLeft}）` : ''}`)
+              ]
+            : null,
+          notices: visibleNotices,
+          chargers: chView,
+          catalog: readCachedHekehuiCatalog().catalog,
+          parcels,
+          airconKwh: airconResult?.status === 'ok' ? (airconResult.reading?.remainingKwh ?? null) : null,
+          dormKwh: dormResult?.status === 'ok' ? (dormResult.reading?.remainingKwh ?? null) : null,
+          cardBalance: cdView?.balance != null && Number.isFinite(Number(cdView.balance)) ? Number(cdView.balance) : null,
+          gradeSummary: () =>
+            gradesData?.grades?.length
+              ? `已同步 ${gradesData.grades.length} 门课程成绩（${effectiveTable?.term || '当前学期'}）。`
+              : null
+        })}
+      />
       <TermReportModal
         open={termReportOpen}
         report={termReportOpen ? buildTermReport({
@@ -4362,10 +4481,15 @@ export default function App() {
           readNoticeIds: readIds,
           favoriteResourcesCount: readHekehuiFavorites().length,
           dormLabel: dormOrigin.name,
+          usageStats: readUsageStats(),
           nowMs: sprintClockMs
         }) : null}
-        onClose={() => setTermReportOpen(false)}
+        onClose={() => {
+          markTermReportSeen()
+          setTermReportOpen(false)
+        }}
         onCelebrate={() => {
+          markTermReportSeen()
           setHeroFireworksPref(writeHeroFireworksPref('on'))
           setFireworkBurstSeq((n) => n + 1)
           toast('✨ 新年快乐！跨年烟花已在地标上空点亮')

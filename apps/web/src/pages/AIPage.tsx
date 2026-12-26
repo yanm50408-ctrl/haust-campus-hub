@@ -9,7 +9,15 @@ import './ai.css'
 
 type Message = { role: 'user' | 'assistant'; content: string; summary?: string }
 
-export function AIPage({ onBack, studentName }: { onBack: () => void; studentName?: string }) {
+export function AIPage({
+  onBack,
+  studentName,
+  onSummonBubble
+}: {
+  onBack: () => void
+  studentName?: string
+  onSummonBubble?: () => void
+}) {
   const service = data.ai()
   const [list, setList] = useState(readAIProfiles)
   const [id, setId] = useState(list[0]?.id || '')
@@ -141,6 +149,20 @@ export function AIPage({ onBack, studentName }: { onBack: () => void; studentNam
 
   return <div className="subpage campus-ai">
     <AppHeader title="AI 对话" sub="自带密钥 · 对话仅本次有效" onBack={onBack} />
+    {onSummonBubble ? (
+      <button
+        type="button"
+        className="kxm-entry"
+        onClick={() => {
+          onBack()
+          onSummonBubble()
+        }}
+      >
+        <span className="kxm-pet is-idle" aria-hidden="true"><i /></span>
+        <span>使用悬浮科小喵小气泡对话</span>
+        <span aria-hidden="true">›</span>
+      </button>
+    ) : null}
     {!service && <p role="alert">请在 Android 或桌面应用中配置安全存储。浏览器预览不接受密钥。</p>}
     <section className="card">
       {setup ? <fieldset disabled={busy}>
