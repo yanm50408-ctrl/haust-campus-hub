@@ -10,10 +10,11 @@ import {
   patchArchitecturalGlassNight,
   patchArchitecturalRoofNight,
   patchNocturnalFoliageNight,
-  patchWaterNightReflection,
   type NightUniform
 } from './campus-night-shaders'
 import { buildCampusEnvironmentMap } from './campus-pbr-textures'
+import { addPathLighting, applyLeafCardMaterial, campusTreeVisibility, createTreeCrown, lampCenters, shadeCanopy } from './kaiyuan-landscape'
+import { KaiyuanReflections, syncCampusCamera } from './kaiyuan-reflections'
 import { buildKaiyuanHeroArchitecture } from './campus-hero-architecture'
 
 export const KAIYUAN_3D_LAYER_ID = 'kaiyuan-v12-3d-models'
@@ -62,11 +63,6 @@ function loadPackageGroup(loader: GLTFLoader, pkg: PackageName): Promise<THREE.G
       (gltf) => {
         const group = gltf.scene
         group.name = `kaiyuan-v12-${pkg}`
-        group.traverse((obj) => {
-          const mesh = obj as THREE.Mesh
-          if (!mesh.isMesh) return
-          mesh.frustumCulled = false
-        })
         resolve(group)
       },
       undefined,
@@ -128,12 +124,12 @@ function buildKaiyuanNightExtras(): THREE.Group {
     map: glowTex ?? undefined,
     color: 0xffc268,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.13,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   })
   const washes = new THREE.InstancedMesh(washGeo, washMat, KAIYUAN_PLAZA_WASHES.length)
-  washes.frustumCulled = false
+  washes.layers.set(1)
   const dummy = new THREE.Object3D()
   for (let i = 0; i < KAIYUAN_PLAZA_WASHES.length; i++) {
     const [ex, sz, diam] = KAIYUAN_PLAZA_WASHES[i]
@@ -188,7 +184,7 @@ export function createKaiyuan3DLayer(options: {
   const ownedMaterials = new Set<THREE.Material>()
   const colorSwitchEntries: ColorSwitchEntry[] = []
   const accentEntries: AccentEntry[] = []
-  const waterMats: THREE.MeshStandardMaterial[] = []
+  const reflections = new KaiyuanReflections()
 
   let disposed = false
   let coreReady = false
@@ -200,15 +196,28 @@ export function createKaiyuan3DLayer(options: {
 
   const scene = new THREE.Scene()
   const camera = new THREE.Camera()
+  camera.layers.enable(1)
   const rootGroup = new THREE.Group()
   rootGroup.name = 'kaiyuan-v12-root'
   scene.add(rootGroup)
 
-  const heroArch = buildKaiyuanHeroArchitecture(darkMode, nightUniform)
+  const heroArch = buildKaiyuanHeroArchitecture(darkMode, nightUniform, reflections)
+  heroArch.group.traverse(obj => {
+    obj.frustumCulled = true
+    if (obj instanceof THREE.Mesh && obj.material.isMeshStandardMaterial) {
+      obj.castShadow = obj.receiveShadow = true
+    }
+  })
   rootGroup.add(heroArch.group)
 
+  let treeCrown: THREE.BufferGeometry | undefined
+  let filterTrees: ReturnType<typeof campusTreeVisibility> | undefined
   const nightExtras = buildKaiyuanNightExtras()
+  addPathLighting(nightExtras, KAIYUAN_MAGNOLIA_LAMPS.map(([x, z]) => [x, 9.9, z]), 1.55)
   nightExtras.visible = darkMode
+  nightExtras.traverse(obj => {
+    if (obj instanceof THREE.Mesh && obj.material.blending === THREE.AdditiveBlending) obj.layers.set(1)
+  })
   rootGroup.add(nightExtras)
 
   // 电影级建筑夜景三点布光（+X 东，+Y 上，+Z 南）
@@ -217,8 +226,25 @@ export function createKaiyuan3DLayer(options: {
   scene.add(hemiLight)
 
   const sunLight = new THREE.DirectionalLight(0xfff7ea, 1.15)
-  sunLight.position.set(-220, 360, 260)
+  // 全校 2048px 静态软阴影。只在遮挡物装载时更新，平移、缩放及镜面绘制共用同一张深度图。
+  sunLight.position.set(-1150, 1550, 690)
+  sunLight.castShadow = true
+  sunLight.shadow.mapSize.set(2048, 2048)
+  Object.assign(sunLight.shadow.camera, { left: -1170, right: 1170, top: 1080, bottom: -1080, near: 350, far: 3540 })
+  sunLight.shadow.camera.updateProjectionMatrix()
+  sunLight.shadow.bias = -.00015
+  sunLight.shadow.normalBias = .30
+  sunLight.shadow.radius = 1.5
   scene.add(sunLight)
+
+  const shadows = new THREE.Mesh(new THREE.PlaneGeometry(1940, 1750),
+    new THREE.ShadowMaterial({ color: 0x081525, depthWrite: false }))
+  shadows.rotation.x = -Math.PI / 2
+  shadows.position.y = .055
+  shadows.receiveShadow = true
+  shadows.layers.set(1)
+  shadows.renderOrder = -1
+  scene.add(shadows)
 
   const fillLight = new THREE.DirectionalLight(0xd2e4ff, 0.45)
   fillLight.position.set(240, 180, -220)
@@ -229,33 +255,34 @@ export function createKaiyuan3DLayer(options: {
 
   const applyLighting = (isDark: boolean) => {
     nightUniform.value = isDark ? 1.0 : 0.0
+    shadows.material.opacity = isDark ? .64 : .31
     nightExtras.visible = isDark
     heroArch.applyDark(isDark)
     if (renderer) {
       if (isDark && !envNightTex) envNightTex = buildCampusEnvironmentMap(renderer, true)
       if (!isDark && !envDayTex) envDayTex = buildCampusEnvironmentMap(renderer, false)
       scene.environment = isDark ? envNightTex : envDayTex
-      scene.environmentIntensity = isDark ? 0.78 : 0.85
+      scene.environmentIntensity = isDark ? 0.96 : .72
     }
     if (isDark) {
-      // 电影级建筑夜景三点布光 + PMREM 环境反射：通透暮蓝天光 + 暖金底反光，绝无死黑塌陷
-      hemiLight.color.setHex(0x628bc9)
-      hemiLight.groundColor.setHex(0x281e15)
-      hemiLight.intensity = 0.64
-      sunLight.color.setHex(0x94b8ed)
-      sunLight.intensity = 0.56
-      fillLight.color.setHex(0x6e4d30)
-      fillLight.intensity = 0.28
-      if (renderer) renderer.toneMappingExposure = 1.24
+      // 摄影级中性冷银月光 + 深邃高反差暗部（彻底告别发蓝塑料平散射！）
+      hemiLight.color.setHex(0x3c5274)
+      hemiLight.groundColor.setHex(0x1a130c)
+      hemiLight.intensity = .36
+      sunLight.color.setHex(0xd4e2f5)
+      sunLight.intensity = 1.08
+      fillLight.color.setHex(0xffb462)
+      fillLight.intensity = .24
+      if (renderer) renderer.toneMappingExposure = 1.12
     } else {
       hemiLight.color.setHex(0xf4f9ff)
       hemiLight.groundColor.setHex(0xdce6d9)
-      hemiLight.intensity = 1.75
+      hemiLight.intensity = 1.04
       sunLight.color.setHex(0xfffaf0)
-      sunLight.intensity = 1.35
+      sunLight.intensity = 2.10
       fillLight.color.setHex(0xdceaff)
-      fillLight.intensity = 0.62
-      if (renderer) renderer.toneMappingExposure = 1.16
+      fillLight.intensity = .34
+      if (renderer) renderer.toneMappingExposure = .97
     }
 
     for (const c of colorSwitchEntries) {
@@ -265,11 +292,7 @@ export function createKaiyuan3DLayer(options: {
       a.mat.emissive.setHex(isDark ? a.nightHex : 0x000000)
       a.mat.emissiveIntensity = isDark ? a.nightIntensity : 0.0
     }
-    for (const wm of waterMats) {
-      wm.color.setHex(isDark ? 0x082342 : 0x52a8ca)
-      wm.roughness = isDark ? 0.22 : 0.45
-      wm.metalness = isDark ? 0.26 : 0.05
-    }
+    reflections.invalidate()
   }
   applyLighting(darkMode)
 
@@ -280,12 +303,22 @@ export function createKaiyuan3DLayer(options: {
     group.traverse((obj) => {
       const mesh = obj as THREE.Mesh
       if (!mesh.isMesh) return
-      mesh.frustumCulled = false
+      if (pkg === 'water') {
+        mesh.material = reflections.surface('lake', nightUniform)
+        ownedMaterials.add(mesh.material)
+        reflections.register(mesh)
+        return
+      }
+      mesh.castShadow = pkg === 'buildings' || pkg === 'landscape' || pkg === 'landmarks'
+      mesh.receiveShadow = pkg !== 'evening'
       const origMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
 
       // 关键修复：evening.glb 只保留 589 盏路灯头（lamp），隐藏旧版平板窗贴（warm/cool），避免与精细 PBR 窗格打架产生块状噪点
       if (pkg === 'evening') {
         const firstMatName = ((origMats[0] as THREE.Material | undefined)?.name || mesh.name || '').replace(/\.\d+$/, '')
+        if (firstMatName === 'lamp') {
+          addPathLighting(nightExtras, lampCenters(mesh.geometry.getAttribute('position')))
+        }
         if (/^(warm|cool)$/i.test(firstMatName)) {
           mesh.visible = false
           return
@@ -299,38 +332,61 @@ export function createKaiyuan3DLayer(options: {
         if ('envMapIntensity' in std) std.envMapIntensity = 0.72
         const name = (std.name || '').replace(/\.\d+$/, '')
 
-        if (pkg === 'water') {
-          std.color.setHex(darkMode ? 0x082342 : 0x52a8ca)
-          std.roughness = darkMode ? 0.22 : 0.45
-          std.metalness = darkMode ? 0.26 : 0.05
-          patchWaterNightReflection(std, nightUniform, { isKaiyuanLake: true })
-          waterMats.push(std)
-        } else if (pkg === 'evening') {
+        if (pkg === 'evening') {
           std.color.setHex(0xffe4a0)
           std.emissive.setHex(0xffc966)
           std.emissiveIntensity = 1.9
         } else if (/^context$/i.test(name)) {
-          // 校外背景楼栋压低至静谧深夜靛蓝，烘托校内璀璨建筑主景
+          // 校外背景楼栋压低至哑光深夜靛蓝混凝土（彻底去除 r=0.50 塑料光泽）
           const dayHex = std.color ? std.color.getHex() : 0xaab19f
           const nightHex = 0x101c30
           std.color.setHex(darkMode ? nightHex : dayHex)
+          std.roughness = 0.90
+          std.metalness = 0.0
+          std.envMapIntensity = 0.22
+          colorSwitchEntries.push({ mat: std, dayHex, nightHex })
+        } else if (/^stone[ABC]$/i.test(name)) {
+          // 景观假山与驳岸景石走真实石材 PBR 凹凸与微润质感，告别塑料块
+          patchArchitecturalFacadeNight(std, nightUniform, { style: 'stone', warmStrength: 0.12, isLandmark: false, eaveHeight: 4.0 })
+        } else if (/^(awning|wood)$/i.test(name)) {
+          const dayHex = std.color ? std.color.getHex() : 0x5c361c
+          const nightHex = /^wood$/i.test(name) ? 0x2c1b12 : 0x142438
+          std.color.setHex(darkMode ? nightHex : dayHex)
+          std.roughness = 0.86
+          std.metalness = 0.0
+          std.envMapIntensity = 0.24
           colorSwitchEntries.push({ mat: std, dayHex, nightHex })
         } else if (pkg === 'landscape' || isKaiyuanFoliageMaterial(name)) {
           const dayHex = std.color ? std.color.getHex() : 0x5f9b52
           const c = new THREE.Color(dayHex)
           const nightTarget = /^bark/i.test(name)
-            ? new THREE.Color(0x242024)
+            ? new THREE.Color(0x221c18)
             : /^flowers/i.test(name)
-              ? new THREE.Color(0x4a364a)
+              ? new THREE.Color(0x3f2d38)
               : /^courtBlue/i.test(name)
-                ? new THREE.Color(0x163b62)
+                ? new THREE.Color(0x0f2236)
                 : /^courtClay/i.test(name)
-                  ? new THREE.Color(0x5a2e2c)
-                  : new THREE.Color(0x1b423c)
-          c.lerp(nightTarget, 0.72)
+                  ? new THREE.Color(0x3d1e1c)
+                  : new THREE.Color(0x33442a)
+          c.lerp(nightTarget, 0.80)
           const nightHex = c.getHex()
           std.color.setHex(darkMode ? nightHex : dayHex)
-          if (pkg === 'landscape' && !/^bark|^stone/i.test(name)) {
+          std.roughness = 0.96
+          std.metalness = 0.0
+          std.envMapIntensity = 0.12
+          if (pkg === 'landscape' && /^(leaf|pine|willow|lime)/i.test(name)) {
+            if (/^leaf/i.test(name) && mesh instanceof THREE.InstancedMesh) {
+              mesh.geometry.computeBoundingBox()
+              if ((mesh.geometry.boundingBox?.min.y ?? 0) > 2) {
+                mesh.geometry = treeCrown ??= createTreeCrown()
+                mesh.boundingSphere = null
+                mesh.boundingBox = null
+                std.vertexColors = true
+                applyLeafCardMaterial(std)
+              }
+            }
+            shadeCanopy(std, nightUniform)
+          } else if (pkg === 'landscape' && /^flowers/i.test(name)) {
             patchNocturnalFoliageNight(std, nightUniform)
           }
           colorSwitchEntries.push({ mat: std, dayHex, nightHex })
@@ -338,6 +394,7 @@ export function createKaiyuan3DLayer(options: {
           // 玻璃幕墙与图书馆阅览大厅：切线对齐真实室内纵深内透
           const isLibGlass = pkg === 'buildings' || pkg === 'closeup' || pkg === 'landmarks'
           patchArchitecturalGlassNight(std, nightUniform, {
+            roomVariation: 1,
             isLibrary: isLibGlass,
             isDorm: isDormPkg,
             isEntry: isLandmarkPkg
@@ -349,6 +406,7 @@ export function createKaiyuan3DLayer(options: {
             patchArchitecturalFacadeNight(std, nightUniform, { style: 'stone', warmStrength: 0.42, isLandmark: true })
           } else {
             patchArchitecturalGlassNight(std, nightUniform, {
+              roomVariation: 1,
               isLibrary: pkg === 'buildings',
               isDorm: isDormPkg,
               isEntry: false
@@ -378,9 +436,20 @@ export function createKaiyuan3DLayer(options: {
           const nightHex = 0x5c768e
           std.color.setHex(darkMode ? nightHex : dayHex)
           colorSwitchEntries.push({ mat: std, dayHex, nightHex })
+        } else if (/^aluminium$/i.test(name)) {
+          // 建筑拉丝银铝收口与结构构件：真实金属度与 PMREM 镜面微光
+          const dayHex = std.color ? std.color.getHex() : 0x929ca6
+          const nightHex = 0x4b5c70
+          std.color.setHex(darkMode ? nightHex : dayHex)
+          std.roughness = 0.26
+          std.metalness = 0.74
+          std.envMapIntensity = 1.85
+          colorSwitchEntries.push({ mat: std, dayHex, nightHex })
         } else if (isKaiyuanRoofMaterial(name)) {
+          // 解锁全强度屋顶法线与雨洼粗糙度反差（彻底消除死黑无反光平屋顶！）
           patchArchitecturalRoofNight(std, nightUniform, {
-            isPitched: /^slate$/i.test(name),
+            normalStrength: 1.0,
+            isPitched: /^(slate|blue|sports)$/i.test(name),
             isLandmark: isLandmarkPkg
           })
         } else if (isKaiyuanBrickMaterial(name)) {
@@ -415,6 +484,10 @@ export function createKaiyuan3DLayer(options: {
     .multiply(rotX)
 
   const mvpMatrix = new THREE.Matrix4()
+  const campusClip = (options: CustomRenderMethodInput) => {
+    const matrix = options.defaultProjectionData?.mainMatrix ?? options.modelViewProjectionMatrix
+    return mvpMatrix.fromArray(matrix as unknown as number[]).multiply(modelMatrix)
+  }
 
   const shouldPackageBeVisible = (pkg: PackageName, zoom: number): boolean => {
     if (pkg === 'evening') return darkMode
@@ -432,6 +505,11 @@ export function createKaiyuan3DLayer(options: {
     cloned.visible = shouldPackageBeVisible(pkg, zoom)
     mountedGroups.set(pkg, cloned)
     rootGroup.add(cloned)
+    if (pkg === 'landscape') filterTrees = campusTreeVisibility(cloned)
+    if (renderer && (pkg === 'buildings' || pkg === 'landscape' || pkg === 'landmarks')) {
+      renderer.shadowMap.needsUpdate = true
+    }
+    reflections.invalidate()
     mapInstance?.triggerRepaint()
   }
 
@@ -459,7 +537,10 @@ export function createKaiyuan3DLayer(options: {
         changed = true
       }
     }
-    if (changed) mapInstance.triggerRepaint()
+    if (changed) {
+      reflections.invalidate()
+      mapInstance.triggerRepaint()
+    }
   }
 
   const syncLodPackages = () => {
@@ -507,6 +588,46 @@ export function createKaiyuan3DLayer(options: {
     }
   }
 
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    mapInstance?.off('zoom', onMapZoom)
+    mapInstance?.off('zoomend', onMapZoomEnd)
+    heroArch.dispose()
+    filterTrees = undefined
+    treeCrown?.dispose()
+    sunLight.shadow.dispose()
+    shadows.geometry.dispose()
+    shadows.material.dispose()
+    const maps = new Set<THREE.Texture>()
+    nightExtras.traverse(obj => {
+      if (!(obj instanceof THREE.Mesh)) return
+      obj.geometry.dispose()
+      if (obj.material.map) maps.add(obj.material.map)
+      obj.material.dispose()
+    })
+    maps.forEach(texture => texture.dispose())
+    rootGroup.traverse(obj => {
+      if (obj instanceof THREE.InstancedMesh) obj.dispose()
+    })
+    envNightTex?.dispose()
+    envDayTex?.dispose()
+    envNightTex = null
+    envDayTex = null
+    scene.environment = null
+    ownedMaterials.forEach((material) => material.dispose())
+    ownedMaterials.clear()
+    colorSwitchEntries.length = 0
+    accentEntries.length = 0
+    reflections.dispose()
+    rootGroup.clear()
+    mountedGroups.clear()
+    loadingPackages.clear()
+    renderer?.dispose()
+    renderer = null
+    mapInstance = null
+  }
+
   const layer: CustomLayerInterface = {
     id: KAIYUAN_3D_LAYER_ID,
     type: 'custom',
@@ -519,6 +640,10 @@ export function createKaiyuan3DLayer(options: {
         antialias: true
       })
       renderer.autoClear = false
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFShadowMap
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = true
       renderer.outputColorSpace = THREE.SRGBColorSpace
       renderer.toneMapping = THREE.ACESFilmicToneMapping
       applyLighting(darkMode)
@@ -526,36 +651,20 @@ export function createKaiyuan3DLayer(options: {
       map.on('zoomend', onMapZoomEnd)
       void startLoading()
     },
-    render(_gl, renderOptions: CustomRenderMethodInput) {
-      if (disposed || !renderer || rootGroup.children.length === 0) return
-      const mainMatrix = renderOptions.defaultProjectionData?.mainMatrix ?? renderOptions.modelViewProjectionMatrix
-      mvpMatrix.fromArray(mainMatrix as unknown as number[])
-      camera.projectionMatrix.copy(mvpMatrix).multiply(modelMatrix)
+    prerender(_gl, renderOptions: CustomRenderMethodInput) {
+      if (disposed || !renderer || !coreReady || !mapInstance) return
+      const clip = campusClip(renderOptions)
+      const zoom = mapInstance.getZoom()
+      filterTrees?.(clip, renderer.shadowMap.needsUpdate || zoom <= 15.5)
+      reflections.render(renderer, scene, clip, zoom, 15.4)
+    },
+    render(gl, renderOptions: CustomRenderMethodInput) {
+      if (disposed || !renderer || !syncCampusCamera(camera, campusClip(renderOptions))) return
       renderer.resetState()
+      renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
       renderer.render(scene, camera)
     },
-    onRemove(map) {
-      disposed = true
-      map.off('zoom', onMapZoom)
-      map.off('zoomend', onMapZoomEnd)
-      heroArch.dispose()
-      envNightTex?.dispose()
-      envDayTex?.dispose()
-      envNightTex = null
-      envDayTex = null
-      scene.environment = null
-      ownedMaterials.forEach((material) => material.dispose())
-      ownedMaterials.clear()
-      colorSwitchEntries.length = 0
-      accentEntries.length = 0
-      waterMats.length = 0
-      rootGroup.clear()
-      mountedGroups.clear()
-      loadingPackages.clear()
-      renderer?.dispose()
-      renderer = null
-      mapInstance = null
-    }
+    onRemove: dispose
   }
 
   return {
@@ -566,26 +675,6 @@ export function createKaiyuan3DLayer(options: {
       syncLodPackages()
       mapInstance?.triggerRepaint()
     },
-    dispose() {
-      disposed = true
-      if (mapInstance) {
-        mapInstance.off('zoom', onMapZoom)
-        mapInstance.off('zoomend', onMapZoomEnd)
-      }
-      heroArch.dispose()
-      envNightTex?.dispose()
-      envDayTex?.dispose()
-      envNightTex = null
-      envDayTex = null
-      scene.environment = null
-      ownedMaterials.forEach((material) => material.dispose())
-      ownedMaterials.clear()
-      colorSwitchEntries.length = 0
-      accentEntries.length = 0
-      waterMats.length = 0
-      rootGroup.clear()
-      mountedGroups.clear()
-      loadingPackages.clear()
-    }
+    dispose
   }
 }

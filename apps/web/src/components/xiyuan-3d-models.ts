@@ -12,12 +12,13 @@ import {
   patchArchitecturalFacadeNight,
   patchArchitecturalGlassNight,
   patchArchitecturalRoofNight,
-  patchNocturnalFoliageNight,
   patchPoolWaterNight,
   type NightUniform
 } from './campus-night-shaders'
 import { buildCampusEnvironmentMap } from './campus-pbr-textures'
 import { buildXiyuanHeroArchitecture } from './campus-hero-architecture'
+import { KaiyuanReflections, syncCampusCamera } from './kaiyuan-reflections'
+import { addPathLighting, applyLeafCardMaterial, createPineCrown, createTreeCrown, shadeCanopy } from './kaiyuan-landscape'
 
 export const XIYUAN_3D_LAYER_ID = 'xiyuan-v1-3d-models'
 
@@ -106,10 +107,6 @@ function isGlassOrEntryMaterial(name: string): boolean {
   return /glass|window|door|entry|curtain/i.test(name)
 }
 
-function isAccentSkylightMaterial(name: string): boolean {
-  return /skyblue|roof_blue/i.test(name)
-}
-
 function isSignBlueMaterial(name: string): boolean {
   return /gatesignblue/i.test(name)
 }
@@ -127,7 +124,7 @@ function isXiyuanBrickMaterial(name: string): boolean {
 }
 
 function isXiyuanStoneFacadeMaterial(name: string): boolean {
-  return /stone|trim|base|ivory|oat|sand|rose|dining|honey|white|academic|libwarm|concrete|band|cream|wall|plinth|cap|steps/i.test(name)
+  return /stone|trim|base|ivory|oat|sand|rose|dining|honey|white|academic|libwarm|concrete|band|cream|wall|plinth|cap|steps|mullion|seam|canopy|eave/i.test(name)
 }
 
 function isXiyuanRoofMaterial(name: string): boolean {
@@ -165,7 +162,27 @@ function createLampGlowTexture(): THREE.CanvasTexture | null {
   return tex
 }
 
-/** 构建西苑 1,064 棵 GPU 实例化低多边形校园树林（带夜间路灯暖边泛光，日夜自动换色） */
+/** 创建树木底部柔和地面接触阴影圆盘贴图（让每一棵树稳稳扎根地面，绝不飘浮） */
+function createTreeShadowDiscTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+  const S = 64
+  const c = document.createElement('canvas')
+  c.width = S
+  c.height = S
+  const ctx = c.getContext('2d')
+  if (!ctx) return null
+  const g = ctx.createRadialGradient(S / 2, S / 2, 2, S / 2, S / 2, S / 2)
+  g.addColorStop(0.0, 'rgba(3, 8, 16, 0.72)')
+  g.addColorStop(0.55, 'rgba(3, 8, 16, 0.32)')
+  g.addColorStop(1.0, 'rgba(3, 8, 16, 0.0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, S, S)
+  const tex = new THREE.CanvasTexture(c)
+  tex.needsUpdate = true
+  return tex
+}
+
+/** 构建西苑 1,064 棵有机多簇 GPU 实例化校园树林（零塑料光泽 + 树下软阴影 + 烘焙 AO） */
 function buildXiyuanTrees(initialDark: boolean, nightUniform: NightUniform): {
   group: THREE.Group
   applyTheme: (isDark: boolean) => void
@@ -177,25 +194,54 @@ function buildXiyuanTrees(initialDark: boolean, nightUniform: NightUniform): {
   const pines = XIYUAN_TREES.filter((t) => t[3] === 1)
   const totalCount = XIYUAN_TREES.length
 
-  const trunkGeo = new THREE.CylinderGeometry(0.26, 0.38, 2.8, 5)
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6f5743, roughness: 0.9, flatShading: true })
+  const trunkGeo = new THREE.CylinderGeometry(0.24, 0.38, 2.8, 6)
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6f5743, roughness: 0.94, metalness: 0.0 })
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, totalCount)
   trunks.frustumCulled = false
 
-  const broadGeo = new THREE.IcosahedronGeometry(2.35, 0)
-  const broadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, flatShading: true })
-  patchNocturnalFoliageNight(broadMat, nightUniform)
+  // 22 片体积透明镂空植物叶卡阔叶树冠（球面外向法线 + 烘焙内部 AO + 真实锯齿叶隙，彻底根除低模塑料西兰花球！）
+  const broadGeo = createTreeCrown()
+  const broadMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.96,
+    metalness: 0.0,
+    envMapIntensity: 0.12
+  })
+  applyLeafCardMaterial(broadMat)
+  shadeCanopy(broadMat, nightUniform)
   const broadMesh = new THREE.InstancedMesh(broadGeo, broadMat, broadleaf.length)
   broadMesh.frustumCulled = false
+  broadMesh.castShadow = true
 
-  const pineGeo1 = new THREE.ConeGeometry(2.1, 4.4, 6)
-  const pineGeo2 = new THREE.ConeGeometry(1.55, 3.6, 6)
-  const pineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, flatShading: true })
-  patchNocturnalFoliageNight(pineMat, nightUniform)
-  const pineBotMesh = new THREE.InstancedMesh(pineGeo1, pineMat, pines.length)
-  const pineTopMesh = new THREE.InstancedMesh(pineGeo2, pineMat, pines.length)
-  pineBotMesh.frustumCulled = false
-  pineTopMesh.frustumCulled = false
+  // 16 片体积透明镂空雪松/松柏针叶树冠
+  const pineCrownGeo = createPineCrown()
+  const pineMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.96,
+    metalness: 0.0,
+    envMapIntensity: 0.12
+  })
+  applyLeafCardMaterial(pineMat)
+  shadeCanopy(pineMat, nightUniform)
+  const pineMesh = new THREE.InstancedMesh(pineCrownGeo, pineMat, pines.length)
+  pineMesh.frustumCulled = false
+  pineMesh.castShadow = true
+
+  // 树下接触软阴影圆盘
+  const shadowTex = createTreeShadowDiscTexture()
+  const shadowGeo = new THREE.PlaneGeometry(7.2, 7.2)
+  shadowGeo.rotateX(-Math.PI / 2)
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: shadowTex ?? undefined,
+    transparent: true,
+    opacity: 0.58,
+    depthWrite: false
+  })
+  const shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, totalCount)
+  shadows.frustumCulled = false
+  shadows.layers.set(1)
 
   const dummy = new THREE.Object3D()
   for (let i = 0; i < totalCount; i++) {
@@ -205,14 +251,22 @@ function buildXiyuanTrees(initialDark: boolean, nightUniform: NightUniform): {
     dummy.scale.set(sc, sc, sc)
     dummy.updateMatrix()
     trunks.setMatrixAt(i, dummy.matrix)
+
+    dummy.position.set(ex, 0.09, sz)
+    dummy.rotation.set(0, 0, 0)
+    dummy.scale.set(sc, 1, sc)
+    dummy.updateMatrix()
+    shadows.setMatrixAt(i, dummy.matrix)
   }
   trunks.instanceMatrix.needsUpdate = true
+  shadows.instanceMatrix.needsUpdate = true
 
   for (let i = 0; i < broadleaf.length; i++) {
     const [ex, sz, sc] = broadleaf[i]
-    dummy.position.set(ex, 4.15 * sc, sz)
-    dummy.rotation.set((i % 5) * 0.12, (i * 1.73) % (Math.PI * 2), 0)
-    dummy.scale.set(sc * 1.02, sc * 1.15, sc * 1.02)
+    // createTreeCrown 树冠中心已位于 y≈5.4m，按 0.78 比例微调贴紧树干
+    dummy.position.set(ex, -0.42 * sc, sz)
+    dummy.rotation.set(0, (i * 1.73) % (Math.PI * 2), 0)
+    dummy.scale.set(sc * 0.78, sc * 0.80, sc * 0.78)
     dummy.updateMatrix()
     broadMesh.setMatrixAt(i, dummy.matrix)
   }
@@ -220,26 +274,21 @@ function buildXiyuanTrees(initialDark: boolean, nightUniform: NightUniform): {
 
   for (let i = 0; i < pines.length; i++) {
     const [ex, sz, sc] = pines[i]
-    dummy.position.set(ex, 3.6 * sc, sz)
+    dummy.position.set(ex, 0.35 * sc, sz)
     dummy.rotation.set(0, (i * 0.91) % (Math.PI * 2), 0)
-    dummy.scale.set(sc, sc, sc)
+    dummy.scale.set(sc * 0.98, sc * 1.04, sc * 0.98)
     dummy.updateMatrix()
-    pineBotMesh.setMatrixAt(i, dummy.matrix)
-
-    dummy.position.set(ex, 5.4 * sc, sz)
-    dummy.updateMatrix()
-    pineTopMesh.setMatrixAt(i, dummy.matrix)
+    pineMesh.setMatrixAt(i, dummy.matrix)
   }
-  pineBotMesh.instanceMatrix.needsUpdate = true
-  pineTopMesh.instanceMatrix.needsUpdate = true
+  pineMesh.instanceMatrix.needsUpdate = true
 
   const DAY_BROAD = [new THREE.Color('#78B05B'), new THREE.Color('#5F9B52'), new THREE.Color('#8CC068')]
   const DAY_PINE = [new THREE.Color('#3F7E52'), new THREE.Color('#2E6A47'), new THREE.Color('#4B8A5A')]
-  const NIGHT_BROAD = [new THREE.Color('#16322E'), new THREE.Color('#122927'), new THREE.Color('#1B3B35')]
-  const NIGHT_PINE = [new THREE.Color('#102727'), new THREE.Color('#0D2123'), new THREE.Color('#14302E')]
+  const NIGHT_BROAD = [new THREE.Color('#5a6d49'), new THREE.Color('#4a5c3c'), new THREE.Color('#667a52')]
+  const NIGHT_PINE = [new THREE.Color('#42563d'), new THREE.Color('#374933'), new THREE.Color('#4d6245')]
 
   const applyTheme = (isDark: boolean) => {
-    trunkMat.color.setHex(isDark ? 0x2a2528 : 0x6f5743)
+    trunkMat.color.setHex(isDark ? 0x262124 : 0x6f5743)
     const bPal = isDark ? NIGHT_BROAD : DAY_BROAD
     const pPal = isDark ? NIGHT_PINE : DAY_PINE
     for (let i = 0; i < broadleaf.length; i++) {
@@ -247,20 +296,17 @@ function buildXiyuanTrees(initialDark: boolean, nightUniform: NightUniform): {
     }
     if (broadMesh.instanceColor) broadMesh.instanceColor.needsUpdate = true
     for (let i = 0; i < pines.length; i++) {
-      const c = pPal[pines[i][4] % 3]
-      pineBotMesh.setColorAt(i, c)
-      pineTopMesh.setColorAt(i, c)
+      pineMesh.setColorAt(i, pPal[pines[i][4] % 3])
     }
-    if (pineBotMesh.instanceColor) pineBotMesh.instanceColor.needsUpdate = true
-    if (pineTopMesh.instanceColor) pineTopMesh.instanceColor.needsUpdate = true
+    if (pineMesh.instanceColor) pineMesh.instanceColor.needsUpdate = true
   }
   applyTheme(initialDark)
 
-  group.add(trunks, broadMesh, pineBotMesh, pineTopMesh)
+  group.add(shadows, trunks, broadMesh, pineMesh)
   return { group, applyTheme }
 }
 
-/** 西苑路法国梧桐大道：136 棵高大冠幅折面法国梧桐（日间暖绿叶冠，夜间受路灯微染） */
+/** 西苑路法国梧桐大道：136 棵有机 10 叶簇高大法国梧桐（斑驳月光叶冠 + 路灯暖底光，彻底告别黑球感） */
 function buildWutongAvenue(initialDark: boolean, nightUniform: NightUniform): {
   group: THREE.Group
   applyTheme: (isDark: boolean) => void
@@ -268,45 +314,73 @@ function buildWutongAvenue(initialDark: boolean, nightUniform: NightUniform): {
   const group = new THREE.Group()
   group.name = 'xiyuan-wutong-avenue'
   const n = XIYUAN_WUTONG_TREES.length
-  const trunkGeo = new THREE.CylinderGeometry(0.32, 0.48, 4.4, 5)
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x766452, roughness: 0.9, flatShading: true })
+  const trunkGeo = new THREE.CylinderGeometry(0.30, 0.48, 4.6, 6)
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x766452, roughness: 0.94, metalness: 0.0 })
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n)
   trunks.frustumCulled = false
 
-  const crownGeo = new THREE.IcosahedronGeometry(3.55, 1)
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.80, flatShading: true })
-  patchNocturnalFoliageNight(crownMat, nightUniform)
+  const crownGeo = createTreeCrown()
+  const crownMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.96,
+    metalness: 0.0,
+    envMapIntensity: 0.12
+  })
+  applyLeafCardMaterial(crownMat)
+  shadeCanopy(crownMat, nightUniform)
   const crowns = new THREE.InstancedMesh(crownGeo, crownMat, n)
   crowns.frustumCulled = false
+  crowns.castShadow = true
+
+  const shadowTex = createTreeShadowDiscTexture()
+  const shadowGeo = new THREE.PlaneGeometry(10.5, 10.5)
+  shadowGeo.rotateX(-Math.PI / 2)
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: shadowTex ?? undefined,
+    transparent: true,
+    opacity: 0.58,
+    depthWrite: false
+  })
+  const shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, n)
+  shadows.frustumCulled = false
+  shadows.layers.set(1)
 
   const dummy = new THREE.Object3D()
   for (let i = 0; i < n; i++) {
     const [ex, sz] = XIYUAN_WUTONG_TREES[i]
-    const sc = 0.92 + ((i * 37) % 10) * 0.032
-    dummy.position.set(ex, 2.2 * sc, sz)
+    const sc = 0.88 + ((i * 37) % 10) * 0.032
+    dummy.position.set(ex, 2.25 * sc, sz)
     dummy.rotation.set(0, (i * 1.1) % (Math.PI * 2), 0)
     dummy.scale.set(sc, sc, sc)
     dummy.updateMatrix()
     trunks.setMatrixAt(i, dummy.matrix)
 
-    dummy.position.set(ex, 6.2 * sc, sz)
-    dummy.scale.set(sc * 1.18, sc * 0.88, sc * 1.18)
+    dummy.position.set(ex, 0.35 * sc, sz)
+    dummy.scale.set(sc * 1.16, sc * 0.96, sc * 1.16)
     dummy.updateMatrix()
     crowns.setMatrixAt(i, dummy.matrix)
+
+    dummy.position.set(ex, 0.09, sz)
+    dummy.rotation.set(0, 0, 0)
+    dummy.scale.set(sc, 1, sc)
+    dummy.updateMatrix()
+    shadows.setMatrixAt(i, dummy.matrix)
   }
   trunks.instanceMatrix.needsUpdate = true
   crowns.instanceMatrix.needsUpdate = true
+  shadows.instanceMatrix.needsUpdate = true
 
   const DAY_WUTONG = [new THREE.Color('#86B04B'), new THREE.Color('#97BA54'), new THREE.Color('#74A148')]
-  const NIGHT_WUTONG = [new THREE.Color('#1B372E'), new THREE.Color('#203E32'), new THREE.Color('#162F28')]
+  const NIGHT_WUTONG = [new THREE.Color('#5e7048'), new THREE.Color('#6a7c50'), new THREE.Color('#4f603e')]
   const applyTheme = (isDark: boolean) => {
-    trunkMat.color.setHex(isDark ? 0x2c282b : 0x766452)
+    trunkMat.color.setHex(isDark ? 0x262124 : 0x766452)
     const pal = isDark ? NIGHT_WUTONG : DAY_WUTONG
     for (let i = 0; i < n; i++) crowns.setColorAt(i, pal[i % 3])
     if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true
   }
   applyTheme(initialDark)
-  group.add(trunks, crowns)
+  group.add(shadows, trunks, crowns)
   return { group, applyTheme }
 }
 
@@ -360,18 +434,20 @@ function buildSnackStreetLights(glowTex: THREE.CanvasTexture | null): THREE.Grou
   return group
 }
 
-/** 3D 国旗广场（3号楼北侧玉兰路南端）与太极拳广场（露天泳池南侧） */
-function buildXiyuanPlazas(): THREE.Group {
+/** 3D 国旗广场（3号楼北侧玉兰路南端）与太极拳广场（露天泳池南侧，接入石材 PBR 夜间着色） */
+function buildXiyuanPlazas(nightUniform: NightUniform): THREE.Group {
   const group = new THREE.Group()
   group.name = 'xiyuan-plazas'
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdad5ca, roughness: 0.85 })
-  const marbleMat = new THREE.MeshStandardMaterial({ color: 0xefece4, roughness: 0.70 })
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.30, metalness: 0.6 })
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xb5afa3, roughness: 0.72 })
+  const marbleMat = new THREE.MeshStandardMaterial({ color: 0xcdc6b8, roughness: 0.62 })
+  patchArchitecturalFacadeNight(stoneMat, nightUniform, { style: 'stone', warmStrength: 0.28, isLandmark: true, eaveHeight: 4.0 })
+  patchArchitecturalFacadeNight(marbleMat, nightUniform, { style: 'stone', warmStrength: 0.34, isLandmark: true, eaveHeight: 4.0 })
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.25, metalness: 0.75 })
   const flagMat = new THREE.MeshStandardMaterial({
-    color: 0xd62828,
-    emissive: 0x6b1010,
-    emissiveIntensity: 0.35,
-    roughness: 0.55
+    color: 0xb82424,
+    emissive: 0x4a0b0b,
+    emissiveIntensity: 0.30,
+    roughness: 0.65
   })
 
   // 1. 国旗广场 (eastM=26.0, southM=94.0)
@@ -403,37 +479,24 @@ function buildXiyuanPlazas(): THREE.Group {
   return group
 }
 
-/** 构建西苑夜景 GPU 实例化路灯群（灯杆 + 暖金灯珠 + 地面柔光池 + 6 座核心广场建筑级泛光洗墙） */
+/** 构建西苑夜景 GPU 实例化路灯群（铁艺灯杆 + 物理双通道 addPathLighting 辉光与暖池 + 克制广场微光） */
 function buildNightStreetlamps(): THREE.Group {
   const group = new THREE.Group()
   group.name = 'xiyuan-night-lamps'
   const count = XIYUAN_STREETLAMPS.length
   const dummy = new THREE.Object3D()
 
-  const poleGeo = new THREE.CylinderGeometry(0.11, 0.15, 5.2, 6)
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x26313d, roughness: 0.7, metalness: 0.3 })
+  const poleGeo = new THREE.CylinderGeometry(0.10, 0.14, 5.2, 6)
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x26313d, roughness: 0.55, metalness: 0.55 })
   const poles = new THREE.InstancedMesh(poleGeo, poleMat, count)
   poles.frustumCulled = false
 
-  const bulbGeo = new THREE.SphereGeometry(0.48, 8, 6)
-  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe2a8 })
+  const bulbGeo = new THREE.SphereGeometry(0.24, 8, 6)
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe4ad })
   const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, count)
   bulbs.frustumCulled = false
 
-  const glowTex = createLampGlowTexture()
-  const poolGeo = new THREE.PlaneGeometry(17.5, 17.5)
-  poolGeo.rotateX(-Math.PI / 2)
-  const poolMat = new THREE.MeshBasicMaterial({
-    map: glowTex ?? undefined,
-    color: 0xffc978,
-    transparent: true,
-    opacity: 0.80,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-  })
-  const pools = new THREE.InstancedMesh(poolGeo, poolMat, count)
-  pools.frustumCulled = false
-
+  const lampHaloPoints: Array<[number, number, number]> = []
   for (let i = 0; i < count; i++) {
     const [ex, sz] = XIYUAN_STREETLAMPS[i]
     dummy.position.set(ex, 2.6, sz)
@@ -446,28 +509,27 @@ function buildNightStreetlamps(): THREE.Group {
     dummy.updateMatrix()
     bulbs.setMatrixAt(i, dummy.matrix)
 
-    dummy.position.set(ex, 0.25, sz)
-    dummy.updateMatrix()
-    pools.setMatrixAt(i, dummy.matrix)
+    lampHaloPoints.push([ex, 5.4, sz])
   }
 
   poles.instanceMatrix.needsUpdate = true
   bulbs.instanceMatrix.needsUpdate = true
-  pools.instanceMatrix.needsUpdate = true
 
-  // 6 座核心地标广场暖金泛光地面柔光池（主楼/图书馆/3号楼/体育馆/北门/美食广场）
+  const glowTex = createLampGlowTexture()
+  // 6 座核心地标广场克制暖金柔光（避免冲淡湿石板镜面倒影）
   const washGeo = new THREE.PlaneGeometry(1, 1)
   washGeo.rotateX(-Math.PI / 2)
   const washMat = new THREE.MeshBasicMaterial({
     map: glowTex ?? undefined,
     color: 0xffc670,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.14,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   })
   const washes = new THREE.InstancedMesh(washGeo, washMat, XIYUAN_PLAZA_WASHES.length)
   washes.frustumCulled = false
+  washes.layers.set(1)
   for (let i = 0; i < XIYUAN_PLAZA_WASHES.length; i++) {
     const [ex, sz, diam] = XIYUAN_PLAZA_WASHES[i]
     dummy.position.set(ex, 0.30, sz)
@@ -478,10 +540,11 @@ function buildNightStreetlamps(): THREE.Group {
   }
   washes.instanceMatrix.needsUpdate = true
 
+  addPathLighting(group, lampHaloPoints, 0.92)
   const snackLights = buildSnackStreetLights(glowTex)
   const magnoliaLamps = buildMagnoliaPlazaLamps(XIYUAN_MAGNOLIA_LAMPS, glowTex ?? createSoftGlowTexture(), 7.6)
   const stadiumLights = buildStadiumFloodlights(XIYUAN_STADIUMS)
-  group.add(poles, bulbs, pools, washes, snackLights, magnoliaLamps, stadiumLights)
+  group.add(poles, bulbs, washes, snackLights, magnoliaLamps, stadiumLights)
   return group
 }
 
@@ -546,11 +609,13 @@ export function createXiyuan3DLayer(options: {
 
   const scene = new THREE.Scene()
   const camera = new THREE.Camera()
+  camera.layers.enable(1)
+  const reflections = new KaiyuanReflections()
   const rootGroup = new THREE.Group()
   rootGroup.name = 'xiyuan-3d-root'
   scene.add(rootGroup)
 
-  const heroArch = buildXiyuanHeroArchitecture(darkMode, nightUniform)
+  const heroArch = buildXiyuanHeroArchitecture(darkMode, nightUniform, reflections)
   rootGroup.add(heroArch.group)
 
   const trees = buildXiyuanTrees(darkMode, nightUniform)
@@ -559,23 +624,52 @@ export function createXiyuan3DLayer(options: {
   const wutong = buildWutongAvenue(darkMode, nightUniform)
   rootGroup.add(wutong.group)
 
-  const plazas = buildXiyuanPlazas()
+  const plazas = buildXiyuanPlazas(nightUniform)
   rootGroup.add(plazas)
 
   const nightLampsGroup = buildNightStreetlamps()
   nightLampsGroup.visible = darkMode
+  nightLampsGroup.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && !Array.isArray(obj.material) && obj.material?.blending === THREE.AdditiveBlending) {
+      obj.layers.set(1)
+    }
+  })
   rootGroup.add(nightLampsGroup)
+
+  // 全校区 2048px 静态软阴影承接地面（仅主相机层 1 可见，不干扰平面镜面反射通道）
+  const shadowCatcherGeo = new THREE.PlaneGeometry(920, 1080)
+  shadowCatcherGeo.rotateX(-Math.PI / 2)
+  const shadowCatcherMat = new THREE.ShadowMaterial({ color: 0x050e1c, opacity: 0.52, depthWrite: false })
+  const shadowCatcher = new THREE.Mesh(shadowCatcherGeo, shadowCatcherMat)
+  shadowCatcher.position.set(0, 0.06, -20)
+  shadowCatcher.receiveShadow = true
+  shadowCatcher.frustumCulled = false
+  shadowCatcher.layers.set(1)
+  shadowCatcher.renderOrder = -1
+  rootGroup.add(shadowCatcher)
 
   const hemiLight = new THREE.HemisphereLight(0xf6faff, 0xd4dde8, 1.15)
   hemiLight.position.set(0, 400, 0)
   scene.add(hemiLight)
 
   const sunLight = new THREE.DirectionalLight(0xfff7ea, 1.15)
-  sunLight.position.set(-220, 360, 260)
+  sunLight.position.set(-260, 290, 220)
+  sunLight.castShadow = true
+  sunLight.shadow.mapSize.set(2048, 2048)
+  sunLight.shadow.camera.left = -380
+  sunLight.shadow.camera.right = 380
+  sunLight.shadow.camera.top = 480
+  sunLight.shadow.camera.bottom = -480
+  sunLight.shadow.camera.near = 40
+  sunLight.shadow.camera.far = 1150
+  sunLight.shadow.camera.updateProjectionMatrix()
+  sunLight.shadow.bias = -0.00022
+  sunLight.shadow.normalBias = 0.24
+  sunLight.shadow.radius = 1.6
   scene.add(sunLight)
 
   const fillLight = new THREE.DirectionalLight(0xd2e4ff, 0.45)
-  fillLight.position.set(240, 180, -220)
+  fillLight.position.set(220, 110, -240)
   scene.add(fillLight)
 
   const applyLighting = (isDark: boolean) => {
@@ -584,22 +678,23 @@ export function createXiyuan3DLayer(options: {
     heroArch.applyDark(isDark)
     trees.applyTheme(isDark)
     wutong.applyTheme(isDark)
+    shadowCatcherMat.opacity = isDark ? 0.62 : 0.24
     if (renderer) {
       if (isDark && !envNightTex) envNightTex = buildCampusEnvironmentMap(renderer, true)
       if (!isDark && !envDayTex) envDayTex = buildCampusEnvironmentMap(renderer, false)
       scene.environment = isDark ? envNightTex : envDayTex
-      scene.environmentIntensity = isDark ? 0.78 : 0.85
+      scene.environmentIntensity = isDark ? 0.96 : 0.72
     }
     if (isDark) {
-      // 电影级历史红砖校园夜景布光 + PMREM 环境反射，还原图 1 通透暮蓝夜空与温暖石材红砖层次
-      hemiLight.color.setHex(0x628bc9)
-      hemiLight.groundColor.setHex(0x281e15)
-      hemiLight.intensity = 0.64
-      sunLight.color.setHex(0x94b8ed)
-      sunLight.intensity = 0.56
-      fillLight.color.setHex(0x6e4d30)
-      fillLight.intensity = 0.28
-      if (renderer) renderer.toneMappingExposure = 1.24
+      // 摄影级中性银月光 + 深邃高反差暗部（与开元同级电影质感光影，零塑料蓝散射）
+      hemiLight.color.setHex(0x3c5274)
+      hemiLight.groundColor.setHex(0x1a130c)
+      hemiLight.intensity = 0.36
+      sunLight.color.setHex(0xd4e2f5)
+      sunLight.intensity = 1.08
+      fillLight.color.setHex(0xffb462)
+      fillLight.intensity = 0.24
+      if (renderer) renderer.toneMappingExposure = 1.12
     } else {
       hemiLight.color.setHex(0xf4f9ff)
       hemiLight.groundColor.setHex(0xdce6d9)
@@ -612,7 +707,7 @@ export function createXiyuan3DLayer(options: {
     }
     for (const sm of skylightMats) {
       sm.emissive.setHex(isDark ? 0x123a62 : 0x000000)
-      sm.emissiveIntensity = isDark ? 0.36 : 0.0
+      sm.emissiveIntensity = isDark ? 0.34 : 0.0
     }
     for (const bm of signBlueMats) {
       bm.emissive.setHex(isDark ? 0x3b82f6 : 0x000000)
@@ -623,7 +718,8 @@ export function createXiyuan3DLayer(options: {
       gm.emissiveIntensity = isDark ? 1.05 : 0.0
     }
     for (const lm of poolLineMats) {
-      lm.color.setHex(isDark ? 0x2f5d80 : 0xf5f7fa)
+      lm.color.setHex(isDark ? 0x164166 : 0xf5f7fa)
+      lm.opacity = isDark ? 0.34 : 0.92
     }
   }
   applyLighting(darkMode)
@@ -633,6 +729,9 @@ export function createXiyuan3DLayer(options: {
       const mesh = obj as THREE.Mesh
       if (!mesh.isMesh) return
       mesh.frustumCulled = false
+      const isPoolMesh = !Array.isArray(mesh.material) && isPoolWaterMaterial(mesh.material?.name || '')
+      mesh.castShadow = !isPoolMesh
+      mesh.receiveShadow = !isPoolMesh
       const origMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
       const clonedMats = origMats.map((m) => {
         if (!m) return m
@@ -651,24 +750,24 @@ export function createXiyuan3DLayer(options: {
           })
         } else if (isSignBlueMaterial(mName)) {
           std.emissive.setHex(darkMode ? 0x3b82f6 : 0x000000)
-          std.emissiveIntensity = darkMode ? 1.50 : 0.0
+          std.emissiveIntensity = darkMode ? 1.35 : 0.0
           signBlueMats.push(std)
         } else if (isSignGoldMaterial(mName)) {
           std.emissive.setHex(darkMode ? 0xf0b24d : 0x000000)
-          std.emissiveIntensity = darkMode ? 1.15 : 0.0
+          std.emissiveIntensity = darkMode ? 1.10 : 0.0
           signGoldMats.push(std)
         } else if (isPoolWaterMaterial(mName)) {
           patchPoolWaterNight(std, nightUniform)
         } else if (/ky_whiteline/i.test(mName)) {
-          std.color.setHex(darkMode ? 0x2f5d80 : 0xf5f7fa)
+          std.color.setHex(darkMode ? 0x164166 : 0xf5f7fa)
+          std.transparent = true
+          std.opacity = darkMode ? 0.34 : 0.92
+          std.depthWrite = false
+          std.roughness = 0.22
           poolLineMats.push(std)
-        } else if (isAccentSkylightMaterial(mName)) {
-          patchArchitecturalRoofNight(std, nightUniform, { isPitched: true, isLandmark: isHero })
-          std.emissive.setHex(darkMode ? 0x123a62 : 0x000000)
-          std.emissiveIntensity = darkMode ? 0.36 : 0.0
-          skylightMats.push(std)
         } else if (isXiyuanRoofMaterial(mName)) {
-          const pitched = /slate|libroof|sky/i.test(mName)
+          // 全部斜坡瓦顶 + 体育馆/宿舍金属直立锁边屋面统一走零平涂发光深炭石板/金属 PBR 屋顶
+          const pitched = /slate|libroof|sky|canopyblue|alum/i.test(mName)
           patchArchitecturalRoofNight(std, nightUniform, { isPitched: pitched, isLandmark: isHero })
         } else if (isXiyuanBrickMaterial(mName)) {
           patchArchitecturalFacadeNight(std, nightUniform, {
@@ -680,7 +779,7 @@ export function createXiyuan3DLayer(options: {
         } else if (isXiyuanStoneFacadeMaterial(mName)) {
           patchArchitecturalFacadeNight(std, nightUniform, {
             style: 'stone',
-            warmStrength: isHero ? 0.48 : 0.30,
+            warmStrength: isHero ? 0.46 : 0.28,
             isLandmark: isHero,
             eaveHeight: isHero ? 20.5 : 16.0
           })
@@ -700,6 +799,13 @@ export function createXiyuan3DLayer(options: {
     .multiply(rotX)
 
   const mvpMatrix = new THREE.Matrix4()
+  const clipMatrix = new THREE.Matrix4()
+  let buildingsReady = false
+
+  const xiyuanClip = (renderOptions: CustomRenderMethodInput) => {
+    const mainMatrix = renderOptions.defaultProjectionData?.mainMatrix ?? renderOptions.modelViewProjectionMatrix
+    return clipMatrix.multiplyMatrices(mvpMatrix.fromArray(mainMatrix as unknown as number[]), modelMatrix)
+  }
 
   const startLoading = async () => {
     try {
@@ -737,6 +843,9 @@ export function createXiyuan3DLayer(options: {
         options.onFallbackError(new Error('No Xiyuan 3D models loaded'))
         return
       }
+      buildingsReady = true
+      if (renderer) renderer.shadowMap.needsUpdate = true
+      reflections.invalidate()
       options.onBuildingsReady(loadedIds)
       mapInstance?.triggerRepaint()
     } catch (err) {
@@ -761,20 +870,31 @@ export function createXiyuan3DLayer(options: {
       renderer.autoClear = false
       renderer.outputColorSpace = THREE.SRGBColorSpace
       renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFShadowMap
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = true
       applyLighting(darkMode)
       void startLoading()
     },
-    render(_gl, renderOptions: CustomRenderMethodInput) {
+    prerender(_gl, renderOptions: CustomRenderMethodInput) {
+      if (disposed || !renderer || !buildingsReady || !mapInstance) return
+      reflections.render(renderer, scene, xiyuanClip(renderOptions), mapInstance.getZoom(), 15.2)
+    },
+    render(gl, renderOptions: CustomRenderMethodInput) {
       if (disposed || !renderer || rootGroup.children.length === 0) return
-      const mainMatrix = renderOptions.defaultProjectionData?.mainMatrix ?? renderOptions.modelViewProjectionMatrix
-      mvpMatrix.fromArray(mainMatrix as unknown as number[])
-      camera.projectionMatrix.copy(mvpMatrix).multiply(modelMatrix)
+      if (!syncCampusCamera(camera, xiyuanClip(renderOptions))) return
       renderer.resetState()
+      renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
       renderer.render(scene, camera)
     },
     onRemove() {
       disposed = true
       heroArch.dispose()
+      reflections.dispose()
+      sunLight.shadow.dispose()
+      shadowCatcherGeo.dispose()
+      shadowCatcherMat.dispose()
       envNightTex?.dispose()
       envDayTex?.dispose()
       envNightTex = null
@@ -798,11 +918,15 @@ export function createXiyuan3DLayer(options: {
     setDark(nextDark: boolean) {
       darkMode = nextDark
       applyLighting(nextDark)
+      reflections.invalidate()
       mapInstance?.triggerRepaint()
     },
     dispose() {
       disposed = true
       heroArch.dispose()
+      reflections.dispose()
+      shadowCatcherGeo.dispose()
+      shadowCatcherMat.dispose()
       ownedMaterials.forEach(material => material.dispose())
       ownedMaterials.clear()
       rootGroup.clear()

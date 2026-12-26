@@ -1,8 +1,11 @@
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { KaiyuanReflections } from './kaiyuan-reflections'
+import { addPathLighting, shadeCanopy } from './kaiyuan-landscape'
 import * as THREE from 'three'
 import {
   createSoftGlowTexture,
   createWetGranitePlazaMaterial,
-  patchNocturnalFoliageNight,
+  patchArchitecturalRoofNight,
   type NightUniform
 } from './campus-night-shaders'
 import { getCampusPbrTextures } from './campus-pbr-textures'
@@ -43,7 +46,8 @@ function makeLinearGlowMat(color: number, opacity = 0.92): THREE.MeshBasicMateri
  */
 export function buildKaiyuanHeroArchitecture(
   initialDark: boolean,
-  nightUniform: NightUniform
+  nightUniform: NightUniform,
+  reflections: KaiyuanReflections
 ): HeroArchBundle {
   const root = new THREE.Group()
   root.name = 'kaiyuan-hero-architecture'
@@ -65,93 +69,95 @@ export function buildKaiyuanHeroArchitecture(
   const pack = getCampusPbrTextures()
   const glowTex = createSoftGlowTexture()
 
-  // 对标图 2 开元图书馆浅暖花岗岩叠涩挑檐（温润浅石材，非死黑）
+  // 对标图 2 开元图书馆浅暖花岗岩叠涩挑檐（纯哑光凿面石材，彻底消除光滑塑料光泽）
   const corniceGraniteMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x7a766d,
+      color: 0x867e72,
       map: pack?.stoneAlbedo ?? null,
       normalMap: pack?.stoneNormal ?? null,
-      normalScale: new THREE.Vector2(0.8, 0.8),
-      emissive: 0x2d2419,
-      emissiveIntensity: 0.42,
-      roughness: 0.64,
-      metalness: 0.12,
-      envMapIntensity: 0.9
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      emissive: 0x261d14,
+      emissiveIntensity: 0.08,
+      roughness: 0.86,
+      metalness: 0.0,
+      envMapIntensity: 0.26
     })
   )
-  colorSwitched.push({ mat: corniceGraniteMat, day: 0xc8c2b4, night: 0x78746c, nightEmissive: 0.42 })
+  colorSwitched.push({ mat: corniceGraniteMat, day: 0xc8c2b4, night: 0x847c70, nightEmissive: 0.08 })
 
-  // 屋顶深青石板金属收口（带石板瓦法线高光，在夜空 PMREM 下呈清冷高级金属石板质感）
+  // 屋顶深炭直立锁边金属收口（采用世界米制 PBR 屋面着色器，彻底杜绝 Box UV 拉伸横纹与塑料反光！）
   const darkRoofMetalMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x2a3b54,
-      normalMap: pack?.slateRoofNormal ?? null,
-      normalScale: new THREE.Vector2(0.9, 0.9),
-      emissive: 0x112036,
-      emissiveIntensity: 0.52,
-      roughness: 0.40,
-      metalness: 0.36,
-      envMapIntensity: 1.15
+      color: 0x1a2028,
+      emissive: 0x000000,
+      emissiveIntensity: 0.0,
+      roughness: 0.72,
+      metalness: 0.08,
+      envMapIntensity: 0.52
     })
   )
-  colorSwitched.push({ mat: darkRoofMetalMat, day: 0x4b5563, night: 0x2a3b54, nightEmissive: 0.52 })
+  patchArchitecturalRoofNight(darkRoofMetalMat, nightUniform, { isPitched: false, isLandmark: true })
+  colorSwitched.push({ mat: darkRoofMetalMat, day: 0x4b5563, night: 0x1a2028, nightEmissive: 0.0 })
 
   const bronzeTrimMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x5c432e,
-      emissive: 0x2b1d12,
-      emissiveIntensity: 0.36,
-      roughness: 0.38,
-      metalness: 0.64,
-      envMapIntensity: 1.1
+      color: 0x3b2b1e,
+      emissive: 0x1a1109,
+      emissiveIntensity: 0.06,
+      roughness: 0.34,
+      metalness: 0.72,
+      envMapIntensity: 1.35
     })
   )
-  colorSwitched.push({ mat: bronzeTrimMat, day: 0x624833, night: 0x5e442f, nightEmissive: 0.36 })
+  colorSwitched.push({ mat: bronzeTrimMat, day: 0x624833, night: 0x3b2b1e, nightEmissive: 0.06 })
 
   const graniteStepMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x656c78,
+      color: 0x565b63,
       map: pack?.stoneAlbedo ?? null,
       normalMap: pack?.stoneNormal ?? null,
-      emissive: 0x22201c,
-      emissiveIntensity: 0.34,
-      roughness: 0.56,
-      metalness: 0.14,
-      envMapIntensity: 0.95
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      emissive: 0x181410,
+      emissiveIntensity: 0.06,
+      roughness: 0.80,
+      metalness: 0.0,
+      envMapIntensity: 0.30
     })
   )
-  colorSwitched.push({ mat: graniteStepMat, day: 0xc8c3b7, night: 0x666c78, nightEmissive: 0.34 })
+  colorSwitched.push({ mat: graniteStepMat, day: 0xc8c3b7, night: 0x565b63, nightEmissive: 0.06 })
 
-  // 植物修剪黄杨绿篱材质（深邃天鹅绒墨绿，对标图 1/2 广场台阶两侧规整绿篱）
+  // 植物修剪黄杨绿篱材质（深沉自然橄榄暗绿，零薄荷塑料味）
   const hedgeMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x132b24,
-      roughness: 0.88,
-      metalness: 0.02
+      color: 0x384a2d,
+      roughness: 0.96,
+      metalness: 0.0,
+      envMapIntensity: 0.12
     })
   )
-  patchNocturnalFoliageNight(hedgeMat, nightUniform)
-  colorSwitched.push({ mat: hedgeMat, day: 0x457543, night: 0x142f27, nightEmissive: 0.0 })
+  shadeCanopy(hedgeMat, nightUniform)
+  colorSwitched.push({ mat: hedgeMat, day: 0x457d42, night: 0x384a2d, nightEmissive: 0.0 })
 
-  // 右侧浮雕圆柱塔楼专属石材线刻材质（还原图 2 河洛卷轴浮雕圆筒！）
+  // 右侧浮雕圆柱塔楼专属石材线刻材质（哑光凿面石材，保留雕塑凹凸阴影层次！）
   const rotundaSkinMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x9b9282,
+      color: 0x948b7c,
       map: pack?.rotundaRelief ?? null,
       normalMap: pack?.stoneNormal ?? null,
-      normalScale: new THREE.Vector2(0.7, 0.7),
-      emissive: 0x6b4f2b,
-      emissiveIntensity: 0.42,
-      roughness: 0.58,
-      metalness: 0.12,
-      envMapIntensity: 0.95
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      emissive: 0x564432,
+      emissiveIntensity: 0.22,
+      roughness: 0.86,
+      metalness: 0.0,
+      envMapIntensity: 0.28
     })
   )
-  colorSwitched.push({ mat: rotundaSkinMat, day: 0xd4ccb8, night: 0x9b9282, nightEmissive: 0.42 })
+  colorSwitched.push({ mat: rotundaSkinMat, day: 0xd4ccb8, night: 0x948b7c, nightEmissive: 0.22 })
 
-  const warmCoveMat = trackMat(makeLinearGlowMat(0xffd488, 0.95))
-  const warmAmberMat = trackMat(makeLinearGlowMat(0xffbc5c, 0.88))
-  const warmAtriumMat = trackMat(makeLinearGlowMat(0xffe4b0, 0.84))
+  rotundaSkinMat.emissiveMap = pack?.rotundaRelief ?? null
+  const warmCoveMat = trackMat(makeLinearGlowMat(0xffd488, 0.88))
+  const warmAmberMat = trackMat(makeLinearGlowMat(0xffbc5c, 0.72))
+  const subtleMonitorGlowMat = trackMat(makeLinearGlowMat(0xffc978, 0.34))
   // 克制高雅的深铜玻璃中庭天窗（不再抢占正立面视觉）
   const atriumGlassMat = trackMat(
     new THREE.MeshStandardMaterial({
@@ -178,14 +184,16 @@ export function buildKaiyuanHeroArchitecture(
   const D = 114.6
 
   const addHollowCorniceTier = (y: number, width: number, depth: number, h: number, rim: number, mat: THREE.Material) => {
-    const north = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(width, h, rim)), mat)
-    north.position.set(0, y, -depth * 0.5 + rim * 0.5)
-    const south = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(width, h, rim)), mat)
-    south.position.set(0, y, depth * 0.5 - rim * 0.5)
-    const west = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rim, h, depth - rim * 2)), mat)
-    west.position.set(-width * 0.5 + rim * 0.5, y, 0)
-    const east = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rim, h, depth - rim * 2)), mat)
-    east.position.set(width * 0.5 - rim * 0.5, y, 0)
+    const northRim = depth * .5 - 32
+    const southRim = depth * .5 - 23.7
+    const north = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(width, h, northRim)), mat)
+    north.position.set(0, y, -depth * 0.5 + northRim * 0.5)
+    const south = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(width, h, southRim)), mat)
+    south.position.set(0, y, depth * 0.5 - southRim * 0.5)
+    const west = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rim, h, 55.7)), mat)
+    west.position.set(-width * 0.5 + rim * 0.5, y, -4.15)
+    const east = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rim, h, 55.7)), mat)
+    east.position.set(width * 0.5 - rim * 0.5, y, -4.15)
     for (const m of [north, south, west, east]) {
       m.frustumCulled = false
       libGroup.add(m)
@@ -264,32 +272,53 @@ export function buildKaiyuanHeroArchitecture(
   soffitSpots.instanceMatrix.needsUpdate = true
   libGroup.add(corbels)
 
-  // 中庭精致深铜钢结构采光天窗（沉稳雅致，无刺眼大片橘黄块）
-  const atriumW = 98.0
-  const atriumD = 62.0
-  const atriumY = 30.8
-  const skyGlass = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(atriumW, atriumD)), atriumGlassMat)
-  skyGlass.rotation.x = -Math.PI / 2
-  skyGlass.position.set(-4.0, atriumY, -1.0)
-  skyGlass.frustumCulled = false
-  libGroup.add(skyGlass)
-
-  const trussGroup = new THREE.Group()
-  for (let i = 0; i <= 10; i++) {
-    const lx = -4.0 - atriumW * 0.5 + (atriumW * i) / 10
-    const beam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.62, 0.85, atriumD)), bronzeTrimMat)
-    beam.position.set(lx, atriumY + 0.35, -1.0)
-    beam.frustumCulled = false
-    trussGroup.add(beam)
+  // 双坡采光顶。每片玻璃按自身朝向计算反射，钢架与玻璃共享同一坡度。
+  const skylightWidth = 104
+  const slopeLength = 28.25
+  atriumGlassMat.transparent = false
+  atriumGlassMat.opacity = 1
+  atriumGlassMat.roughness = .13
+  atriumGlassMat.metalness = .48
+  atriumGlassMat.envMapIntensity = .85
+  atriumGlassMat.onBeforeCompile = shader => {
+    shader.uniforms.uNight = nightUniform
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vPane;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPane = uv * vec2(20.,8.);')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying vec2 vPane;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec2 cell = floor(vPane);
+        float pane = fract(52.982 * fract(dot(cell,vec2(.06711,.00584))));
+        vec2 edge = abs(fract(vPane) - .5);
+        float frame = 1. - smoothstep(.444,.498,max(edge.x,edge.y));
+        float fresnel = pow(1.-abs(dot(normal,normalize(vViewPosition))), 3.);
+        float wash = .3 + .23*smoothstep(.52,1.,pane) + .32*sin(cell.x*.7+cell.y*.15);
+        vec3 light = mix(vec3(.012,.036,.065),vec3(.157,.066,.02),wash);
+        totalEmissiveRadiance = frame * (light * uNight + vec3(.035,.076,.12)*fresnel);
+        diffuseColor.rgb *= mix(.34,.78+.22*pane,frame);
+      `)
   }
-  for (let j = 0; j <= 6; j++) {
-    const lz = -1.0 - atriumD * 0.5 + (atriumD * j) / 6
-    const beam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(atriumW, 0.85, 0.62)), bronzeTrimMat)
-    beam.position.set(-4.0, atriumY + 0.35, lz)
-    beam.frustumCulled = false
-    trussGroup.add(beam)
+  const panes = trackGeo(new THREE.PlaneGeometry(skylightWidth, slopeLength))
+  const chord = trackGeo(new THREE.BoxGeometry(.33, slopeLength, .55))
+  const purlin = trackGeo(new THREE.BoxGeometry(skylightWidth, .29, .38))
+  for (const side of [-1, 1]) {
+    const roof = new THREE.Group()
+    const pitch = Math.atan2(3.2, 28.07)
+    roof.rotation.x = -Math.PI / 2 + side * pitch
+    roof.position.set(0, 31.86, -4.15 + side * 14.035)
+    roof.add(new THREE.Mesh(panes, atriumGlassMat))
+    const beams = new THREE.InstancedMesh(chord, bronzeTrimMat, 11)
+    for (let i = 0; i <= 10; i++) {
+      beams.setMatrixAt(i, new THREE.Matrix4().makeTranslation(skylightWidth * (i/10 - .5), 0, .18))
+    }
+    const rails = new THREE.InstancedMesh(purlin, bronzeTrimMat, 5)
+    for (let i = 0; i <= 4; i++) {
+      rails.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, slopeLength * (i/4 - .5), .15))
+    }
+    roof.add(beams, rails)
+    libGroup.add(roof)
   }
-  libGroup.add(trussGroup)
 
   // 檐底灯槽 + 左侧深铜门厅雨棚 + 5 级仪式大台阶 + 湿润花岗岩倒影南广场 + 修剪绿篱
   const libNightLights = new THREE.Group()
@@ -308,76 +337,119 @@ export function buildKaiyuanHeroArchitecture(
     libNightLights.add(s)
   }
 
-  // 左侧深铜主门厅横梁与暗藏洗墙暖灯（还原图 2 左中深棕木铜门厅）
-  const atriumCanopy = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(31.0, 0.9, 4.6)), bronzeTrimMat)
-  atriumCanopy.position.set(-34.5, 8.8, D * 0.5 + 1.2)
-  atriumCanopy.frustumCulled = false
-  libGroup.add(atriumCanopy)
-  for (const ay of [8.25, 14.5, 20.6]) {
-    const bar = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(28.5, 0.24, 0.45)), warmAmberMat)
-    bar.position.set(-34.5, ay, D * 0.5 + 0.6)
-    bar.frustumCulled = false
-    libNightLights.add(bar)
+  // 门厅、侧柱与台阶连成一体。批量提交重复构件，避免每道窗挺单独绘制。
+  const landing = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(116, 2.05, 12.6)), graniteStepMat)
+  landing.position.set(-8, 1.05, 52.15)
+  libGroup.add(landing)
+  const entryX = -39.2
+  const portalGlass = trackMat(new THREE.MeshStandardMaterial({
+    color: 0x244a63, emissive: 0xffb962, roughness: .14, metalness: .36, envMapIntensity: 1.25
+  }))
+  const doors = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(23, 6.1, .45)), portalGlass)
+  doors.position.set(entryX, 5.13, 53.74)
+  libGroup.add(doors)
+  const canopy = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(30, .74, 8.5)), bronzeTrimMat)
+  canopy.position.set(entryX, 8.65, 56.2)
+  libGroup.add(canopy)
+  const front = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(29.5, .18, .22)), warmCoveMat)
+  front.position.set(entryX, 8.44, 60.53)
+  libNightLights.add(front)
+  const columns = new THREE.InstancedMesh(trackGeo(new THREE.BoxGeometry(.78, 6.35, .78)), corniceGraniteMat, 4)
+  for (const [index, offset] of [-13.8, -6.9, 6.9, 13.8].entries()) {
+    columns.setMatrixAt(index, new THREE.Matrix4().makeTranslation(entryX + offset, 5.18, 58))
+  }
+  libGroup.add(columns)
+  const jambs = new THREE.InstancedMesh(trackGeo(new THREE.BoxGeometry(.22, 6.1, .32)), bronzeTrimMat, 13)
+  for (let i = 0; i <= 12; i++) {
+    jambs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(entryX - 11.5 + i * 23 / 12, 5.13, 54.1))
+  }
+  libGroup.add(jambs)
+  const panel = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(10.9, 17.6, .64)), bronzeTrimMat)
+  panel.position.set(entryX, 17.55, 50.1)
+  libGroup.add(panel)
+  const flutes = new THREE.InstancedMesh(trackGeo(new THREE.BoxGeometry(.22, 17.5, .4)), bronzeTrimMat, 14)
+  for (let i = 0; i < 14; i++) {
+    const side = i < 7 ? -1 : 1
+    flutes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(entryX + side * (2.85 + (i % 7) * .42), 17.55, 50.48))
+  }
+  libGroup.add(flutes)
+  let lettering: THREE.CanvasTexture | undefined
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas')
+    canvas.width = 160
+    canvas.height = 512
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.fillStyle = '#fff0be'
+      ctx.font = 'bold 128px KaiTi, STKaiti, serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      Array.from('图书馆').forEach((char, i) => ctx.fillText(char, 80, 92 + i * 164))
+      lettering = new THREE.CanvasTexture(canvas)
+      lettering.colorSpace = THREE.SRGBColorSpace
+      const face = trackMat(new THREE.MeshBasicMaterial({
+        map: lettering, toneMapped: false, transparent: true, depthWrite: false
+      }))
+      const plaque = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(4.3, 14.7)), face)
+      plaque.position.set(entryX, 17.55, 50.46)
+      libGroup.add(plaque)
+    }
   }
 
   // 南广场宽阔花岗岩仪式大台阶（5 级逐层退台 + 阶梯暖灯）
   for (let s = 0; s < 5; s++) {
     const stepW = 116.0 + s * 2.2
     const stepZ = D * 0.5 + 1.8 + s * 1.45
-    const stepY = 1.9 - s * 0.38
+    const stepY = 1.9 - s * 0.37
     const tread = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(stepW, 0.4, 1.55)), graniteStepMat)
     tread.position.set(-8.0, stepY, stepZ)
     tread.frustumCulled = false
     libGroup.add(tread)
     if (s % 2 === 0) {
-      const riserGlow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(stepW - 2.0, 0.14, 0.22)), warmAmberMat)
-      riserGlow.position.set(-8.0, stepY + 0.14, stepZ + 0.78)
+      const riserGlow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(stepW - 2.0, 0.095, 0.16)), warmAmberMat)
+      riserGlow.position.set(-8.0, stepY + 0.07, stepZ + 0.8)
       riserGlow.frustumCulled = false
       libNightLights.add(riserGlow)
     }
   }
 
-  // 图书馆南广场 168m × 44m 湿润花岗岩镜面地砖广场（对标图 2 雨后金色倒影地砖！）
-  const libPlazaMat = trackMat(
-    createWetGranitePlazaMaterial(nightUniform, {
-      tileScale: 14,
-      warmSources: [
-        [-112, -522, 26, 1.0],
-        [-80, -528, 30, 1.15],
-        [-32, -536, 30, 1.15],
-        [2, -542, 26, 1.0],
-        [-56, -548, 54, 0.72],
-        [-88, -508, 24, 0.85]
-      ]
-    })
-  )
-  const libPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(172, 46)), libPlazaMat)
+  // 图书馆南广场 174m × 46m 柔边羽化湿润花岗岩镜面地砖广场（对标图 2 雨后金色倒影地砖，无缝融入夜景！）
+  const libPlazaMat = trackMat(reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.15 }))
+  const libPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(174, 46)), libPlazaMat)
   libPlaza.rotation.x = -Math.PI / 2
   libPlaza.position.set(-6.0, 0.16, D * 0.5 + 25.0)
-  libPlaza.frustumCulled = false
   libGroup.add(libPlaza)
+  reflections.register(libPlaza)
 
-  // 台阶两侧规整修剪黄杨绿篱与灌木花坛（还原图 2 前景绿植层次）
+  // 台阶两侧规整修剪黄杨绿篱石砌花坛 + 有机造型灌木丛（斑驳翠绿 shadeCanopy，彻底根除黑块！）
+  const kyShrubGeo = trackGeo(new THREE.IcosahedronGeometry(1.0, 1))
   for (const side of [-1, 1]) {
     const hx = side < 0 ? -74.0 : 58.0
-    const hedge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(22.0, 1.35, 3.6)), hedgeMat)
-    hedge.position.set(hx, 0.75, D * 0.5 + 10.5)
+    const curb = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(22.6, 0.36, 4.1)), graniteStepMat)
+    curb.position.set(hx, 0.22, D * 0.5 + 10.5)
+    curb.frustumCulled = false
+    const hedge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(21.6, 0.92, 3.3)), hedgeMat)
+    hedge.position.set(hx, 0.78, D * 0.5 + 10.5)
+    hedge.castShadow = true
+    hedge.receiveShadow = true
     hedge.frustumCulled = false
-    libGroup.add(hedge)
-    for (const dx of [-6.0, 6.0]) {
-      const bush = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.55, 8, 6)), hedgeMat)
-      bush.scale.set(1.2, 0.78, 1.2)
-      bush.position.set(hx + dx, 1.2, D * 0.5 + 14.2)
+    libGroup.add(curb, hedge)
+    for (const dx of [-6.5, 0.0, 6.5]) {
+      const bush = new THREE.Mesh(kyShrubGeo, hedgeMat)
+      bush.scale.set(1.65, 0.92, 1.45)
+      bush.position.set(hx + dx, 1.05, D * 0.5 + 13.8)
+      bush.rotation.y = dx * 0.6 + side
+      bush.castShadow = true
       bush.frustumCulled = false
       libGroup.add(bush)
     }
   }
 
   // 右侧标志性河洛文化浮雕圆柱塔楼（512px 石材线刻表皮 + 分层深铜饰带 + 暖金冠环）
-  const rotundaX = 56.8
-  const rotundaZ = 33.8
+  const rotundaX = 62.42
+  const rotundaZ = 38.77
   const rotundaDrum = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(15.05, 14.55, 20.4, 36, 1, true)),
+    trackGeo(new THREE.CylinderGeometry(14.21, 14.21, 20.4, 64, 1, true)),
     rotundaSkinMat
   )
   rotundaDrum.position.set(rotundaX, 16.5, rotundaZ)
@@ -385,13 +457,13 @@ export function buildKaiyuanHeroArchitecture(
   libGroup.add(rotundaDrum)
 
   for (const ry of [6.8, 13.4, 20.0, 26.2]) {
-    const ring = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(15.25, 0.36, 8, 36)), bronzeTrimMat)
+    const ring = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(14.32, 0.23, 8, 64)), bronzeTrimMat)
     ring.rotation.x = Math.PI / 2
     ring.position.set(rotundaX, ry, rotundaZ)
     ring.frustumCulled = false
     libGroup.add(ring)
 
-    const glowRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(15.42, 0.16, 6, 36)), warmCoveMat)
+    const glowRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(14.39, 0.12, 6, 64)), warmCoveMat)
     glowRing.rotation.x = Math.PI / 2
     glowRing.position.set(rotundaX, ry - 0.36, rotundaZ)
     glowRing.frustumCulled = false
@@ -412,20 +484,20 @@ export function buildKaiyuanHeroArchitecture(
   const bridgesGroup = new THREE.Group()
   bridgesGroup.name = 'kaiyuan-qinhu-bridges-lamps'
   const bridgeSpecs = [
-    { cx: 101.2, cz: -475.2, len: 47.0, halfW: 6.4, yaw: 0.18 },
-    { cx: 67.8, cz: -470.4, len: 46.0, halfW: 6.2, yaw: 0.18 }
+    { cx: 95.70, cz: -477.89, len: 46.08, halfW: 4.15, yaw: 0.169, rise: 2.03 },
+    { cx: 71.83, cz: -474.44, len: 44.79, halfW: 4.15, yaw: 0.177, rise: 1.96 }
   ]
   const bridgePostGeo = trackGeo(new THREE.BoxGeometry(0.65, 2.2, 0.65))
   const bridgeBulbGeo = trackGeo(new THREE.SphereGeometry(0.42, 8, 6))
   const postBulbMat = trackMat(makeLinearGlowMat(0xffda8c, 1.0))
-  const bridgePoolGeo = trackGeo(new THREE.PlaneGeometry(12.0, 12.0))
+  const bridgePoolGeo = trackGeo(new THREE.PlaneGeometry(7.6, 8.4))
   bridgePoolGeo.rotateX(-Math.PI / 2)
   const bridgePoolMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: glowTex ?? undefined,
       color: 0xffbe64,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.22,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     })
@@ -438,7 +510,7 @@ export function buildKaiyuanHeroArchitecture(
   const bridgePools = new THREE.InstancedMesh(bridgePoolGeo, bridgePoolMat, totalBridgePosts)
   bridgePosts.frustumCulled = false
   bridgeBulbs.frustumCulled = false
-  bridgePools.frustumCulled = false
+  bridgePools.layers.set(1)
 
   let bpIdx = 0
   for (const b of bridgeSpecs) {
@@ -453,16 +525,18 @@ export function buildKaiyuanHeroArchitecture(
 
         dummy.rotation.set(0, b.yaw, 0)
         dummy.scale.set(1, 1, 1)
-        dummy.position.set(wx, 2.2, wz)
+        // landmarks.glb 的拱面以桥端 0.18 m 为基准，按抛物线升至桥心。
+        const deck = 0.18 + b.rise * (1 - (2 * along / b.len) ** 2)
+        dummy.position.set(wx, deck + 1.08, wz)
         dummy.updateMatrix()
         bridgePosts.setMatrixAt(bpIdx, dummy.matrix)
 
-        dummy.position.set(wx, 3.55, wz)
+        dummy.position.set(wx, deck + 2.44, wz)
         dummy.updateMatrix()
         bridgeBulbs.setMatrixAt(bpIdx, dummy.matrix)
 
-        dummy.rotation.set(0, 0, 0)
-        dummy.position.set(wx, 1.85, wz)
+        dummy.rotation.set(Math.atan(8 * b.rise * along / (b.len * b.len)), b.yaw, 0, 'YXZ')
+        dummy.position.set(wx - side * 1.1 * cosY, deck + 0.06, wz + side * 1.1 * sinY)
         dummy.updateMatrix()
         bridgePools.setMatrixAt(bpIdx, dummy.matrix)
         bpIdx += 1
@@ -538,8 +612,8 @@ export function buildKaiyuanHeroArchitecture(
         g.add(pent)
       }
 
-      const strip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rt.w * 0.39, 0.28, 5.05)), warmAmberMat)
-      strip.position.set(0, 0.36, 0)
+      const strip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(rt.w * 0.36, 0.22, 4.92)), subtleMonitorGlowMat)
+      strip.position.set(0, 0.34, 0)
       strip.frustumCulled = false
       const ng = new THREE.Group()
       ng.position.copy(g.position)
@@ -550,53 +624,63 @@ export function buildKaiyuanHeroArchitecture(
     rooftopDetails.add(g)
   }
 
-  // 公教中心庭院湿润花岗岩镜面广场 + 修剪绿篱（让公教建筑群近景也有图 1/2 级广场质感）
-  const gjPlazaMat = trackMat(
-    createWetGranitePlazaMaterial(nightUniform, {
-      tileScale: 9,
-      warmSources: [
-        [-44, 34, 24, 0.95],
-        [32, 34, 24, 0.95],
-        [-8, 54, 28, 1.05],
-        [-7, 16, 42, 0.72],
-        [-6, 84, 42, 0.72],
-        [0, 0, 1, 0]
-      ]
-    })
-  )
-  const gjPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(102, 68)), gjPlazaMat)
+  // 公教中心庭院柔边羽化湿润花岗岩镜面广场（无缝衔接周围步道）
+  const gjPlazaMat = trackMat(reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.25 }))
+  const gjPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(106, 72)), gjPlazaMat)
   gjPlaza.rotation.x = -Math.PI / 2
   gjPlaza.rotation.z = -0.14
   gjPlaza.position.set(-6.5, 0.16, 48.0)
-  gjPlaza.frustumCulled = false
   root.add(gjPlaza)
+  reflections.register(gjPlaza)
 
-  // 仅在真实大型礼仪广场（开元会议中心前广场）布置柔焦深炭湿润石材，避免跨路或压树
+  // 开元全校核心教学/会议/餐厅/体育馆湿润花岗岩柔边镜面倒影广场（零硬边矩形感）
   const extraPlazas: Array<[number, number, number, number, number]> = [
-    [-208, -508, 62, 26, 0.18]  // 开元会议中心前广场
+    [-208, -508, 72, 34, 0.18],   // 开元会议中心前广场
+    [-202, -358, 70, 26, 0.18],   // 文科 1 号楼广场
+    [464, -152, 88, 28, 0.18],    // 工科 1 号楼前广场
+    [502, -38, 78, 26, 0.18],     // 工科 3 号楼前广场
+    [-536, -138, 70, 26, 0.16],   // 嘉园餐厅前广场
+    [-485, 152, 70, 26, 0.16],    // 菁园餐厅前广场
+    [266, 78, 62, 24, 0.16],      // 博园临湖广场
+    [148, 410, 86, 32, 0.16]      // 新体育馆广场
   ]
   for (const [px, pz, pw, pd, yaw] of extraPlazas) {
-    const pMat = trackMat(
-      createWetGranitePlazaMaterial(nightUniform, {
-        tileScale: 7,
-        warmSources: [
-          [px, pz, Math.max(pw, pd) * 0.48, 0.92],
-          [px - 18, pz, 18, 0.78],
-          [px + 18, pz, 18, 0.78],
-          [0, 0, 1, 0],
-          [0, 0, 1, 0],
-          [0, 0, 1, 0]
-        ]
-      })
-    )
+    const pMat = trackMat(reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.32 }))
     const mesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(pw, pd)), pMat)
     mesh.rotation.x = -Math.PI / 2
     mesh.rotation.z = -yaw
     mesh.position.set(px, 0.16, pz)
-    mesh.frustumCulled = false
     root.add(mesh)
+    reflections.register(mesh)
   }
 
+  // 将静态盒体按材质、昼夜分组，避免每根金属压条和每间屋面设备房都单独提交。
+  const batchBoxes = (group: THREE.Group) => {
+    group.updateWorldMatrix(true, true)
+    const toLocal = group.matrixWorld.clone().invert()
+    const buckets = new Map<THREE.Material, THREE.Mesh[]>()
+    group.traverse(obj => {
+      if (!(obj instanceof THREE.Mesh) || obj instanceof THREE.InstancedMesh ||
+          !(obj.geometry instanceof THREE.BoxGeometry) || Array.isArray(obj.material)) return
+      const list = buckets.get(obj.material) ?? []
+      list.push(obj)
+      buckets.set(obj.material, list)
+    })
+    for (const [material, meshes] of buckets) {
+      if (meshes.length < 2) continue
+      const parts = meshes.map(m => m.geometry.clone().applyMatrix4(
+        new THREE.Matrix4().multiplyMatrices(toLocal, m.matrixWorld)
+      ))
+      const merged = mergeGeometries(parts)
+      parts.forEach(g => g.dispose())
+      meshes.forEach(m => m.removeFromParent())
+      group.add(new THREE.Mesh(trackGeo(merged), material))
+    }
+  }
+  batchBoxes(rooftopDetails)
+  batchBoxes(rooftopNightGlows)
+  batchBoxes(libNightLights)
+  batchBoxes(libGroup)
   nightOnlyNodes.push(rooftopNightGlows)
   root.add(rooftopDetails, rooftopNightGlows)
 
@@ -606,7 +690,7 @@ export function buildKaiyuanHeroArchitecture(
       entry.mat.color.setHex(isDark ? entry.night : entry.day)
       entry.mat.emissiveIntensity = isDark ? entry.nightEmissive : 0.0
     }
-    atriumGlassMat.emissiveIntensity = isDark ? 0.24 : 0.0
+    portalGlass.emissiveIntensity = isDark ? .59 : 0
     atriumGlassMat.color.setHex(isDark ? 0x162438 : 0x82acc8)
   }
   applyDark(initialDark)
@@ -617,6 +701,7 @@ export function buildKaiyuanHeroArchitecture(
     dispose() {
       ownedGeos.forEach((g) => g.dispose())
       ownedMats.forEach((m) => m.dispose())
+      lettering?.dispose()
       glowTex?.dispose()
     }
   }
@@ -627,7 +712,8 @@ export function buildKaiyuanHeroArchitecture(
  */
 export function buildXiyuanHeroArchitecture(
   initialDark: boolean,
-  nightUniform: NightUniform
+  nightUniform: NightUniform,
+  reflections?: KaiyuanReflections
 ): HeroArchBundle {
   const root = new THREE.Group()
   root.name = 'xiyuan-hero-architecture'
@@ -647,35 +733,21 @@ export function buildXiyuanHeroArchitecture(
   }
 
   const glowTex = createSoftGlowTexture()
-  const warmCoveMat = trackMat(makeLinearGlowMat(0xffd286, 0.94))
-  const warmArchMat = trackMat(makeLinearGlowMat(0xffbf62, 0.90))
+  const warmCoveMat = trackMat(makeLinearGlowMat(0xffd286, 0.80))
+  const warmArchMat = trackMat(makeLinearGlowMat(0xffbf62, 0.78))
   const warmPillarGlowMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: glowTex ?? undefined,
       color: 0xffc974,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.22,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
     })
   )
   const lampBulbMat = trackMat(makeLinearGlowMat(0xfff1ca, 1.0))
-  const ironPoleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.44, metalness: 0.72 }))
-  const hedgeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x132b24, roughness: 0.88, metalness: 0.02 }))
-  patchNocturnalFoliageNight(hedgeMat, nightUniform)
-  colorSwitched.push({ mat: hedgeMat, day: 0x457543, night: 0x142f27 })
-
-  const poolMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      map: glowTex ?? undefined,
-      color: 0xffc66e,
-      transparent: true,
-      opacity: 0.62,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  )
+  const ironPoleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.34, metalness: 0.82, envMapIntensity: 1.4 }))
 
   // =========================================================================
   // 1. 西苑 1 号教学主楼（1:1 对标参考图 1：湿润石板礼仪大道 + 修剪黄杨绿篱 + 四柱暖洗墙 + 6 座双球复古灯）
@@ -729,73 +801,124 @@ export function buildXiyuanHeroArchitecture(
   nightOnlyNodes.push(b1Lights)
   b1.add(b1Lights)
 
-  // 1 号楼门前 86m × 26m 湿润花岗岩礼仪广场 + 中央石板大道（对标图 1 前景金色倒影地砖！）
-  const b1PlazaMat = trackMat(
-    createWetGranitePlazaMaterial(nightUniform, {
-      tileScale: 10,
-      warmSources: [
-        [-87.2, -203.0, 22, 1.15],
-        [-100.0, -198.0, 18, 0.92],
-        [-74.0, -206.0, 18, 0.92],
-        [-83.0, -192.0, 24, 0.85],
-        [-94.0, -194.0, 16, 0.80],
-        [-72.0, -196.0, 16, 0.80]
-      ]
+  // 对标图 1 西苑 1 号楼前景规整修剪黄杨绿篱（深沉自然橄榄暗绿，零塑料青绿味）
+  const hedgeMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x384a2d,
+      roughness: 0.96,
+      metalness: 0.0,
+      envMapIntensity: 0.12
     })
   )
-  const b1Plaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(86, 26)), b1PlazaMat)
+  shadeCanopy(hedgeMat, nightUniform)
+  colorSwitched.push({ mat: hedgeMat, day: 0x457d42, night: 0x384a2d })
+
+  // 1 号楼门前 94m × 34m 雨后真实镜面倒影花岗岩礼仪广场（1:1 复刻参考图 1 湿石板倒映红砖与暖灯！）
+  const b1PlazaMat = trackMat(
+    reflections
+      ? reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.38 })
+      : createWetGranitePlazaMaterial(nightUniform, {
+          tileScale: 12,
+          warmSources: [
+            [-87.2, -203.0, 22, 1.25],
+            [-100.0, -198.0, 16, 0.95],
+            [-74.0, -206.0, 16, 0.95],
+            [-83.0, -192.0, 22, 0.90],
+            [-94.0, -194.0, 15, 0.82],
+            [-72.0, -196.0, 15, 0.82]
+          ]
+        })
+  )
+  const b1Plaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(94, 34)), b1PlazaMat)
   b1Plaza.rotation.x = -Math.PI / 2
-  b1Plaza.position.set(0, 0.16, 20.5)
+  b1Plaza.position.set(0, 0.15, 21.5)
   b1Plaza.frustumCulled = false
   b1.add(b1Plaza)
+  if (reflections) reflections.register(b1Plaza)
 
-  // 对称修剪黄杨绿篱花坛 + 灌木球（精准还原图 1 台阶左右花坛与中轴大道两侧矮篱）
+  // 连续精致修剪黄杨低矮绿篱带 + 庭院草坪花坛 + 造型灌木丛（自然暗苔草坪，精准框出中轴湿石板礼仪大道！）
+  const lawnMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x263822,
+      roughness: 0.96,
+      metalness: 0.0,
+      envMapIntensity: 0.10
+    })
+  )
+  shadeCanopy(lawnMat, nightUniform)
+  colorSwitched.push({ mat: lawnMat, day: 0x528c4b, night: 0x263822 })
+
+  const hedgeSegGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1))
+  const shrubGeo = trackGeo(new THREE.IcosahedronGeometry(1.0, 1))
   for (const side of [-1, 1]) {
-    const hedgeFront = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(28.0, 1.15, 2.2)), hedgeMat)
-    hedgeFront.position.set(side * 25.5, 0.62, 13.8)
-    const hedgeOuter = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(28.0, 1.05, 1.8)), hedgeMat)
-    hedgeOuter.position.set(side * 25.5, 0.56, 25.5)
-    const hedgeSide = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.8, 1.05, 13.5)), hedgeMat)
-    hedgeSide.position.set(side * 12.2, 0.56, 19.6)
-    for (const h of [hedgeFront, hedgeOuter, hedgeSide]) {
-      h.frustumCulled = false
-      b1.add(h)
-    }
-    for (const bx of [16.5, 24.5, 32.5]) {
-      const bush = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.35, 8, 6)), hedgeMat)
-      bush.scale.set(1.2, 0.76, 1.2)
-      bush.position.set(side * bx, 1.0, 16.5)
+    // 绿篱框内深翠修剪草坪（压住湿石板反光，精准留出中央礼仪石板大道！）
+    const lawn = new THREE.Mesh(hedgeSegGeo, lawnMat)
+    lawn.scale.set(23.2, 0.12, 11.2)
+    lawn.position.set(side * 25.0, 0.18, 19.5)
+    lawn.receiveShadow = true
+    lawn.frustumCulled = false
+    b1.add(lawn)
+
+    // 贴建筑基座前横向矮篱（长 24m × 高 0.82m × 宽 1.45m）
+    const hFront = new THREE.Mesh(hedgeSegGeo, hedgeMat)
+    hFront.scale.set(24.0, 0.82, 1.45)
+    hFront.position.set(side * 25.2, 0.44, 13.6)
+    hFront.castShadow = true
+    hFront.receiveShadow = true
+    hFront.frustumCulled = false
+    // 广场前缘横向矮篱
+    const hOuter = new THREE.Mesh(hedgeSegGeo, hedgeMat)
+    hOuter.scale.set(24.0, 0.74, 1.35)
+    hOuter.position.set(side * 25.2, 0.40, 25.4)
+    hOuter.castShadow = true
+    hOuter.receiveShadow = true
+    hOuter.frustumCulled = false
+    // 中轴礼仪大道两侧纵向矮篱
+    const hAxis = new THREE.Mesh(hedgeSegGeo, hedgeMat)
+    hAxis.scale.set(1.35, 0.74, 11.4)
+    hAxis.position.set(side * 12.6, 0.40, 19.5)
+    hAxis.castShadow = true
+    hAxis.receiveShadow = true
+    hAxis.frustumCulled = false
+    b1.add(hFront, hOuter, hAxis)
+
+    // 庭院造型低矮灌木丛
+    for (const bx of [17.8, 26.2, 33.8]) {
+      const bush = new THREE.Mesh(shrubGeo, hedgeMat)
+      bush.scale.set(1.75, 1.05, 1.55)
+      bush.position.set(side * bx, 0.85, 16.8)
+      bush.rotation.y = bx * 0.7
+      bush.castShadow = true
       bush.frustumCulled = false
       b1.add(bush)
     }
   }
 
-  // 主楼前 6 座复古铁艺双球庭院路灯（台阶两侧 + 中轴大道两侧，对标图 1）
+  // 主楼前 6 座复古铁艺双球庭院路灯（台阶两侧 + 中轴大道两侧，配物理级 addPathLighting 光晕与暖池）
   const b1Lamps: Array<[number, number]> = [
     [-19.5, 14.5], [-10.5, 16.5], [10.5, 16.5], [19.5, 14.5],
     [-11.5, 24.5], [11.5, 24.5]
   ]
+  const b1LampHaloPoints: Array<[number, number, number]> = []
+  const b1LampNightGroup = new THREE.Group()
   for (const [lx, lz] of b1Lamps) {
     const pole = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.09, 0.14, 4.7, 6)), ironPoleMat)
     pole.position.set(lx, 2.35, lz)
+    pole.castShadow = true
     pole.frustumCulled = false
     b1.add(pole)
 
-    const lampTop = new THREE.Group()
     for (const dx of [-0.42, 0.42]) {
-      const globe = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.32, 8, 6)), lampBulbMat)
+      const globe = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.28, 8, 6)), lampBulbMat)
       globe.position.set(lx + dx, 4.82, lz)
       globe.frustumCulled = false
-      lampTop.add(globe)
+      b1LampNightGroup.add(globe)
     }
-    const pool = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(14.0, 14.0)), poolMat)
-    pool.rotation.x = -Math.PI / 2
-    pool.position.set(lx, 0.28, lz)
-    pool.frustumCulled = false
-    lampTop.add(pool)
-    nightOnlyNodes.push(lampTop)
-    b1.add(lampTop)
+    b1LampHaloPoints.push([lx, 4.85, lz])
   }
+  addPathLighting(b1LampNightGroup, b1LampHaloPoints, 0.88)
+  nightOnlyNodes.push(b1LampNightGroup)
+  b1.add(b1LampNightGroup)
   root.add(b1)
 
   // =========================================================================
@@ -824,26 +947,29 @@ export function buildXiyuanHeroArchitecture(
   xLib.add(libGlow)
 
   const xLibPlazaMat = trackMat(
-    createWetGranitePlazaMaterial(nightUniform, {
-      tileScale: 8,
-      warmSources: [
-        [-93, 34, 24, 1.05],
-        [-108, 36, 18, 0.85],
-        [-80, 28, 18, 0.85],
-        [0, 0, 1, 0],
-        [0, 0, 1, 0],
-        [0, 0, 1, 0]
-      ]
-    })
+    reflections
+      ? reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.38 })
+      : createWetGranitePlazaMaterial(nightUniform, {
+          tileScale: 8,
+          warmSources: [
+            [-93, 34, 24, 1.05],
+            [-108, 36, 18, 0.85],
+            [-80, 28, 18, 0.85],
+            [0, 0, 1, 0],
+            [0, 0, 1, 0],
+            [0, 0, 1, 0]
+          ]
+        })
   )
-  const xLibPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(54, 22)), xLibPlazaMat)
+  const xLibPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(60, 26)), xLibPlazaMat)
   xLibPlaza.rotation.x = -Math.PI / 2
-  xLibPlaza.position.set(0, 0.16, 22.0)
+  xLibPlaza.position.set(0, 0.15, 22.0)
   xLibPlaza.frustumCulled = false
   xLib.add(xLibPlaza)
+  if (reflections) reflections.register(xLibPlaza)
   root.add(xLib)
 
-  // 西苑 3 号楼 + 国旗广场湿润石板礼仪广场与绿篱
+  // 西苑 3 号楼 + 北侧国旗广场 + 南侧大道湿润石板礼仪倒影广场
   const b3 = new THREE.Group()
   b3.name = 'xiyuan-b3-hero-night'
   b3.position.set(17.99, 0, 125.13)
@@ -862,50 +988,199 @@ export function buildXiyuanHeroArchitecture(
   b3.add(b3Glow)
 
   const flagPlazaMat = trackMat(
-    createWetGranitePlazaMaterial(nightUniform, {
-      tileScale: 10,
-      warmSources: [
-        [26, 94, 28, 1.1],
-        [12, 92, 18, 0.88],
-        [40, 98, 18, 0.88],
-        [18, 112, 26, 0.78],
-        [0, 0, 1, 0],
-        [0, 0, 1, 0]
-      ]
-    })
+    reflections
+      ? reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.38 })
+      : createWetGranitePlazaMaterial(nightUniform, {
+          tileScale: 10,
+          warmSources: [
+            [26, 94, 28, 1.1],
+            [12, 92, 18, 0.88],
+            [40, 98, 18, 0.88],
+            [18, 112, 26, 0.78],
+            [0, 0, 1, 0],
+            [0, 0, 1, 0]
+          ]
+        })
   )
-  const flagPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(76, 36)), flagPlazaMat)
+  const flagPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(78, 38)), flagPlazaMat)
   flagPlaza.rotation.x = -Math.PI / 2
-  flagPlaza.position.set(0, 0.16, 28.0)
+  flagPlaza.position.set(0, 0.15, 28.0)
   flagPlaza.frustumCulled = false
   b3.add(flagPlaza)
+  if (reflections) reflections.register(flagPlaza)
+
+  // 3 号楼南侧沿街湿石板步行带（让 3 号楼正视镜头地面也倒映暖红砖与亮窗）
+  const b3SouthPlaza = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(98, 22)), flagPlazaMat)
+  b3SouthPlaza.rotation.x = -Math.PI / 2
+  b3SouthPlaza.position.set(0, 0.15, -20.5)
+  b3SouthPlaza.frustumCulled = false
+  b3.add(b3SouthPlaza)
+  if (reflections) reflections.register(b3SouthPlaza)
   root.add(b3)
 
-  // 仅在西苑体育馆东门与北苑美食广场真实空旷广场布置深炭羽化湿石板（不压占车行道与林荫）
+  // =========================================================================
+  // 3. 真实 PBR 拉丝钛钢 + 反光玻璃护栏「西苑人行天桥」（精确对齐 OSM w-1033172216..2220）
+  // =========================================================================
+  const overpass = new THREE.Group()
+  overpass.name = 'xiyuan-pbr-overpass'
+  const bridgeSteelMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x5c7088,
+      roughness: 0.24,
+      metalness: 0.84,
+      envMapIntensity: 2.15
+    })
+  )
+  const bridgeConcreteMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x3b4758,
+      roughness: 0.66,
+      metalness: 0.10,
+      envMapIntensity: 0.95
+    })
+  )
+  const bridgeGlassMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x6ea0d0,
+      roughness: 0.05,
+      metalness: 0.28,
+      transparent: true,
+      opacity: 0.54,
+      envMapIntensity: 2.35
+    })
+  )
+  const bridgeDeckGlow = trackMat(makeLinearGlowMat(0xffda94, 0.96))
+
+  // 主桥轴线：(-87.81, -157.41) -> (-108.23, -98.93)
+  const opDx = -108.23 - -87.81
+  const opDz = -98.93 - -157.41
+  const opSpan = Math.hypot(opDx, opDz)
+  const opYaw = Math.atan2(opDx, opDz)
+  const opMain = new THREE.Group()
+  opMain.position.set((-87.81 + -108.23) * 0.5, 0, (-157.41 + -98.93) * 0.5)
+  opMain.rotation.y = opYaw
+
+  // 钢结构箱梁主桥面（长 opSpan，宽 4.2m，底高 4.7m）
+  const deckMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.2, 0.78, opSpan + 0.6)), bridgeSteelMat)
+  deckMesh.position.set(0, 5.1, 0)
+  deckMesh.castShadow = true
+  deckMesh.receiveShadow = true
+  opMain.add(deckMesh)
+
+  // 两侧通透反光玻璃护栏 + 顶部不锈钢扶手 + 桥腹暖金线性灯带
+  const opNightLights = new THREE.Group()
+  for (const side of [-1, 1]) {
+    const gx = side * 1.96
+    const railGlass = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.10, 1.15, opSpan)), bridgeGlassMat)
+    railGlass.position.set(gx, 6.08, 0)
+    const topCap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.12, opSpan + 0.4)), bridgeSteelMat)
+    topCap.position.set(gx, 6.68, 0)
+    opMain.add(railGlass, topCap)
+
+    const ledUnder = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.22, opSpan - 0.8)), bridgeDeckGlow)
+    ledUnder.position.set(gx + side * 0.12, 4.92, 0)
+    const ledHand = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 0.14, opSpan - 0.8)), bridgeDeckGlow)
+    ledHand.position.set(gx, 6.60, 0)
+    opNightLights.add(ledUnder, ledHand)
+  }
+  // 3 组双柱式深灰混凝土桥墩
+  for (const pz of [-opSpan * 0.42, 0, opSpan * 0.42]) {
+    for (const px of [-1.25, 1.25]) {
+      const pier = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.42, 0.48, 4.75, 10)), bridgeConcreteMat)
+      pier.position.set(px, 2.38, pz)
+      pier.castShadow = true
+      opMain.add(pier)
+    }
+    const capBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.8, 0.48, 1.2)), bridgeConcreteMat)
+    capBeam.position.set(0, 4.58, pz)
+    opMain.add(capBeam)
+  }
+  opNightLights.traverse((o) => { o.frustumCulled = false })
+  nightOnlyNodes.push(opNightLights)
+  opMain.add(opNightLights)
+  overpass.add(opMain)
+
+  // 4 条精确实测阶梯匝道
+  const stairLines: Array<[[number, number], [number, number]]> = [
+    [[-87.81, -157.41], [-72.06, -152.21]],
+    [[-91.29, -147.57], [-75.45, -142.26]],
+    [[-108.23, -98.93], [-93.12, -93.63]],
+    [[-104.65, -109.21], [-89.18, -103.80]]
+  ]
+  for (const [[x0, z0], [x1, z1]] of stairLines) {
+    const sdx = x1 - x0
+    const sdz = z1 - z0
+    const sLen = Math.hypot(sdx, sdz)
+    const sYaw = Math.atan2(sdx, sdz)
+    const sPitch = Math.atan2(4.75, sLen)
+    const ramp = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.3, 0.55, Math.hypot(sLen, 4.75))), bridgeSteelMat)
+    ramp.position.set((x0 + x1) * 0.5, 2.45, (z0 + z1) * 0.5)
+    ramp.rotation.order = 'YXZ'
+    ramp.rotation.y = sYaw
+    ramp.rotation.x = sPitch
+    ramp.castShadow = true
+    overpass.add(ramp)
+  }
+  overpass.traverse((o) => { o.frustumCulled = false })
+  root.add(overpass)
+
+  // =========================================================================
+  // 4. 西苑路雨夜微湿路面真实倒影带 + 体育馆/美食广场/4号楼/5号楼/9号楼湿石板镜面广场
+  // =========================================================================
+  const xiyuanRoadWetMat = trackMat(
+    reflections
+      ? reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.32 })
+      : createWetGranitePlazaMaterial(nightUniform, {
+          tileScale: 16,
+          warmSources: [
+            [-101.0, -138.8, 28, 0.92],
+            [-69.3, -127.9, 28, 0.92],
+            [-37.6, -117.0, 28, 0.88],
+            [-6.0, -106.1, 28, 0.88],
+            [27.6, -94.6, 28, 0.85],
+            [63.1, -82.5, 30, 0.92]
+          ]
+        })
+  )
+  const xiyuanRoadWet = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(280, 22)), xiyuanRoadWetMat)
+  xiyuanRoadWet.rotation.x = -Math.PI / 2
+  xiyuanRoadWet.rotation.z = (-19.0 * Math.PI) / 180
+  xiyuanRoadWet.position.set(-28.0, 0.15, -113.0)
+  xiyuanRoadWet.frustumCulled = false
+  root.add(xiyuanRoadWet)
+  if (reflections) reflections.register(xiyuanRoadWet)
+
+  // 西苑全校核心广场与教学楼前湿润石板镜面倒影带（柔和羽化边界，零硬边）
   const xyExtraPlazas: Array<[number, number, number, number, number]> = [
-    [-134.0, 268.0, 38, 28, -0.32],  // 西苑体育馆正门广场
-    [22.6, -222.0, 38, 18, -0.34]    // 美食广场（北苑餐厅）前
+    [-132.0, 266.0, 52, 32, -0.32],  // 西苑体育馆东门广场
+    [22.6, -222.0, 46, 22, -0.34],   // 美食广场（北苑餐厅）前
+    [-125.0, 132.0, 64, 22, -0.32],  // 4 号楼前广场
+    [-128.0, 192.0, 62, 22, -0.31],  // 5 号楼前广场
+    [-22.0, -172.0, 64, 22, -0.33]   // 9 号楼沿西苑路广场
   ]
   for (const [px, pz, pw, pd, yaw] of xyExtraPlazas) {
     const pMat = trackMat(
-      createWetGranitePlazaMaterial(nightUniform, {
-        tileScale: 7,
-        warmSources: [
-          [px, pz, Math.max(pw, pd) * 0.48, 0.92],
-          [px - 12, pz, 16, 0.75],
-          [px + 12, pz, 16, 0.75],
-          [0, 0, 1, 0],
-          [0, 0, 1, 0],
-          [0, 0, 1, 0]
-        ]
-      })
+      reflections
+        ? reflections.surface('granite', nightUniform, { feather: true, sheenBoost: 1.38 })
+        : createWetGranitePlazaMaterial(nightUniform, {
+            tileScale: 7,
+            warmSources: [
+              [px, pz, Math.max(pw, pd) * 0.48, 0.92],
+              [px - 12, pz, 16, 0.75],
+              [px + 12, pz, 16, 0.75],
+              [0, 0, 1, 0],
+              [0, 0, 1, 0],
+              [0, 0, 1, 0]
+            ]
+          })
     )
     const mesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(pw, pd)), pMat)
     mesh.rotation.x = -Math.PI / 2
     mesh.rotation.z = -yaw
-    mesh.position.set(px, 0.16, pz)
+    mesh.position.set(px, 0.15, pz)
     mesh.frustumCulled = false
     root.add(mesh)
+    if (reflections) reflections.register(mesh)
   }
 
   const applyDark = (isDark: boolean) => {

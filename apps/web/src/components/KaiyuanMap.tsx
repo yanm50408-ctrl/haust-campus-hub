@@ -127,14 +127,14 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
   const roadLayers: LayerSpecification[] = []
   const roadWidths = useGptPalette
     ? [
-        { kind: 'path', wide: 1.1, near: 2.8, color: dark ? '#16253a' : '#eceae2' },
-        { kind: 'campus', wide: 2.3, near: 7.2, color: dark ? '#1d314b' : '#e4e6e1' },
-        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#233b59' : '#d2d8d9' }
+        { kind: 'path', wide: 1.1, near: 2.8, color: dark ? '#11151d' : '#eceae2' },
+        { kind: 'campus', wide: 2.3, near: 7.2, color: dark ? '#151b24' : '#e4e6e1' },
+        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#19202b' : '#d2d8d9' }
       ]
     : [
-        { kind: 'path', wide: 1.0, near: 2.6, color: dark ? '#162438' : '#f8f9fb' },
-        { kind: 'campus', wide: 2.2, near: 7.2, color: dark ? '#1d2f47' : '#ffffff' },
-        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#243a56' : '#ffffff' }
+        { kind: 'path', wide: 1.0, near: 2.6, color: dark ? '#12161e' : '#f8f9fb' },
+        { kind: 'campus', wide: 2.2, near: 7.2, color: dark ? '#161c26' : '#ffffff' },
+        { kind: 'major', wide: 4.5, near: 14.0, color: dark ? '#1a212d' : '#ffffff' }
       ]
   for (const { kind, wide, near, color } of roadWidths) {
     for (const casing of [true, false]) {
@@ -145,13 +145,13 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], kind],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': casing ? (useGptPalette ? (dark ? '#112033' : '#c6d1c8') : (dark ? '#0c1524' : '#cfd8e3')) : color,
+          'line-color': casing ? (useGptPalette ? (dark ? '#090c12' : '#c6d1c8') : (dark ? '#090d14' : '#cfd8e3')) : color,
           'line-width': ['interpolate', ['linear'], ['zoom'], 14, wide + edge, 18, near + edge * 2]
         }
       })
     }
   }
-  // 主干道中央车道分隔虚线（高德同款路网细节）
+  // 主干道中央车道分隔虚线（深夜压低为克制炭灰标线，杜绝发光矢量线条感）
   roadLayers.push({
     id: 'roads-major-centerline',
     type: 'line',
@@ -160,10 +160,10 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
     minzoom: 15.0,
     layout: { 'line-join': 'round', 'line-cap': 'butt' },
     paint: {
-      'line-color': dark ? '#557091' : '#d4dde8',
+      'line-color': dark ? '#343f50' : '#d4dde8',
       'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.7, 18, 1.3],
       'line-dasharray': [4, 4],
-      'line-opacity': dark ? 0.65 : 0.85
+      'line-opacity': dark ? 0.38 : 0.85
     }
   })
 
@@ -171,12 +171,12 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
     version: 8,
     sky: dark
       ? {
-          'sky-color': '#050c1b',
-          'horizon-color': '#122848',
+          'sky-color': '#04070d',
+          'horizon-color': '#0e1726',
           'sky-horizon-blend': 0.56,
-          'fog-color': '#091528',
+          'fog-color': '#080e18',
           'fog-ground-blend': 0.58,
-          'horizon-fog-blend': 0.72
+          'horizon-fog-blend': 0.74
         }
       : {
           'sky-color': '#8cc4fa',
@@ -200,18 +200,18 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
       roofs: { type: 'geojson', data: campus.roofs, promoteId: 'id' }
     },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': useGptPalette ? (dark ? '#060d1c' : '#dbe6de') : (dark ? '#081120' : '#edf2f7') } },
-      { id: 'campus-ground', type: 'fill', source: 'campus', paint: { 'fill-color': useGptPalette ? (dark ? '#0c182a' : '#cde0cb') : (dark ? '#101d30' : '#f1f5f9') } },
-      { id: 'campus-outline', type: 'line', source: 'campus', paint: { 'line-color': useGptPalette ? (dark ? '#1d3654' : '#b2c8b4') : (dark ? '#223a58' : '#c4d0df'), 'line-width': 1.1 } },
+      { id: 'bg', type: 'background', paint: { 'background-color': useGptPalette ? (dark ? '#05080d' : '#dbe6de') : (dark ? '#060910' : '#edf2f7') } },
+      { id: 'campus-ground', type: 'fill', source: 'campus', paint: { 'fill-color': useGptPalette ? (dark ? '#0a0e14' : '#cde0cb') : (dark ? '#0c1118' : '#f1f5f9') } },
+      { id: 'campus-outline', type: 'line', source: 'campus', paint: { 'line-color': useGptPalette ? (dark ? '#17202c' : '#b2c8b4') : (dark ? '#1a2534' : '#c4d0df'), 'line-width': 1.0 } },
       {
         id: 'paved-areas', type: 'fill', source: 'surfaces',
         filter: ['!=', ['get', 'kind'], 'bridge'],
         paint: {
           'fill-color': ['match', ['get', 'kind'],
-            'parking', useGptPalette ? (dark ? '#122136' : '#dfe2db') : (dark ? '#162438' : '#e4e8ee'),
-            'residential', useGptPalette ? (dark ? '#101e31' : '#e2e5de') : (dark ? '#132032' : '#eaedf2'),
-            useGptPalette ? (dark ? '#15253c' : '#e7e3da') : (dark ? '#18273d' : '#e9e6df')],
-          'fill-outline-color': useGptPalette ? (dark ? '#203550' : '#d5d2c8') : (dark ? '#243752' : '#d8dde6')
+            'parking', useGptPalette ? (dark ? '#0f131b' : '#dfe2db') : (dark ? '#111620' : '#e4e8ee'),
+            'residential', useGptPalette ? (dark ? '#0d1118' : '#e2e5de') : (dark ? '#0f141d' : '#eaedf2'),
+            useGptPalette ? (dark ? '#121720' : '#e7e3da') : (dark ? '#131924' : '#e9e6df')],
+          'fill-outline-color': useGptPalette ? (dark ? '#19212e' : '#d5d2c8') : (dark ? '#1c2433' : '#d8dde6')
         }
       },
       // 西苑南院操场补全外圈跑道底面（置于绿地与球场下方）
@@ -221,38 +221,38 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         source: 'sportsPads',
         filter: ['==', ['get', 'kind'], 'track-pad'],
         paint: {
-          'fill-color': dark ? '#3d2f3a' : '#df9f92'
+          'fill-color': dark ? '#24181b' : '#df9f92'
         }
       },
       {
         id: 'green-areas', type: 'fill', source: 'green',
         paint: {
           'fill-color': ['match', ['get', 'kind'],
-            'track', dark ? '#3f2b3a' : '#df9f92',
-            'pitch', dark ? '#144149' : '#9ed8b8',
-            'stadium', dark ? '#2d283b' : '#d7e3dc',
-            'bleachers', dark ? '#253850' : '#dfe4ec',
-            'island', useGptPalette ? (dark ? '#16373f' : '#c6dec3') : (dark ? '#143c38' : '#bce0b6'),
-            useGptPalette ? (dark ? '#13313c' : '#bcd7b8') : (dark ? '#103532' : '#ccead4')]
+            'track', dark ? '#26181c' : '#df9f92',
+            'pitch', dark ? '#0d1c15' : '#9ed8b8',
+            'stadium', dark ? '#1a1a22' : '#d7e3dc',
+            'bleachers', dark ? '#181e28' : '#dfe4ec',
+            'island', useGptPalette ? (dark ? '#0e1913' : '#c6dec3') : (dark ? '#0d1812' : '#bce0b6'),
+            useGptPalette ? (dark ? '#0c1611' : '#bcd7b8') : (dark ? '#0b1510' : '#ccead4')]
         }
       },
-      // 独立篮球场 / 网球排球场内场底面（高德同款青蓝底色）
+      // 独立篮球场 / 网球排球场内场底面（压低为沉稳夜景深海蓝）
       {
         id: 'sports-court-pads',
         type: 'fill',
         source: 'sportsPads',
         filter: ['==', ['get', 'kind'], 'court-pad'],
         paint: {
-          'fill-color': dark ? '#1a4952' : '#76b4d0',
-          'fill-opacity': dark ? 0.92 : 0.72
+          'fill-color': dark ? '#11222e' : '#76b4d0',
+          'fill-opacity': dark ? 0.88 : 0.72
         }
       },
       {
         id: 'sport-outline', type: 'line', source: 'green',
         filter: ['in', ['get', 'kind'], ['literal', ['track', 'pitch', 'stadium']]],
-        paint: { 'line-color': dark ? '#4c8f99' : '#ffffff', 'line-opacity': dark ? 0.45 : 0.78, 'line-width': 0.85 }
+        paint: { 'line-color': dark ? '#2f4544' : '#ffffff', 'line-opacity': dark ? 0.34 : 0.78, 'line-width': 0.8 }
       },
-      // 精细田径环形跑道线（4 道同心跑道）
+      // 精细田径环形跑道线（深夜克制白灰标线，绝不发荧光青）
       {
         id: 'sports-track-lanes',
         type: 'line',
@@ -260,12 +260,12 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], 'track-lane'],
         minzoom: 14.5,
         paint: {
-          'line-color': dark ? '#649fa8' : '#ffffff',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, dark ? 0.32 : 0.48, 17, dark ? 0.68 : 0.82],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 14.5, 0.55, 17.5, 1.1]
+          'line-color': dark ? '#4d4146' : '#ffffff',
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, dark ? 0.24 : 0.48, 17, dark ? 0.48 : 0.82],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 14.5, 0.55, 17.5, 1.0]
         }
       },
-      // 精细足球场标线（中线 / 中圈 / 大禁区 / 小禁区 / 罚球弧）
+      // 精细足球场标线
       {
         id: 'sports-pitch-lines',
         type: 'line',
@@ -273,12 +273,12 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], 'pitch-line'],
         minzoom: 14.6,
         paint: {
-          'line-color': dark ? '#58b8c4' : '#ffffff',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.6, dark ? 0.45 : 0.65, 17, dark ? 0.88 : 0.96],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 14.6, 0.7, 17.5, 1.35]
+          'line-color': dark ? '#344c44' : '#ffffff',
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.6, dark ? 0.28 : 0.65, 17, dark ? 0.52 : 0.96],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 14.6, 0.65, 17.5, 1.2]
         }
       },
-      // 精细篮球场 / 网球排球场标线（三分线 / 三秒区 / 中圈 / 球网）
+      // 精细篮球场 / 网球排球场标线
       {
         id: 'sports-court-lines',
         type: 'line',
@@ -286,13 +286,13 @@ function buildOfflineStyle(dark: boolean, campusId: MapCampusId, fine3D = false)
         filter: ['==', ['get', 'kind'], 'court-line'],
         minzoom: 15.0,
         paint: {
-          'line-color': dark ? '#62c4d0' : '#ffffff',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.0, dark ? 0.42 : 0.62, 17.5, dark ? 0.9 : 0.96],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 15.0, 0.6, 18, 1.2]
+          'line-color': dark ? '#344d5c' : '#ffffff',
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.0, dark ? 0.28 : 0.62, 17.5, dark ? 0.54 : 0.96],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 15.0, 0.55, 18, 1.1]
         }
       },
-      { id: 'water-areas', type: 'fill', source: 'water', paint: { 'fill-color': useGptPalette ? (dark ? '#07203d' : '#55aacb') : (dark ? '#0a2240' : '#96cef7') } },
-      { id: 'shoreline', type: 'line', source: 'water', paint: { 'line-color': useGptPalette ? (dark ? '#2b5e8a' : '#b7d0cb') : (dark ? '#285682' : '#6db3e6'), 'line-width': 1.25 } },
+      { id: 'water-areas', type: 'fill', source: 'water', paint: { 'fill-color': useGptPalette ? (dark ? '#06111f' : '#55aacb') : (dark ? '#071424' : '#96cef7') } },
+      { id: 'shoreline', type: 'line', source: 'water', paint: { 'line-color': useGptPalette ? (dark ? '#17283c' : '#b7d0cb') : (dark ? '#182b40' : '#6db3e6'), 'line-width': 1.1 } },
       ...roadLayers,
       {
         id: 'bridge-decks', type: 'fill', source: 'surfaces',
@@ -725,8 +725,11 @@ export function KaiyuanMap(props: {
             dark,
             onBuildingsReady: (replacedIds) => {
               if (cancelled || mapRef.current !== map) return
-              // 仅隐藏已由精细 3D GLB 替换的地标原挤出，保留其余楼栋与 buildings-hit 点击选楼
+              // 隐藏已由精细 3D GLB 替换的楼栋原挤出与旧版扁平天桥挤出（改由 Three.js PBR 钢结构玻璃天桥呈现）
               setReplacedFilter(replacedIds)
+              if (map.getLayer('elevated-3d')) {
+                try { map.setLayoutProperty('elevated-3d', 'visibility', 'none') } catch {}
+              }
             },
             onFallbackError: () => {
               if (cancelled || mapRef.current !== map) return

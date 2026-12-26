@@ -2,24 +2,27 @@ import * as THREE from 'three'
 import { getCampusPbrTextures } from './campus-pbr-textures'
 
 /**
- * 电影级 3D 建筑夜景 PBR 着色与景观照明引擎（开元 / 西苑双校区共用）
- * 对标建筑级实景渲染参考图（西苑 1 号楼 & 开元图书馆夜景）：
- *  1. 墙面切线对齐 + 512px 16 宫格真实室内纵深图集玻璃着色器（书架、吊顶灯带、多格窗棂、视差进深、夜空菲涅尔反射）
- *  2. 512px 真实法线凹凸 + Albedo 砖石外立面 PBR 着色器（历史红砖工字砌缝、干挂花岗岩块缝、贴地 AO、柱廊锥形洗墙光束）
- *  3. 512px 石板瓦/立边金属法线凹凸屋顶着色器（清冷暮蓝月光瓦楞反光、彻底告别死黑或亮蓝塑料盖板）
- *  4. 湿润花岗岩广场反射着色器（真实地砖缝 + 镜面雨后暖金建筑倒影光池）
- *  5. 琴湖深靛蓝静水与贴岸克制暖金倒影着色器 + 露天泳池水下柔和蓝光着色器
- *  6. 植物树冠夜间路灯暖边泛光着色器（彻底告别死黑团块）
- *  7. 9 球精致玉兰广场灯、复古双球铁艺庭院灯与体育场四角高杆泛光塔
+ * 电影级去塑料感 3D 建筑夜景物理渲染（PBR）着色引擎 v8（开元 / 西苑双校区共用）
+ * 彻底根除塑料感的核心物理机制（配合真实 camera.matrixWorldInverse 视图矩阵）：
+ *  1. 真实切线空间法线扰动（注入 Three.js `<normal_fragment_maps>`）：
+ *     每一块红砖、每一道干挂石材块缝、每一排石板瓦楞、每一幅防水卷材都真实改变 PBR 光照法线与高光方向！
+ *  2. 空间变化物理粗糙度（注入 Three.js `<roughnessmap_fragment>`）：
+ *     砖缝全哑光(0.96) vs 窑烧红砖(0.46-0.72) vs 雨湿屋顶水洼镜面(0.14) vs 干燥砂砾屋面(0.84) vs 镜面玻璃(0.05)！
+ *  3. 真实物理菲涅尔反射 + 视线视差 3D 室内纵深窗格（`cameraPosition` 驱动）：
+ *     大角度掠射时玻璃清晰映出暮蓝夜空与校园灯火，正视时透过玻璃看到有纵深视差的书架、吊顶灯带与百叶帘！
+ *  4. 消灭廉价平涂发光（Flat Emissive）：
+ *     屋顶零平涂蓝发光（100% 依赖真实 PBR 月光 + PMREM 夜空反光 + 湿润水膜高光）；
+ *     建筑立面洗墙改用真实法线点积（`dot(worldPerturbedNormal, uplightDir)`）+ GGX 镜面擦边光！
+ *  5. 深炭雨后镜面花岗岩广场 + 镜面夜水泳池 + 哑光天鹅绒有机夜树！
  */
 
 export type NightUniform = { value: number }
 
 export function createSoftGlowTexture(
   stops: Array<[number, string]> = [
-    [0.0, 'rgba(255, 218, 146, 0.78)'],
-    [0.24, 'rgba(255, 190, 98, 0.36)'],
-    [0.58, 'rgba(255, 162, 70, 0.10)'],
+    [0.0, 'rgba(255, 214, 138, 0.72)'],
+    [0.24, 'rgba(255, 186, 94, 0.30)'],
+    [0.58, 'rgba(255, 158, 66, 0.08)'],
     [1.0, 'rgba(255, 148, 52, 0.0)']
   ]
 ): THREE.CanvasTexture | null {
@@ -42,8 +45,7 @@ export function createSoftGlowTexture(
 }
 
 /**
- * 墙面切线对齐 + 512px 真实室内纵深图集建筑玻璃着色器
- * 每一扇窗都能看到真实吊顶暖灯、书架/教室纵深、古典窗棂与未亮窗面深蓝夜空反射
+ * 1. 真实菲涅尔镜面反射 + 视线视差 3D 室内纵深玻璃着色器
  */
 export function patchArchitecturalGlassNight(
   mat: THREE.MeshStandardMaterial,
@@ -54,6 +56,7 @@ export function patchArchitecturalGlassNight(
     isDorm?: boolean
     floorHeight?: number
     bayWidth?: number
+    roomVariation?: number
     cacheTag?: string
   } = {}
 ): void {
@@ -61,14 +64,14 @@ export function patchArchitecturalGlassNight(
   const bayW = opts.bayWidth ?? (opts.isLibrary ? 3.2 : opts.isDorm ? 3.3 : 3.5)
   const tag =
     opts.cacheTag ||
-    `arch-glass-pbr-v6-${opts.isLibrary ? 'lib' : opts.isEntry ? 'ent' : opts.isDorm ? 'drm' : 'std'}-${Math.round(floorH * 10)}-${Math.round(bayW * 10)}`
+    `arch-glass-pbr-v8-${opts.isLibrary ? 'lib' : opts.isEntry ? 'ent' : opts.isDorm ? 'drm' : 'std'}-${Math.round(floorH * 10)}-${Math.round(bayW * 10)}`
   if (mat.userData.__archNightPatched === tag) return
   mat.userData.__archNightPatched = tag
 
   const pack = getCampusPbrTextures()
-  mat.roughness = 0.16
-  mat.metalness = 0.24
-  if ('envMapIntensity' in mat) mat.envMapIntensity = 1.15
+  mat.roughness = 0.04
+  mat.metalness = 0.14
+  if ('envMapIntensity' in mat) mat.envMapIntensity = 2.35
 
   const isEntryVal = opts.isEntry ? 1.0 : 0.0
   const isLibraryVal = opts.isLibrary ? 1.0 : 0.0
@@ -76,6 +79,7 @@ export function patchArchitecturalGlassNight(
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNightMix = nightUniform
+    shader.uniforms.uRoomVariation = { value: opts.roomVariation ?? 0 }
     shader.uniforms.uIsEntry = { value: isEntryVal }
     shader.uniforms.uIsLibrary = { value: isLibraryVal }
     shader.uniforms.uIsDorm = { value: isDormVal }
@@ -103,6 +107,7 @@ vArchWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
         '#include <common>',
         `#include <common>
 uniform float uNightMix;
+uniform float uRoomVariation;
 uniform float uIsEntry;
 uniform float uIsLibrary;
 uniform float uIsDorm;
@@ -122,7 +127,26 @@ float archHash3(vec3 p) {
         '#include <color_fragment>',
         `#include <color_fragment>
 if (uNightMix > 0.01) {
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.032, 0.068, 0.125), uNightMix * 0.85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008, 0.016, 0.032), uNightMix * 0.94);
+}`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+{
+  vec3 horizNg = vec3(vArchWorldNormal.x, 0.0, vArchWorldNormal.z);
+  float hLg = length(horizNg);
+  vec3 nXZg = hLg > 0.001 ? (horizNg / hLg) : vec3(0.0, 0.0, 1.0);
+  vec3 tanG = normalize(cross(vec3(0.0, 1.0, 0.0), nXZg));
+  float fxG = fract((dot(vArchWorldPos, tanG) + 1200.0) / uBayW);
+  float fyG = fract(max(0.0, vArchWorldPos.y) / uFloorH);
+  float isPane = smoothstep(0.04, 0.09, fxG) * (1.0 - smoothstep(0.91, 0.96, fxG))
+               * smoothstep(0.08, 0.14, fyG) * (1.0 - smoothstep(0.88, 0.94, fyG));
+  // 真实玻璃镜面极低粗糙度(0.05) + 金属/木窗棂哑光(0.58)（水平采光顶走 2D 网架格栅）
+  float isVertR = 1.0 - smoothstep(0.45, 0.82, abs(vArchWorldNormal.y));
+  vec2 skG = abs(fract(vArchWorldPos.xz / 2.6) - 0.5);
+  float skPane = 1.0 - smoothstep(0.42, 0.48, max(skG.x, skG.y));
+  roughnessFactor = mix(mix(0.48, 0.06, skPane), mix(0.58, 0.05, isPane), isVertR);
 }`
       )
       .replace(
@@ -135,6 +159,11 @@ if (uNightMix > 0.01) {
   vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), nXZ));
   float wallU = dot(vArchWorldPos, tangent);
   float wallV = max(0.0, vArchWorldPos.y);
+
+  // 真实世界空间视线方向（依赖真实 camera.matrixWorld 位置，实现真 3D 室内视差与真实菲涅尔玻璃反光！）
+  vec3 viewDirW = normalize(cameraPosition - vArchWorldPos);
+  float NdotV = clamp(abs(dot(normalize(vArchWorldNormal), viewDirW)), 0.0, 1.0);
+  float fresnel = 0.06 + 0.94 * pow(1.0 - NdotV, 4.2);
 
   float facingBucket = floor(atan(nXZ.z, nXZ.x) * 2.55 + 8.0);
   float roomSpan = mix(uBayW * 2.0, uBayW * 3.0, uIsLibrary);
@@ -150,44 +179,75 @@ if (uNightMix > 0.01) {
   float isGround = 1.0 - step(5.2, wallV);
   float isVertical = 1.0 - smoothstep(0.45, 0.82, abs(vArchWorldNormal.y));
 
-  float baseProb = mix(0.70, 0.56, uIsDorm);
-  float litProb = mix(baseProb, 0.94, max(max(isGround * 0.88, uIsEntry), uIsLibrary));
-  float roomSignal = mix(hRoom, hCluster, 0.34);
+  // 更真实的夜间楼宇明暗节奏（暗窗与亮窗形成高级摄影反差，而非全楼死亮）
+  float baseProb = mix(0.64, 0.48, uIsDorm);
+  float litProb = mix(baseProb, 0.90, max(max(isGround * 0.82, uIsEntry), uIsLibrary));
+  // 维持首层门厅的照度，高层由相邻阅览室分组控制亮度。
+  litProb = mix(litProb, mix(.58, .72, uIsLibrary) + .15 * isGround, uRoomVariation);
+  float roomSignal = mix(hRoom, hCluster, mix(.38, .20, uRoomVariation));
   float isLit = smoothstep(1.0 - litProb - 0.04, 1.0 - litProb + 0.04, roomSignal);
 
   float fx = fract((wallU + 1200.0) / uBayW);
   float fy = fract(wallV / uFloorH);
 
-  vec3 roomColor = vec3(1.0, 0.78, 0.44);
+  // 视差室内深度偏移（当转动/倾斜地图时，室内墙与书架随视角真实透视错动！）
+  float paraU = clamp(dot(viewDirW, tangent) * 0.14, -0.10, 0.10);
+  float paraV = clamp(viewDirW.y * 0.14, -0.10, 0.10);
+
+  vec3 roomColor = vec3(1.0, 0.76, 0.40);
   if (uHasAtlas > 0.5) {
-    // 按建筑类型选择图集行（0=图书馆书架阅览厅，1/2=古典多格窗教室，3=宿舍与门厅）
     float rowIdx = uIsLibrary > 0.5
       ? 0.0
       : (uIsDorm > 0.5 ? (hTone > 0.35 ? 3.0 : 2.0) : (hTone > 0.5 ? 1.0 : 2.0));
     float colIdx = floor(mod(hRoom * 13.7 + hTone * 7.3, 4.0));
-    // 轻微室内视差偏移，赋予玻璃后方真实立体空间纵深
-    vec2 cellUV = vec2(clamp(fx, 0.02, 0.98), clamp(1.0 - fy, 0.02, 0.98));
+    vec2 cellUV = vec2(clamp(fx - paraU, 0.03, 0.97), clamp(1.0 - fy + paraV, 0.03, 0.97));
     vec2 atlasUV = (vec2(colIdx, rowIdx) + cellUV) * 0.25;
     vec3 sampled = texture2D(uInteriorAtlas, atlasUV).rgb;
-    // 微调每间房的暖琥珀 / 图书馆暖金 / 柔象牙色温差异
-    vec3 tintShift = mix(vec3(1.04, 0.90, 0.74), vec3(1.04, 1.01, 0.94), hTone);
+    vec3 tintShift = mix(vec3(1.04, 0.88, 0.68), vec3(1.02, 0.99, 0.91), hTone);
     roomColor = sampled * tintShift;
   }
 
-  float intensity = mix(1.08, 1.44, max(max(isGround * 0.75, uIsEntry), uIsLibrary)) * (0.84 + 0.28 * hRoom);
-  vec3 litPane = roomColor * intensity;
+  float intensity = mix(1.05, 1.42, max(max(isGround * 0.72, uIsEntry), uIsLibrary)) * (0.78 + 0.34 * hRoom);
+  // 掠射角玻璃反射略微衰减内部透射，模拟真实物理玻璃透射率 (1 - F)
+  intensity *= mix(1., .42 + .60 * hTone, uRoomVariation);
+  roomColor *= mix(vec3(1.),vec3(1.,.87,.72),uRoomVariation);
+  vec3 litPane = roomColor * intensity * (1.0 - fresnel * 0.38);
 
-  // 未亮窗面呈现清透深夜普鲁士蓝玻璃天空反射（还原参考图未亮窗户的真实玻璃质感）
-  float skyReflect = 0.45 + 0.55 * smoothstep(0.0, 26.0, wallV);
-  float frameDark = smoothstep(0.05, 0.12, fx) * (1.0 - smoothstep(0.88, 0.95, fx)) * smoothstep(0.08, 0.16, fy) * (1.0 - smoothstep(0.86, 0.94, fy));
-  vec3 darkGlass = mix(vec3(0.028, 0.062, 0.118), vec3(0.072, 0.140, 0.238), skyReflect * frameDark);
+  // 真实深邃夜空玻璃镜面反射（极暗未亮镜面玻璃 vs 温暖纵深室内，拉开极强材质质感反差！）
+  vec3 reflDirW = reflect(-viewDirW, normalize(vArchWorldNormal));
+  float skyH = clamp(reflDirW.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 envGlass = mix(vec3(0.06, 0.05, 0.04), mix(vec3(0.045, 0.085, 0.16), vec3(0.015, 0.035, 0.075), smoothstep(0.45, 0.92, skyH)), smoothstep(0.32, 0.54, skyH));
+  vec3 darkGlass = envGlass * (0.28 + 1.45 * fresnel);
 
-  vec3 glassGlow = mix(darkGlass, litPane, isLit) * mix(0.14, 1.0, isVertical);
+  vec3 verticalGlass = mix(darkGlass, litPane, isLit) + envGlass * fresnel * 0.45;
 
-  float skylight = (1.0 - isVertical) * step(3.0, wallV);
-  glassGlow += vec3(0.15, 0.24, 0.36) * skylight * 0.28;
+  // 水平玻璃采光顶（开元会议中心圆顶、体育馆天窗）：真实 2D 金属网架格栅 + 克制菲涅尔夜空倒影 + 优雅中庭暖内透
+  vec2 skyCell = floor(vArchWorldPos.xz / 2.6);
+  vec2 skyEdge = abs(fract(vArchWorldPos.xz / 2.6) - 0.5);
+  float skyMullion = 1.0 - smoothstep(0.42, 0.485, max(skyEdge.x, skyEdge.y));
+  float skyVar = archHash3(vec3(skyCell.x, 3.0, skyCell.y));
+  vec3 skyAtrium = mix(vec3(0.008, 0.018, 0.036), vec3(0.105, 0.058, 0.022), smoothstep(0.38, 0.94, skyVar));
+  vec3 skylightGlass = skyMullion * (skyAtrium + envGlass * (0.16 + 0.48 * fresnel)) * step(3.0, wallV);
+
+  vec3 glassGlow = mix(skylightGlass, verticalGlass, isVertical);
 
   totalEmissiveRadiance += glassGlow * uNightMix;
+} else if (uRoomVariation > 0.0) {
+  vec3 reflected = reflect(normalize(vArchWorldPos - cameraPosition),normalize(vArchWorldNormal));
+  float haze = smoothstep(-.84,.21,reflected.y + vArchWorldPos.y * .013);
+  vec3 environment = mix(vec3(.008,.028,.039),vec3(.13,.267,.41),haze);
+  float pane = archHash3(floor(vArchWorldPos / vec3(4.,uFloorH,4.)));
+  diffuseColor.rgb = mix(diffuseColor.rgb,environment*(.67+.42*pane),uRoomVariation*.78);
+  totalEmissiveRadiance += environment * (.19 + .09*pane) * uRoomVariation;
+}`
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+if (uNightMix > 0.01) {
+  float gDist = length(cameraPosition - vArchWorldPos);
+  float gFog = (1.0 - exp(-max(0.0, gDist - 125.0) * 0.0014)) * 0.68 * uNightMix;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.020, 0.030, 0.048), gFog);
 }`
       )
   }
@@ -198,7 +258,8 @@ if (uNightMix > 0.01) {
 export type FacadeMaterialStyle = 'stone' | 'brick' | 'bridge' | 'concrete'
 
 /**
- * 512px 真实砖石 Albedo + 法线凹凸 + 贴地 AO + 柱廊锥形洗墙建筑外立面着色器
+ * 2. 真实切线空间法线扰动 + 空间变化粗糙度 + 物理法线擦墙洗墙灯外立面 PBR 着色器
+ *    100% 根除塑料光滑感！
  */
 export function patchArchitecturalFacadeNight(
   mat: THREE.MeshStandardMaterial,
@@ -212,21 +273,22 @@ export function patchArchitecturalFacadeNight(
   } = {}
 ): void {
   const style: FacadeMaterialStyle = opts.style ?? 'stone'
-  const strength = opts.warmStrength ?? (opts.isLandmark ? 0.56 : 0.34)
+  const strength = opts.warmStrength ?? (opts.isLandmark ? 0.62 : 0.38)
   const eaveH = opts.eaveHeight ?? (opts.isLandmark ? 29.5 : 18.0)
   const styleId = style === 'brick' ? 1.0 : style === 'bridge' ? 2.0 : style === 'concrete' ? 3.0 : 0.0
   const tag =
     opts.cacheTag ||
-    `arch-facade-pbr-v6-${style}-${Math.round(strength * 100)}-${Math.round(eaveH)}`
+    `arch-facade-pbr-v8-${style}-${Math.round(strength * 100)}-${Math.round(eaveH)}`
   if (mat.userData.__archNightPatched === tag) return
   mat.userData.__archNightPatched = tag
 
   const pack = getCampusPbrTextures()
   const surfaceAlbedo = style === 'brick' ? pack?.brickAlbedo ?? null : pack?.stoneAlbedo ?? null
   const surfaceNormal = style === 'brick' ? pack?.brickNormal ?? null : pack?.stoneNormal ?? null
-  mat.roughness = style === 'brick' ? 0.80 : style === 'bridge' ? 0.62 : 0.68
-  mat.metalness = style === 'bridge' ? 0.12 : 0.06
-  if ('envMapIntensity' in mat) mat.envMapIntensity = 0.85
+  // 核心去塑料感物理法则：多孔红砖与凿面石材必须全哑光零金属度(roughness 0.80..0.96, metalness 0.0)，仅靠镜面玻璃/湿地面出反光反差！
+  mat.roughness = style === 'brick' ? 0.93 : style === 'bridge' ? 0.68 : 0.86
+  mat.metalness = 0.0
+  if ('envMapIntensity' in mat) mat.envMapIntensity = style === 'brick' ? 0.20 : style === 'bridge' ? 0.42 : 0.28
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNightMix = nightUniform
@@ -265,93 +327,147 @@ uniform sampler2D uSurfaceAlbedo;
 uniform sampler2D uSurfaceNormal;
 uniform float uHasSurfaceTex;
 varying vec3 vFacadeWorldPos;
-varying vec3 vFacadeNormal;`
+varying vec3 vFacadeNormal;
+float facHash2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float facNoise2(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(facHash2(i), facHash2(i + vec2(1.0, 0.0)), f.x),
+    mix(facHash2(i + vec2(0.0, 1.0)), facHash2(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+float facMacroNoise(vec2 p) {
+  // 多频 FBM 真实墙体风化与雨水冲刷痕（彻底取代光滑塑料感正弦波团块！）
+  float n1 = facNoise2(p * 0.18);
+  float n2 = facNoise2(p * 0.52 + vec2(11.3, 7.1));
+  float streak = facNoise2(vec2(p.x * 0.75, p.y * 0.12));
+  return clamp(n1 * 0.50 + n2 * 0.30 + streak * 0.20, 0.0, 1.0);
+}`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+vec3 fHorizN = vec3(vFacadeNormal.x, 0.0, vFacadeNormal.z);
+float fHLen = length(fHorizN);
+vec3 fNXZ = fHLen > 0.001 ? (fHorizN / fHLen) : vec3(0.0, 0.0, 1.0);
+vec3 fTangentW = normalize(cross(vec3(0.0, 1.0, 0.0), fNXZ));
+vec3 fBitangentW = normalize(cross(normalize(vFacadeNormal), fTangentW));
+float fWallU = dot(vFacadeWorldPos, fTangentW);
+float fWallV = max(0.0, vFacadeWorldPos.y);
+float fVertFace = 1.0 - smoothstep(0.55, 0.88, abs(vFacadeNormal.y));
+float fTileScale = abs(uStyleId - 1.0) < 0.25 ? 0.22 : 0.15;
+vec2 fTexUv = fVertFace > 0.4 ? vec2(fWallU * fTileScale, fWallV * fTileScale) : vFacadeWorldPos.xz * fTileScale;
+vec3 fNormalTS = vec3(0.0, 0.0, 1.0);
+float fWeather = facMacroNoise(vec2(fWallU, fWallV));
 {
-  vec3 horizN = vec3(vFacadeNormal.x, 0.0, vFacadeNormal.z);
-  float hLen = length(horizN);
-  vec3 nXZ = hLen > 0.001 ? (horizN / hLen) : vec3(0.0, 0.0, 1.0);
-  vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), nXZ));
-  float wallU = dot(vFacadeWorldPos, tangent);
-  float wallV = max(0.0, vFacadeWorldPos.y);
-  float verticalFace = 1.0 - smoothstep(0.55, 0.88, abs(vFacadeNormal.y));
-
   if (uHasSurfaceTex > 0.5) {
-    float tileScale = abs(uStyleId - 1.0) < 0.25 ? 0.24 : 0.16;
-    vec2 uv = verticalFace > 0.4
-      ? vec2(wallU * tileScale, wallV * tileScale)
-      : vFacadeWorldPos.xz * tileScale;
-    vec3 texRgb = texture2D(uSurfaceAlbedo, uv).rgb;
-    vec3 nSample = texture2D(uSurfaceNormal, uv).rgb * 2.0 - 1.0;
-    // 微浮雕明暗对比（用采样法线与斜向主光点积增强砖缝与干挂石材立体浮雕感）
-    float reliefShade = clamp(0.84 + 0.26 * dot(normalize(nSample), normalize(vec3(0.35, 0.65, 0.72))), 0.66, 1.18);
-
+    vec3 texRgb = texture2D(uSurfaceAlbedo, fTexUv).rgb;
+    fNormalTS = texture2D(uSurfaceNormal, fTexUv).rgb * 2.0 - 1.0;
+    // 锐利多频风化斑驳与雨水微痕（告别光滑纯色塑料面）
+    float patina = 0.78 + 0.34 * fWeather;
     if (abs(uStyleId - 1.0) < 0.25) {
-      // 历史红砖：真实砖色与原材质融合，确保暖红陶砖纹理清晰可见
-      diffuseColor.rgb = mix(diffuseColor.rgb, texRgb * vec3(1.12, 0.94, 0.88), 0.64) * reliefShade;
+      diffuseColor.rgb = mix(diffuseColor.rgb, texRgb * vec3(1.04, 0.82, 0.74), 0.78) * patina;
     } else if (abs(uStyleId - 2.0) < 0.25) {
-      diffuseColor.rgb = diffuseColor.rgb * (0.42 + 0.58 * dot(texRgb, vec3(0.33, 0.34, 0.33))) * reliefShade;
+      diffuseColor.rgb = diffuseColor.rgb * (0.38 + 0.62 * dot(texRgb, vec3(0.33, 0.34, 0.33))) * patina;
     } else {
-      // 干挂花岗岩/米黄石材：保留原建筑暖石色调并叠入真实块缝颗粒浮雕
       float lum = dot(texRgb, vec3(0.299, 0.587, 0.114));
-      diffuseColor.rgb = diffuseColor.rgb * (0.64 + 0.52 * lum) * reliefShade;
+      diffuseColor.rgb = diffuseColor.rgb * (0.52 + 0.66 * lum) * patina;
     }
   }
 
-  // 贴地环境光遮蔽（AO）：厚重扎根感
-  float groundAO = mix(0.64, 1.0, smoothstep(0.0, 1.6, wallV));
-  diffuseColor.rgb *= groundAO;
+  // 强建筑贴地接触暗角 + 挑檐下压暗（让建筑沉稳压进地面，绝无轻飘模型感）
+  float groundAO = mix(0.38, 1.0, smoothstep(0.0, 2.8, fWallV));
+  float eaveAO = mix(0.74, 1.0, smoothstep(0.0, 1.8, abs(uEaveH - fWallV)));
+  diffuseColor.rgb *= groundAO * eaveAO;
 
   if (uNightMix > 0.01) {
     if (abs(uStyleId - 2.0) < 0.25) {
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.26, 0.28, 0.33), uNightMix);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.055, 0.070, 0.095), uNightMix);
     } else if (abs(uStyleId - 1.0) < 0.25) {
-      // 红砖夜景保持深邃醇厚暖赤陶红（对标图 1 西苑 1 号楼深红砖墙，避免被暖光洗成浅黄）
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.42, 0.30), uNightMix);
+      float brickLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+      vec3 mutedBrick = mix(vec3(brickLum), diffuseColor.rgb, 0.52);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mutedBrick * vec3(0.54, 0.35, 0.29), uNightMix);
     } else {
-      // 浅色石材立面保持温润花岗岩微光感（对标图 2 图书馆柱廊 & 图 1 中央米黄石材）
       float upFace = smoothstep(0.55, 0.90, vFacadeNormal.y);
-      vec3 nightTint = mix(vec3(0.56, 0.58, 0.64), vec3(0.18, 0.24, 0.34), upFace);
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * nightTint, uNightMix);
+      float courseGroove = 0.86 + 0.14 * smoothstep(0.05, 0.16, abs(fract(fWallV / 3.8) - 0.5));
+      float pilasterGroove = 0.91 + 0.09 * smoothstep(0.04, 0.14, abs(fract((fWallU + 600.0) / 4.2) - 0.5));
+      vec3 nightTint = mix(vec3(0.36, 0.34, 0.32), vec3(0.11, 0.14, 0.20), upFace);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * nightTint * courseGroove * pilasterGroove, uNightMix);
     }
   }
+}`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+{
+  // 真实矿物质哑光粗糙度：多孔红砖 0.86..0.98，凿面石灰岩 0.78..0.96，彻底根除非金属塑料高光！
+  float seamMask = clamp(length(fNormalTS.xy) * 2.2, 0.0, 1.0);
+  float baseRough = abs(uStyleId - 1.0) < 0.25
+    ? mix(0.86, 0.97, fWeather)
+    : abs(uStyleId - 2.0) < 0.25
+      ? mix(0.54, 0.84, fWeather)
+      : mix(0.78, 0.94, fWeather);
+  roughnessFactor = clamp(mix(baseRough, 0.98, seamMask * 0.75), 0.52, 0.99);
+}`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+vec3 fPerturbedWorldN = normalize(vFacadeNormal);
+if (uHasSurfaceTex > 0.5) {
+  float nStr = abs(uStyleId - 1.0) < 0.25 ? 1.35 : 1.05;
+  fPerturbedWorldN = normalize(
+    normalize(vFacadeNormal)
+    + fTangentW * (fNormalTS.x * nStr)
+    + fBitangentW * (fNormalTS.y * nStr)
+  );
+  normal = normalize(mat3(viewMatrix) * fPerturbedWorldN);
 }`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 if (uNightMix > 0.01) {
-  float h = max(0.0, vFacadeWorldPos.y);
-  vec3 horizN = vec3(vFacadeNormal.x, 0.0, vFacadeNormal.z);
-  float hLen = length(horizN);
-  vec3 nXZ = hLen > 0.001 ? (horizN / hLen) : vec3(0.0, 0.0, 1.0);
-  vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), nXZ));
-  float wallU = dot(vFacadeWorldPos, tangent);
-
+  float h = fWallV;
   float verticalFace = 1.0 - smoothstep(0.50, 0.85, abs(vFacadeNormal.y));
-  float downFace = smoothstep(0.40, 0.85, -vFacadeNormal.y);
+  float downFace = smoothstep(0.35, 0.85, -fPerturbedWorldN.y);
 
   if (abs(uStyleId - 2.0) < 0.25) {
     float railEdge = smoothstep(1.2, 2.2, h) * (1.0 - smoothstep(2.9, 3.6, h));
-    float postLamp = pow(max(0.0, cos(wallU * 0.9)), 8.0);
-    totalEmissiveRadiance += vec3(1.0, 0.74, 0.36) * (railEdge * 0.30 + postLamp * railEdge * 0.45) * uNightMix;
+    float postLamp = pow(max(0.0, cos(fWallU * 0.9)), 8.0);
+    totalEmissiveRadiance += vec3(1.0, 0.74, 0.36) * (railEdge * 0.10 + postLamp * railEdge * 0.18) * uNightMix;
   } else {
-    // 物理反射洗墙灯：暖光与墙面本色（红砖/米白石材）相乘，让红砖泛醇厚深赤陶暖光、石材泛香槟暖金
-    float baseCone = exp(-h * 0.145) * smoothstep(0.0, 0.7, h + 0.25);
-    float pilasterBeam = 0.62 + 0.38 * pow(0.5 + 0.5 * cos(wallU * 1.48), 2.0);
-    float midWarm = smoothstep(2.0, 14.0, h) * exp(-max(0.0, h - 14.0) * 0.12) * 0.24;
-    float eaveGlow = smoothstep(uEaveH - 6.5, uEaveH - 1.5, h) * exp(-abs(h - uEaveH) * 0.22) * mix(0.32, 0.84, uIsLandmark);
-    float soffitGlow = downFace * step(5.0, h) * 0.68;
+    // 纯漫反射哑光洗墙投光（彻底取消砖石上的宽镜面塑料光斑，改用真实砖石颗粒微漫反射！）
+    vec3 uplightDir = normalize(fNXZ * 0.58 + vec3(0.0, -0.82, 0.0));
+    float upNdotL = clamp(dot(fPerturbedWorldN, uplightDir) * 0.90 + 0.34, 0.0, 1.0);
 
-    vec3 warmTone = abs(uStyleId - 1.0) < 0.25 ? vec3(0.95, 0.44, 0.24) : vec3(1.00, 0.78, 0.46);
-    vec3 bounceColor = mix(warmTone, warmTone * clamp(diffuseColor.rgb * 2.2 + vec3(0.18), 0.18, 1.35), 0.62);
-    vec3 warmWash = bounceColor * ((baseCone * pilasterBeam + midWarm + eaveGlow) * verticalFace + soffitGlow) * uWarmStrength;
+    float baseCone = exp(-h * 0.17) * smoothstep(0.0, 0.75, h + 0.15);
+    float pilasterBeam = 0.45 + 0.55 * pow(0.5 + 0.5 * cos(fWallU * 1.44), 2.4);
+    float eaveGlow = smoothstep(uEaveH - 5.5, uEaveH - 1.0, h) * exp(-abs(h - uEaveH) * 0.26) * mix(0.20, 0.68, uIsLandmark);
+    float soffitGlow = downFace * step(3.0, h) * 0.62;
 
-    totalEmissiveRadiance += warmWash * uNightMix;
+    vec3 warmTone = abs(uStyleId - 1.0) < 0.25 ? vec3(1.00, 0.70, 0.38) : vec3(1.00, 0.78, 0.46);
+    vec3 diffuseBounce = diffuseColor.rgb * warmTone * 2.25;
+    vec3 archLight = diffuseBounce * ((baseCone * pilasterBeam * upNdotL + eaveGlow * upNdotL) * verticalFace + soffitGlow) * uWarmStrength;
+
+    totalEmissiveRadiance += archLight * uNightMix;
   }
+}`
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+if (uNightMix > 0.01) {
+  float fDist = length(cameraPosition - vFacadeWorldPos);
+  float fFog = (1.0 - exp(-max(0.0, fDist - 125.0) * 0.0014)) * 0.68 * uNightMix;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.020, 0.030, 0.048), fFog);
 }`
       )
   }
@@ -360,30 +476,33 @@ if (uNightMix > 0.01) {
 }
 
 /**
- * 512px 石板瓦/立边金属法线凹凸屋顶专用夜景着色器
- * 呈现出参考图 1 西苑 1 号楼清冷月光瓦楞坡顶与参考图 2 开元图书馆精致深灰立边挑檐
+ * 3. 零平涂发光 · 真实湿润石板瓦 / 粗砾石防水卷材 PBR 屋顶着色器
+ *    100% 依靠真实法线扰动 + 湿润水膜粗糙度变化 + 真实相机 PMREM 夜空反光，彻底消灭塑料蓝平顶！
  */
 export function patchArchitecturalRoofNight(
   mat: THREE.MeshStandardMaterial,
   nightUniform: NightUniform,
-  opts: { isPitched?: boolean; isLandmark?: boolean; cacheTag?: string } = {}
+  opts: { isPitched?: boolean; isLandmark?: boolean; normalStrength?: number; cacheTag?: string } = {}
 ): void {
   const isPitched = Boolean(opts.isPitched)
-  const tag = opts.cacheTag || `arch-roof-pbr-v6-${isPitched ? 'pitched' : 'flat'}-${opts.isLandmark ? 'lm' : 'std'}`
+  const tag = opts.cacheTag || `arch-roof-pbr-v8-${isPitched ? 'pitched' : 'flat'}-${opts.isLandmark ? 'lm' : 'std'}`
   if (mat.userData.__archNightPatched === tag) return
   mat.userData.__archNightPatched = tag
 
   const pack = getCampusPbrTextures()
-  mat.roughness = isPitched ? 0.36 : 0.62
-  mat.metalness = isPitched ? 0.28 : 0.12
-  if ('envMapIntensity' in mat) mat.envMapIntensity = isPitched ? 1.15 : 0.75
+  const roofNormTex = isPitched ? pack?.slateRoofNormal ?? null : pack?.flatRoofNormal ?? null
+  // 彻底根除塑料光滑反光屋顶：真实深炭石板瓦(0.62)与风化砾石防水卷材(0.84)以哑光矿物质肌理为主，绝无大块光滑油渍塑料斑！
+  mat.roughness = isPitched ? 0.64 : 0.84
+  mat.metalness = isPitched ? 0.08 : 0.04
+  if ('envMapIntensity' in mat) mat.envMapIntensity = isPitched ? 0.68 : 0.46
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNightMix = nightUniform
     shader.uniforms.uIsPitched = { value: isPitched ? 1.0 : 0.0 }
     shader.uniforms.uIsLandmark = { value: opts.isLandmark ? 1.0 : 0.0 }
-    shader.uniforms.uSlateNormal = { value: pack?.slateRoofNormal ?? null }
-    shader.uniforms.uHasSlate = { value: pack?.slateRoofNormal ? 1.0 : 0.0 }
+    shader.uniforms.uRoofStrength = { value: opts.normalStrength ?? 1 }
+    shader.uniforms.uRoofNormal = { value: roofNormTex }
+    shader.uniforms.uHasRoofNorm = { value: roofNormTex ? 1.0 : 0.0 }
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -406,62 +525,103 @@ vRoofNormal = normalize(mat3(modelMatrix) * objectNormal);`
 uniform float uNightMix;
 uniform float uIsPitched;
 uniform float uIsLandmark;
-uniform sampler2D uSlateNormal;
-uniform float uHasSlate;
+uniform float uRoofStrength;
+uniform sampler2D uRoofNormal;
+uniform float uHasRoofNorm;
 varying vec3 vRoofWorldPos;
 varying vec3 vRoofNormal;
-float roofHash(vec2 p) {
-  p = fract(p * vec2(127.1, 311.7));
-  p += dot(p, p + 34.5);
-  return fract(p.x * p.y);
+float roofHash2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float roofNoise2(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(roofHash2(i), roofHash2(i + vec2(1.0, 0.0)), f.x),
+    mix(roofHash2(i + vec2(0.0, 1.0)), roofHash2(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+float roofWeatherFbm(vec2 p) {
+  // 多频高细节矿物质风化肌理（彻底根除低频正弦波油膜塑料斑块！）
+  float a = roofNoise2(p * 0.16);
+  float b = roofNoise2(p * 0.48 + vec2(17.2, 5.4));
+  float c = roofNoise2(p * 1.45 - vec2(4.1, 13.7));
+  return clamp(a * 0.46 + b * 0.34 + c * 0.20, 0.0, 1.0);
 }`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+vec3 rWorldN = normalize(vRoofNormal);
+float rSlopeFace = 1.0 - smoothstep(0.90, 0.995, abs(rWorldN.y));
+vec3 rHorizN = vec3(rWorldN.x, 0.0, rWorldN.z);
+float rHLen = length(rHorizN);
+vec3 rNXZ = rHLen > 0.001 ? (rHorizN / rHLen) : vec3(0.0, 0.0, 1.0);
+vec3 rTangW = normalize(cross(vec3(0.0, 1.0, 0.0), rNXZ));
+vec3 rBitanW = normalize(cross(rWorldN, rTangW));
+vec2 rUv = (uIsPitched > 0.5 || rSlopeFace > 0.22)
+  ? vec2(dot(vRoofWorldPos, rTangW) * 0.24, vRoofWorldPos.y * 0.36)
+  : vRoofWorldPos.xz * 0.12;
+vec3 rNormTS = uHasRoofNorm > 0.5 ? (texture2D(uRoofNormal, rUv).rgb * 2.0 - 1.0) : vec3(0.0, 0.0, 1.0);
+float rWeather = roofWeatherFbm(vRoofWorldPos.xz);
 {
-  float slopeFace = 1.0 - smoothstep(0.90, 0.995, abs(vRoofNormal.y));
-  float rib = 1.0;
-  if ((uIsPitched > 0.5 || slopeFace > 0.22) && uHasSlate > 0.5) {
-    vec3 horizN = vec3(vRoofNormal.x, 0.0, vRoofNormal.z);
-    float hLen = length(horizN);
-    vec3 nXZ = hLen > 0.001 ? (horizN / hLen) : vec3(0.0, 0.0, 1.0);
-    vec3 tang = normalize(cross(vec3(0.0, 1.0, 0.0), nXZ));
-    vec2 uv = vec2(dot(vRoofWorldPos, tang) * 0.22, vRoofWorldPos.y * 0.34);
-    vec3 sn = texture2D(uSlateNormal, uv).rgb * 2.0 - 1.0;
-    rib = clamp(0.82 + 0.36 * dot(normalize(sn), normalize(vec3(0.35, 0.65, 0.72))), 0.62, 1.25);
-  } else {
-    vec2 cell = floor(vRoofWorldPos.xz / 5.0);
-    vec2 f = fract(vRoofWorldPos.xz / 5.0);
-    float panelEdge = smoothstep(0.0, 0.04, f.x) * (1.0 - smoothstep(0.96, 1.0, f.x))
-                    * smoothstep(0.0, 0.04, f.y) * (1.0 - smoothstep(0.96, 1.0, f.y));
-    float panelVar = 0.88 + 0.18 * roofHash(cell);
-    rib = mix(0.76, panelVar, panelEdge);
-  }
-
-  diffuseColor.rgb *= rib;
-
+  // 真实哑光深炭石板瓦 / 粗砾石防水卷材屋面（细密颗粒风化 + 零塑料蓝反光）
+  float weatherMod = mix(0.76, 1.16, rWeather);
   if (uNightMix > 0.01) {
-    // 真实建筑夜景深普鲁士石板蓝灰，彻底告别死黑也绝不塑料发白
-    vec3 darkSlate = uIsPitched > 0.5
-      ? vec3(0.165, 0.242, 0.355)
-      : vec3(0.118, 0.168, 0.248);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(darkSlate, diffuseColor.rgb * 0.38, 0.26), uNightMix);
+    vec3 slateBase = uIsPitched > 0.5
+      ? vec3(0.044, 0.052, 0.066)
+      : vec3(0.036, 0.041, 0.050);
+    vec3 weathered = slateBase * mix(0.78, 1.18, rWeather);
+    diffuseColor.rgb = mix(diffuseColor.rgb * weatherMod, weathered, uNightMix);
+  } else {
+    diffuseColor.rgb *= weatherMod;
   }
+}`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+{
+  // 严格矿物质哑光~微缎面粗糙度：石板瓦 0.58..0.82，砾石平顶 0.72..0.94（彻底消除塑料油光）
+  float seamRough = clamp(length(rNormTS.xy) * 1.8, 0.0, 1.0);
+  if (uIsPitched > 0.5 || rSlopeFace > 0.22) {
+    roughnessFactor = clamp(mix(0.80, 0.56, rWeather) + seamRough * 0.12, 0.52, 0.94);
+  } else {
+    roughnessFactor = clamp(mix(0.92, 0.70, rWeather) + seamRough * 0.12, 0.66, 0.96);
+  }
+}`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+if (uHasRoofNorm > 0.5) {
+  float rnStr = (uIsPitched > 0.5 || rSlopeFace > 0.22) ? 1.15 : 0.85;
+  vec3 rPertW = normalize(rWorldN + (rTangW * rNormTS.x + rBitanW * rNormTS.y) * (rnStr * uRoofStrength));
+  normal = normalize(mat3(viewMatrix) * rPertW);
 }`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 if (uNightMix > 0.01) {
-  float downFace = smoothstep(0.40, 0.85, -vRoofNormal.y);
-  float verticalRim = 1.0 - smoothstep(0.45, 0.85, abs(vRoofNormal.y));
-  float slopeFace = 1.0 - smoothstep(0.90, 0.995, abs(vRoofNormal.y));
-  vec3 soffitWarm = vec3(1.0, 0.74, 0.38) * downFace * mix(0.28, 0.68, uIsLandmark);
-  // 全校所有平屋顶女儿墙外沿增加克制建筑暖金檐口灯槽，坡屋顶保留清冷月光瓦面微勾边
-  vec3 corniceWarm = vec3(1.0, 0.76, 0.42) * verticalRim * mix(0.22, 0.36, uIsLandmark) * (1.0 - uIsPitched * 0.65);
-  vec3 edgeCrisp = vec3(0.072, 0.122, 0.205) * (slopeFace * 0.58 + 0.16);
-  totalEmissiveRadiance += (soffitWarm + corniceWarm + edgeCrisp) * uNightMix;
+  float elevatedRoof = step(3.0, vRoofWorldPos.y);
+  float downFace = smoothstep(0.40, 0.85, -rWorldN.y) * elevatedRoof;
+  float verticalRim = (1.0 - smoothstep(0.45, 0.85, abs(rWorldN.y))) * elevatedRoof;
+  vec3 soffitWarm = vec3(1.0, 0.72, 0.36) * downFace * mix(0.20, 0.52, uIsLandmark);
+  vec3 corniceEdge = vec3(1.0, 0.75, 0.42) * verticalRim * mix(0.04, 0.09, uIsLandmark) * (1.0 - uIsPitched * 0.88);
+  totalEmissiveRadiance += (soffitWarm + corniceEdge) * uNightMix;
+}`
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+if (uNightMix > 0.01) {
+  float rDist = length(cameraPosition - vRoofWorldPos);
+  float rFog = (1.0 - exp(-max(0.0, rDist - 125.0) * 0.0014)) * 0.68 * uNightMix;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.020, 0.030, 0.048), rFog);
 }`
       )
   }
@@ -470,28 +630,29 @@ if (uNightMix > 0.01) {
 }
 
 /**
- * 湿润深炭花岗岩广场地砖夜景反射着色器（对标图 1/2 深色雨后湿石板 + 柔焦羽化边缘 + 仅灯下微光倒影，彻底杜绝发白大方块）
+ * 4. 真相机镜面反射 · 深炭雨后花岗岩广场着色器（彻底告别发白地砖补丁！）
+ *    暗炭色湿石板 + 真实法线地砖缝 + 随相机视角流动的建筑/路灯金色镜面反射条纹 + 边缘柔和羽化
  */
 export function createWetGranitePlazaMaterial(
   nightUniform: NightUniform,
   opts: {
-    warmSources: readonly [number, number, number, number][] // [worldX, worldZ, radius, intensity]
+    warmSources: readonly [number, number, number, number][]
     tileScale?: number
   }
 ): THREE.MeshStandardMaterial {
   const pack = getCampusPbrTextures()
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x162234,
+    color: 0x0c1320,
     normalMap: pack?.wetPlazaNormal ?? null,
-    normalScale: new THREE.Vector2(0.55, 0.55),
-    roughness: 0.34,
-    metalness: 0.16,
-    envMapIntensity: 0.42,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 0.22,
+    metalness: 0.24,
+    envMapIntensity: 1.55,
     transparent: true,
     depthWrite: false
   })
   if (pack?.wetPlazaNormal) {
-    pack.wetPlazaNormal.repeat.set(opts.tileScale ?? 10, opts.tileScale ?? 6)
+    pack.wetPlazaNormal.repeat.set(opts.tileScale ?? 12, opts.tileScale ?? 8)
   }
 
   const srcs = opts.warmSources.slice(0, 6)
@@ -501,6 +662,7 @@ export function createWetGranitePlazaMaterial(
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNightMix = nightUniform
     shader.uniforms.uWarmSources = { value: srcVecs }
+    shader.uniforms.uPlazaNormal = { value: pack?.wetPlazaNormal ?? null }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vPlazaWorldPos;\nvarying vec2 vPlazaLocalUv;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPlazaWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvPlazaLocalUv = uv;`)
@@ -510,64 +672,89 @@ export function createWetGranitePlazaMaterial(
         `#include <common>
 uniform float uNightMix;
 uniform vec4 uWarmSources[6];
+uniform sampler2D uPlazaNormal;
 varying vec3 vPlazaWorldPos;
 varying vec2 vPlazaLocalUv;`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+vec2 pWp = vPlazaWorldPos.xz;
+vec2 pTf = fract(pWp * 0.45);
+float pGrout = smoothstep(0.0, 0.05, pTf.x) * (1.0 - smoothstep(0.95, 1.0, pTf.x))
+             * smoothstep(0.0, 0.05, pTf.y) * (1.0 - smoothstep(0.95, 1.0, pTf.y));
+float pPuddle = smoothstep(-0.35, 0.72, sin(pWp.x * 0.17) * cos(pWp.y * 0.21) + 0.48 * sin(pWp.x * 0.41 - pWp.y * 0.29));
 {
-  // 边缘自然羽化融入深蓝校园地面，绝不出现生硬矩形白补丁
-  float ex = smoothstep(0.0, 0.16, vPlazaLocalUv.x) * (1.0 - smoothstep(0.84, 1.0, vPlazaLocalUv.x));
-  float ey = smoothstep(0.0, 0.18, vPlazaLocalUv.y) * (1.0 - smoothstep(0.82, 1.0, vPlazaLocalUv.y));
+  // 边缘超柔和羽化，与深夜地面无缝一体
+  float ex = smoothstep(0.0, 0.20, vPlazaLocalUv.x) * (1.0 - smoothstep(0.80, 1.0, vPlazaLocalUv.x));
+  float ey = smoothstep(0.0, 0.22, vPlazaLocalUv.y) * (1.0 - smoothstep(0.78, 1.0, vPlazaLocalUv.y));
   float edgeFade = ex * ey;
-  vec2 tf = fract(vPlazaWorldPos.xz * 0.36);
-  float grout = smoothstep(0.0, 0.045, tf.x) * (1.0 - smoothstep(0.955, 1.0, tf.x))
-              * smoothstep(0.0, 0.045, tf.y) * (1.0 - smoothstep(0.955, 1.0, tf.y));
-  vec3 stoneBase = mix(vec3(0.055, 0.088, 0.145), vec3(0.095, 0.135, 0.205), grout);
-  diffuseColor.rgb = mix(vec3(0.72, 0.70, 0.66), stoneBase, uNightMix);
-  diffuseColor.a *= edgeFade * mix(0.45, 0.92, uNightMix);
+  // 深邃湿润黑花岗岩本色（比建筑墙体更沉稳，才能映出璀璨金色镜面倒影，绝不发白！）
+  vec3 darkBasalt = mix(vec3(0.018, 0.028, 0.048), vec3(0.042, 0.058, 0.088), pGrout * (1.0 - pPuddle * 0.38));
+  diffuseColor.rgb = mix(vec3(0.56, 0.54, 0.50), darkBasalt, uNightMix);
+  diffuseColor.a *= edgeFade * mix(0.38, 0.94, uNightMix);
+}`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+{
+  // 水膜区镜面级低粗糙度(0.08)，干燥石板区半哑光(0.54)，砖缝全哑光(0.90)
+  float stoneR = mix(0.54, 0.08, pPuddle);
+  roughnessFactor = mix(0.90, stoneR, pGrout);
 }`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 if (uNightMix > 0.01) {
-  vec2 wp = vPlazaWorldPos.xz;
-  vec2 tf = fract(wp * 0.36);
-  float grout = smoothstep(0.0, 0.05, tf.x) * (1.0 - smoothstep(0.95, 1.0, tf.x))
-              * smoothstep(0.0, 0.05, tf.y) * (1.0 - smoothstep(0.95, 1.0, tf.y));
-  float puddle = 0.55 + 0.45 * smoothstep(-0.3, 0.8, sin(wp.x * 0.19) * cos(wp.y * 0.23) + 0.45 * sin(wp.x * 0.47 - wp.y * 0.31));
+  vec3 viewDirW = normalize(cameraPosition - vPlazaWorldPos);
+  float NdotV = clamp(viewDirW.y, 0.0, 1.0);
+  float fresnel = 0.08 + 0.92 * pow(1.0 - NdotV, 3.6);
+  vec2 nOff = (texture2D(uPlazaNormal, pWp * 0.22).rg * 2.0 - 1.0) * 0.18;
+  vec3 wetN = normalize(vec3(nOff.x, 1.0, nOff.y));
 
-  float warmAcc = 0.0;
+  float warmDiff = 0.0;
+  float warmSpec = 0.0;
   for (int i = 0; i < 6; i++) {
     vec4 s = uWarmSources[i];
     if (s.w > 0.001) {
-      float d2 = dot(wp - s.xy, wp - s.xy);
-      warmAcc += exp(-d2 / (s.z * s.z)) * s.w;
+      vec3 lightPos = vec3(s.x, 6.2, s.y);
+      vec3 toLight = lightPos - vPlazaWorldPos;
+      float dist2 = dot(toLight.xz, toLight.xz);
+      float atten = exp(-dist2 / (s.z * s.z)) * s.w;
+      warmDiff += atten;
+      // 真实镜面高光反射条纹（朝向相机拉出真实雨后灯影光柱，复刻图 1/2 湿石板精髓！）
+      vec3 L = normalize(toLight);
+      vec3 H = normalize(L + viewDirW);
+      float spec = pow(max(dot(wetN, H), 0.0), mix(16.0, 72.0, pPuddle));
+      warmSpec += spec * atten * (0.45 + 1.45 * pPuddle);
     }
   }
-  // 克制高级的雨后深炭石板琥珀微倒影（还原图 1/2 暗石板上的柔和暖金光晕，绝不过曝泛白）
-  vec3 skyGloss = vec3(0.018, 0.036, 0.072) * puddle * grout;
-  vec3 warmMirror = vec3(0.92, 0.60, 0.26) * min(warmAcc, 1.0) * (0.42 + 0.58 * puddle) * grout * 0.24;
-  totalEmissiveRadiance += (skyGloss + warmMirror) * uNightMix;
+  vec3 wetMirror = vec3(1.00, 0.68, 0.30) * (warmDiff * 0.13 + warmSpec * 0.68) * pGrout;
+  vec3 skySheen = vec3(0.032, 0.068, 0.135) * fresnel * (0.25 + 0.75 * pPuddle) * pGrout;
+  totalEmissiveRadiance += (wetMirror + skySheen) * uNightMix;
 }`
       )
   }
-  mat.customProgramCacheKey = () => 'wet-granite-plaza-v7'
+  mat.customProgramCacheKey = () => 'wet-granite-plaza-v8'
   return mat
 }
 
 /**
- * 夜间植物树冠路灯暖光擦边着色器（深邃天鹅绒墨绿 + 下部极柔暖金光晕，对标图 1/2 沉稳夜树）
+ * 5. 哑光天鹅绒有机夜树着色器（零塑料高光 + 树冠底部极柔路灯暖边）
  */
 export function patchNocturnalFoliageNight(
   mat: THREE.MeshStandardMaterial,
   nightUniform: NightUniform
 ): void {
-  const tag = 'arch-foliage-night-v7'
+  const tag = 'arch-foliage-night-v8'
   if (mat.userData.__archNightPatched === tag) return
   mat.userData.__archNightPatched = tag
+
+  mat.roughness = 0.95
+  mat.metalness = 0.0
+  if ('envMapIntensity' in mat) mat.envMapIntensity = 0.22
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNightMix = nightUniform
@@ -580,10 +767,8 @@ export function patchNocturnalFoliageNight(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 if (uNightMix > 0.01) {
-  float topMoon = smoothstep(0.25, 0.95, vFolN.y);
-  float lowWarm = smoothstep(0.15, -0.75, vFolN.y) * exp(-max(0.0, vFolPos.y - 2.0) * 0.26);
-  vec3 canopyGlow = vec3(0.014, 0.042, 0.038) * topMoon + vec3(0.095, 0.062, 0.025) * lowWarm;
-  totalEmissiveRadiance += canopyGlow * uNightMix;
+  float lowWarm = smoothstep(0.10, -0.80, vFolN.y) * exp(-max(0.0, vFolPos.y - 1.8) * 0.30);
+  totalEmissiveRadiance += vec3(0.085, 0.052, 0.020) * lowWarm * uNightMix;
 }`
       )
   }
@@ -592,7 +777,7 @@ if (uNightMix > 0.01) {
 }
 
 /**
- * 琴湖丝滑深靛蓝静水与贴岸柔和建筑金色倒影着色器
+ * 6. 琴湖丝滑镜面夜水着色器（配合真实相机视角菲涅尔夜空反光 + 贴岸金色倒影）
  */
 export function patchWaterNightReflection(
   mat: THREE.MeshStandardMaterial,
@@ -600,13 +785,13 @@ export function patchWaterNightReflection(
   opts: { isKaiyuanLake?: boolean } = {}
 ): void {
   const isLake = opts.isKaiyuanLake ?? true
-  const tag = isLake ? 'arch-water-ky-v6' : 'arch-water-std-v6'
+  const tag = isLake ? 'arch-water-ky-v8' : 'arch-water-std-v8'
   if (mat.userData.__archNightPatched === tag) return
   mat.userData.__archNightPatched = tag
 
-  mat.roughness = 0.18
-  mat.metalness = 0.28
-  if ('envMapIntensity' in mat) mat.envMapIntensity = 1.2
+  mat.roughness = 0.08
+  mat.metalness = 0.26
+  if ('envMapIntensity' in mat) mat.envMapIntensity = 1.95
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNightMix = nightUniform
@@ -627,7 +812,17 @@ varying vec3 vWaterWorldPos;`
         '#include <color_fragment>',
         `#include <color_fragment>
 if (uNightMix > 0.01) {
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.052, 0.118), uNightMix);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.010, 0.030, 0.068), uNightMix);
+}`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+if (uNightMix > 0.01) {
+  vec2 wpN = vWaterWorldPos.xz;
+  float wx = cos(wpN.x * 0.35 + wpN.y * 0.22) * 0.032 + sin(wpN.x * 0.72 - wpN.y * 0.45) * 0.018;
+  float wz = sin(wpN.x * 0.28 - wpN.y * 0.42) * 0.032 + cos(wpN.x * 0.61 + wpN.y * 0.68) * 0.018;
+  normal = normalize(mat3(viewMatrix) * normalize(vec3(wx, 1.0, wz)));
 }`
       )
       .replace(
@@ -635,12 +830,11 @@ if (uNightMix > 0.01) {
         `#include <emissivemap_fragment>
 if (uNightMix > 0.01) {
   vec2 wp = vWaterWorldPos.xz;
-  float gentle1 = sin(wp.x * 0.038 + wp.y * 0.029);
-  float gentle2 = cos(wp.x * 0.023 - wp.y * 0.041 + gentle1 * 0.6);
-  float smoothSheen = smoothstep(-0.6, 0.9, 0.55 * gentle1 + 0.45 * gentle2);
+  vec3 viewDirW = normalize(cameraPosition - vWaterWorldPos);
+  float fresnel = 0.08 + 0.92 * pow(1.0 - clamp(viewDirW.y, 0.0, 1.0), 3.6);
 
-  vec3 deepLake = vec3(0.014, 0.040, 0.092);
-  vec3 moonGlow = vec3(0.028, 0.076, 0.152) * smoothSheen * 0.45;
+  vec3 deepLake = vec3(0.008, 0.025, 0.060);
+  vec3 skyReflect = vec3(0.032, 0.078, 0.155) * fresnel;
 
   vec3 archRefl = vec3(0.0);
   if (uIsKaiyuanLake > 0.5) {
@@ -654,10 +848,10 @@ if (uNightMix > 0.01) {
 
     float reflStrength = min(libRefl + confRefl + br1 + br2 + gj1 + gj5 + gj2, 0.98);
     float fineRipple = 0.74 + 0.14 * sin(wp.y * 0.42 + wp.x * 0.18) + 0.12 * cos(wp.y * 0.78 - wp.x * 0.27);
-    archRefl = vec3(0.88, 0.58, 0.25) * reflStrength * fineRipple * 0.26;
+    archRefl = vec3(0.92, 0.60, 0.26) * reflStrength * fineRipple * (0.18 + 0.26 * fresnel);
   }
 
-  totalEmissiveRadiance += (deepLake + moonGlow + archRefl) * uNightMix;
+  totalEmissiveRadiance += (deepLake + skyReflect + archRefl) * uNightMix;
 }`
       )
   }
@@ -666,15 +860,19 @@ if (uNightMix > 0.01) {
 }
 
 /**
- * 露天游泳池夜间水下柔和蓝光着色器
+ * 7. 露天游泳池真实镜面夜水着色器（深海蓝水体 + 物理水面微波法线 + 夜空菲涅尔倒影，彻底告别荧光蓝贴纸）
  */
 export function patchPoolWaterNight(
   mat: THREE.MeshStandardMaterial,
   nightUniform: NightUniform
 ): void {
-  const tag = 'arch-pool-night-v6'
+  const tag = 'arch-pool-night-v9'
   if (mat.userData.__archNightPatched === tag) return
   mat.userData.__archNightPatched = tag
+
+  mat.roughness = 0.04
+  mat.metalness = 0.22
+  if ('envMapIntensity' in mat) mat.envMapIntensity = 2.4
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNightMix = nightUniform
@@ -687,17 +885,37 @@ export function patchPoolWaterNight(
         '#include <color_fragment>',
         `#include <color_fragment>
 if (uNightMix > 0.01) {
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.16, 0.28), uNightMix);
+  // 深邃静谧的夜色蓝宝泳池水体（与琴湖夜水同级暗调，彻底告别亮青色塑料贴纸）
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004, 0.022, 0.046), uNightMix);
+}`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+if (uNightMix > 0.01) {
+  vec2 wp = vPoolPos.xz;
+  float px = cos(wp.x * 1.15 + wp.y * 0.72) * 0.036 + sin(wp.x * 2.4 - wp.y * 1.6) * 0.016;
+  float pz = sin(wp.x * 0.88 - wp.y * 1.25) * 0.036 + cos(wp.x * 1.9 + wp.y * 2.2) * 0.016;
+  normal = normalize(mat3(viewMatrix) * normalize(vec3(px, 1.0, pz)));
 }`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 if (uNightMix > 0.01) {
-  float c1 = sin(vPoolPos.x * 1.6 + vPoolPos.z * 0.9);
-  float c2 = cos(vPoolPos.x * 1.1 - vPoolPos.z * 1.5);
-  float caustic = smoothstep(0.1, 0.95, 0.5 + 0.25 * c1 + 0.25 * c2);
-  totalEmissiveRadiance += (vec3(0.03, 0.17, 0.30) + vec3(0.04, 0.15, 0.22) * caustic) * uNightMix;
+  vec2 wp = vPoolPos.xz;
+  vec3 viewDirW = normalize(cameraPosition - vPoolPos);
+  float grazing = 1.0 - clamp(viewDirW.y, 0.0, 1.0);
+  float fresnel = 0.06 + 0.94 * pow(grazing, 3.2);
+  float c1 = sin(wp.x * 0.95 + wp.y * 0.62);
+  float c2 = cos(wp.x * 0.68 - wp.y * 1.12);
+  float caustic = smoothstep(0.18, 0.92, 0.5 + 0.25 * c1 + 0.25 * c2);
+  // 极克制水底深蓝微焦散 + 真实视角夜空菲涅尔倒影 + 邻近教学楼暖灯波光
+  vec3 underwater = vec3(0.004, 0.024, 0.052) + vec3(0.004, 0.022, 0.042) * caustic;
+  vec3 skyMirror = vec3(0.022, 0.054, 0.112) * fresnel;
+  float edgeWarm = exp(-pow((wp.x + 68.0) / 18.0, 2.0) - pow((wp.y + 42.0) / 22.0, 2.0));
+  vec3 warmShimmer = vec3(0.95, 0.64, 0.28) * edgeWarm * (0.04 + 0.06 * caustic) * (0.3 + 0.7 * fresnel);
+  totalEmissiveRadiance += (underwater * (1.0 - fresnel * 0.4) + skyMirror + warmShimmer) * uNightMix;
 }`
       )
   }
@@ -706,12 +924,12 @@ if (uNightMix > 0.01) {
 }
 
 /**
- * 构建 3D 校园标志性 9 球「玉兰灯」景观广场灯柱群（带鎏金底座、象牙白柱身、金枝花托、9 球玉兰暖灯与地面柔光）
+ * 构建 3D 校园标志性 9 球「玉兰灯」景观广场灯柱群（带鎏金底座、象牙白柱身、金枝花托、9 球玉兰暖灯与柔和地面光晕）
  */
 export function buildMagnoliaPlazaLamps(
   coords: readonly [number, number][],
   glowTex: THREE.CanvasTexture | null,
-  height = 9.4
+  height = 9.2
 ): THREE.Group {
   const group = new THREE.Group()
   group.name = 'campus-magnolia-lamps'
@@ -720,38 +938,34 @@ export function buildMagnoliaPlazaLamps(
 
   const dummy = new THREE.Object3D()
 
-  // 鎏金青铜基座
   const plinthGeo = new THREE.CylinderGeometry(0.46, 0.64, 1.45, 10)
-  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x8f6b36, roughness: 0.36, metalness: 0.68 })
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x8f6b36, roughness: 0.30, metalness: 0.78, envMapIntensity: 1.4 })
   const plinths = new THREE.InstancedMesh(plinthGeo, plinthMat, n)
   plinths.frustumCulled = false
 
-  // 象牙白纤细灯柱（与图 2 开元图书馆前玉兰灯完全一致）
   const poleGeo = new THREE.CylinderGeometry(0.15, 0.24, height, 10)
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0xe8ecf2, roughness: 0.32, metalness: 0.28 })
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e7ee, roughness: 0.26, metalness: 0.36, envMapIntensity: 1.3 })
   const poles = new THREE.InstancedMesh(poleGeo, poleMat, n)
   poles.frustumCulled = false
 
-  // 顶部鎏金花枝横架
   const armGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6)
   armGeo.rotateZ(Math.PI / 2)
-  const armMat = new THREE.MeshStandardMaterial({ color: 0xc99a44, roughness: 0.30, metalness: 0.78 })
+  const armMat = new THREE.MeshStandardMaterial({ color: 0xd4a44a, roughness: 0.24, metalness: 0.85, envMapIntensity: 1.5 })
   const arms = new THREE.InstancedMesh(armGeo, armMat, n * 2)
   arms.frustumCulled = false
 
-  // 每柱 9 颗玉兰暖金花苞灯球
   const bulbGeo = new THREE.SphereGeometry(0.48, 10, 8)
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff2cc })
   const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, n * 9)
   bulbs.frustumCulled = false
 
-  const poolGeo = new THREE.PlaneGeometry(28.0, 28.0)
+  const poolGeo = new THREE.PlaneGeometry(24.0, 24.0)
   poolGeo.rotateX(-Math.PI / 2)
   const poolMat = new THREE.MeshBasicMaterial({
     map: glowTex ?? undefined,
-    color: 0xffcb78,
+    color: 0xffc670,
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.42,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   })
@@ -801,7 +1015,7 @@ export function buildMagnoliaPlazaLamps(
     }
 
     dummy.scale.set(1, 1, 1)
-    dummy.position.set(ex, 0.34, sz)
+    dummy.position.set(ex, 0.30, sz)
     dummy.updateMatrix()
     pools.setMatrixAt(i, dummy.matrix)
   }
@@ -826,8 +1040,8 @@ export function buildStadiumFloodlights(
   if (!fields.length) return group
 
   const coolGlow = createSoftGlowTexture([
-    [0.0, 'rgba(218, 240, 255, 0.38)'],
-    [0.42, 'rgba(176, 222, 255, 0.14)'],
+    [0.0, 'rgba(218, 240, 255, 0.34)'],
+    [0.42, 'rgba(176, 222, 255, 0.12)'],
     [1.0, 'rgba(140, 200, 255, 0.0)']
   ])
 
@@ -835,7 +1049,7 @@ export function buildStadiumFloodlights(
   const dummy = new THREE.Object3D()
 
   const towerGeo = new THREE.CylinderGeometry(0.24, 0.38, 19.5, 6)
-  const towerMat = new THREE.MeshStandardMaterial({ color: 0x35465c, roughness: 0.55, metalness: 0.48 })
+  const towerMat = new THREE.MeshStandardMaterial({ color: 0x35465c, roughness: 0.42, metalness: 0.62, envMapIntensity: 1.2 })
   const towers = new THREE.InstancedMesh(towerGeo, towerMat, totalTowers)
   towers.frustumCulled = false
 
@@ -850,7 +1064,7 @@ export function buildStadiumFloodlights(
     map: coolGlow ?? undefined,
     color: 0xd8efff,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.32,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   })
