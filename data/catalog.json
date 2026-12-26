@@ -1,8 +1,26 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-24T12:04:53+08:00",
+  "updatedAt": "2026-12-25T23:59:45+08:00",
   "featured": [],
   "announcements": [
+    {
+      "id": "ann-19479",
+      "title": "关于拟对李敏等7名学生退学处理的公告",
+      "department": "教务处",
+      "content": "河南科技大学教务处2026年12月25日发布：关于拟对李敏等7名学生退学处理的公告。公告详情见原文。原文链接：https://jwc.haust.edu.cn/info/1101/19479.htm",
+      "sourceName": "河南科技大学教务处",
+      "sourceUrl": "https://jwc.haust.edu.cn/info/1101/19479.htm",
+      "publishedAt": "2026-12-25"
+    },
+    {
+      "id": "ann-19469",
+      "title": "关于2026-2027学年第二学期第一、二轮选课的通知",
+      "department": "教务处",
+      "content": "河南科技大学教务处2026年12月25日发布：关于2026-2027学年第二学期第一、二轮选课的通知。选课安排详情见原文。原文链接：https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19469",
+      "sourceName": "河南科技大学教务处",
+      "sourceUrl": "https://jwc.haust.edu.cn/tongzhigonggaodetail.jsp?urltype=news.NewsContentUrl&wbtreeid=1101&wbnewsid=19469",
+      "publishedAt": "2026-12-25"
+    },
     {
       "id": "ann-19459",
       "title": "关于开展2026-2027学年第一学期学生评教工作的通知",
