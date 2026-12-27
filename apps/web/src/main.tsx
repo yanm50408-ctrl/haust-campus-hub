@@ -9,6 +9,7 @@ import './styles/tokens.css'
 import './styles/app-glass-kit.css'
 import './app.css'
 import './styles/campus-glass.css'
+import './styles/liquid-glass-next.css'
 
 class ErrorBoundary extends React.Component<React.PropsWithChildren, { failed: boolean }> {
   state = { failed: false }

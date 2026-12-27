@@ -37,6 +37,7 @@ import '../styles/kxm-bubble.css'
 
 export type KxmBubbleHandle = {
   open: (attachment?: KxmExcerpt | null) => void
+  toggle: () => void
   back: () => boolean
   clearAll: () => void
   show: () => void
@@ -283,6 +284,7 @@ export const KexiaomiaoBubble = forwardRef<
   useEffect(() => {
     if (!opened || blocked) return
     const onOutside = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest('.mobile-ai-fab')) return
       if (e.target instanceof Node && !dockRef.current?.contains(e.target)) {
         setOpened(false)
       }
@@ -358,6 +360,14 @@ export const KexiaomiaoBubble = forwardRef<
 
   useImperativeHandle(ref, () => ({
     open: openBubble,
+    toggle: () => {
+      if (opened) {
+        haptic('light')
+        setOpened(false)
+      } else {
+        openBubble()
+      }
+    },
     back: handleBack,
     clearAll: clearAllSessions,
     show: () => {
@@ -474,7 +484,7 @@ export const KexiaomiaoBubble = forwardRef<
   return (
     <div
       ref={dockRef}
-      className={`kxm-dock${placedPos ? ' is-placed' : ''}`}
+      className={`kxm-dock${placedPos ? ' is-placed' : ''}${opened ? ' is-opened' : ''}`}
       style={dockStyle}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && opened) {

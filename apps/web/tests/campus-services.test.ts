@@ -184,3 +184,17 @@ test('Test repo keeps original Hekehui applicationId and PKCS12 release signing 
   assert.ok(stringsXml.includes('<string name="app_name">河科汇</string>'))
   assert.ok(capConfig.includes('"appId": "cn.luoyangcampus.hekehui"'))
 })
+
+test('iOS 26 Liquid Glass layer and detached AI dual-dock obey WebView 110 compatibility rules', () => {
+  const mainTsx = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8')
+  const appTsx = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+  const nextCssBuf = readFileSync(new URL('../src/styles/liquid-glass-next.css', import.meta.url))
+  const nextCss = nextCssBuf.toString('utf8')
+  const cleanCss = nextCss.replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.equal(nextCssBuf[0] === 0xef && nextCssBuf[1] === 0xbb && nextCssBuf[2] === 0xbf, false, 'liquid-glass-next.css must have 0 UTF-8 BOM')
+  assert.ok(mainTsx.includes("import './styles/liquid-glass-next.css'"), 'main.tsx must load liquid-glass-next.css')
+  assert.ok(appTsx.includes('mobile-nav-shell') && appTsx.includes('mobile-ai-fab'), 'App.tsx must render detached AI dual-dock')
+  assert.equal(/color-mix\(/i.test(cleanCss), false, 'liquid-glass-next.css must not use color-mix() for WebView 110 safety')
+  assert.equal(/oklch\(/i.test(cleanCss), false, 'liquid-glass-next.css must not use oklch() for WebView 110 safety')
+  assert.equal(/&[:.\s\[>]/.test(cleanCss), false, 'liquid-glass-next.css must not use native CSS nesting')
+})
