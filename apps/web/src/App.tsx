@@ -83,6 +83,13 @@ import {
   type DdlRescuePrefs
 } from './lib/chaoxing-ddl'
 import { evaluateSprintMode, readSprintModePref, writeSprintModePref, type SprintModePref } from './lib/sprint-mode'
+import {
+  buildNext7DaysAlarmPreview,
+  clearCourseAlarmPrefs,
+  readCourseAlarmPrefs,
+  writeCourseAlarmPrefs,
+  type CourseAlarmPrefs
+} from './lib/course-alarm'
 import { buildTermReport } from './lib/term-report'
 import { readCachedHekehuiCatalog, readHekehuiFavorites } from './lib/hekehui'
 import {
@@ -995,14 +1002,27 @@ export default function App() {
   } | null>(null)
   const autoAlertedDdlRef = useRef<Record<string, number>>({})
 
-  /* ---------------- 安卓原生本地推送排程与通知栏深链 ---------------- */
+  /* ---------------- 安卓原生本地推送排程与每日课表自动闹钟 ---------------- */
   const [pushPrefs, setPushPrefs] = useState<NativePushPrefs>(readNativePushPrefs)
+  const [courseAlarmPrefs, setCourseAlarmPrefs] = useState<CourseAlarmPrefs>(readCourseAlarmPrefs)
   const [pushScheduledCount, setPushScheduledCount] = useState(0)
   const [pushNextItem, setPushNextItem] = useState<NativePushScheduleItem | null>(null)
 
-  const syncPushSchedulesNow = useCallback(async (overridePrefs?: NativePushPrefs) => {
+  const courseAlarmPreview = useMemo(
+    () =>
+      buildNext7DaysAlarmPreview({
+        table: effectiveTable,
+        currentWeek: week,
+        exams,
+        prefs: courseAlarmPrefs
+      }),
+    [effectiveTable, week, exams, courseAlarmPrefs]
+  )
+
+  const syncPushSchedulesNow = useCallback(async (overridePrefs?: NativePushPrefs, overrideAlarmPrefs?: CourseAlarmPrefs) => {
     if (demoModeRef.current || onboardingOpenRef.current) return
     const activePrefs = overridePrefs ?? pushPrefs
+    const activeAlarmPrefs = overrideAlarmPrefs ?? courseAlarmPrefs
     const subscribedCollegeList = COLLEGES
       .filter((c) => subscribedColleges.includes(c.id))
       .map((c) => ({ id: c.id, shortName: c.shortName, listUrl: c.listUrl }))
@@ -1022,6 +1042,7 @@ export default function App() {
         campusId: parcelCtx.campusId,
         dormOrigin: parcelCtx.dormOrigin,
         ddlAlertPrefs: parcelCtx.ddlAlertPrefs,
+        courseAlarmPrefs: activeAlarmPrefs,
         chaoxingIgnoredCourses: readChaoxingIgnoredCourses(),
         chaoxingManualDone: readChaoxingManualDone()
       },
@@ -1029,13 +1050,39 @@ export default function App() {
     )
     setPushScheduledCount(res.scheduled)
     setPushNextItem(res.nextItem)
-  }, [pushPrefs, effectiveTable, week, exams, chaoxingDash, dormResult, airconResult, notices, subscribedColleges])
+  }, [pushPrefs, courseAlarmPrefs, effectiveTable, week, exams, chaoxingDash, dormResult, airconResult, notices, subscribedColleges])
 
   const handleChangePushPrefs = useCallback(async (next: NativePushPrefs) => {
     writeNativePushPrefs(next)
     setPushPrefs(next)
-    await syncPushSchedulesNow(next)
-  }, [syncPushSchedulesNow])
+    await syncPushSchedulesNow(next, courseAlarmPrefs)
+  }, [syncPushSchedulesNow, courseAlarmPrefs])
+
+  const handleChangeCourseAlarmPrefs = useCallback(async (next: CourseAlarmPrefs) => {
+    const clean = writeCourseAlarmPrefs(next)
+    setCourseAlarmPrefs(clean)
+    await syncPushSchedulesNow(pushPrefs, clean)
+  }, [syncPushSchedulesNow, pushPrefs])
+
+  const handleSyncNextAlarmToSystemClock = useCallback(async () => {
+    const nextEntry = courseAlarmPreview.find((d) => d.alarm)?.alarm
+    if (!nextEntry) {
+      toast('未来 7 天暂无排课或考试，无需写入系统闹钟')
+      return
+    }
+    try {
+      const res = await openSystemAlarmForCourse({
+        courseName: nextEntry.courseName,
+        startClock: nextEntry.startClock,
+        leadMinutes: nextEntry.leadMinutes,
+        weekday: nextEntry.weekday,
+        skipUi: false
+      })
+      toast(res.message)
+    } catch (e: unknown) {
+      toast(String((e as Error)?.message || e || '无法唤起系统闹钟'))
+    }
+  }, [courseAlarmPreview, toast])
 
   useEffect(() => {
     if (onboardingOpen || demoMode) return
@@ -3131,16 +3178,29 @@ export default function App() {
         })
       const nativeCal = isNativeCalendarSyncSupported()
       return (
-        <Modal title="同步系统日历与导出" onClose={() => setModal(null)}>
+        <Modal title="同步系统日历与课表闹钟" onClose={() => setModal(null)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button
+              type="button"
+              className="sheet-btn sheet-btn-primary"
+              style={{ width: '100%' }}
+              onClick={() => {
+                setModal(null)
+                setSub(null)
+                setTab('profile')
+                setProfileSubPage('notifications')
+              }}
+            >
+              <Icon name="alarm" /> 每日课表自动闹钟（真响铃 · {courseAlarmPrefs.enabled ? '已开启' : '去设置'}）
+            </button>
             <p className="small muted" style={{ margin: 0, lineHeight: 1.6 }}>
-              将本学期课表（含你的自定义调整与个人日程）、考试安排与学习通未过期截止待办一键同步到手机日历。
-              {nativeCal ? '直写模式会在手机日历中创建独立「科小喵课表与待办」分组，重复同步会自动覆盖更新、不产生重复日程。' : ''}
+              也可将本学期课表（含自定义调整）、考试与待办一键同步到手机日历。
+              {nativeCal ? '直写模式会在手机日历创建独立「科小喵课表与待办」分组，重复同步自动覆盖更新。' : ''}
             </p>
             {nativeCal ? (
               <button
                 type="button"
-                className="sheet-btn sheet-btn-primary"
+                className="sheet-btn sheet-btn-cancel"
                 style={{ width: '100%' }}
                 onClick={() => {
                   const events = buildAllEvents()
@@ -4145,6 +4205,8 @@ export default function App() {
           resetSchool()
           await data.clearCache()
           await cancelAllNativePush(true)
+          clearCourseAlarmPrefs()
+          setCourseAlarmPrefs(readCourseAlarmPrefs())
           setPushScheduledCount(0)
           setPushNextItem(null)
           clearChaoxingState()
@@ -4163,9 +4225,13 @@ export default function App() {
         pushPrefs={pushPrefs}
         pushScheduledCount={pushScheduledCount}
         pushNextItem={pushNextItem}
+        courseAlarmPrefs={courseAlarmPrefs}
+        courseAlarmPreview={courseAlarmPreview}
         hasCourses={Boolean(table?.courses?.length)}
         widgetSnapshot={widgetSnapshot}
         onChangePushPrefs={handleChangePushPrefs}
+        onChangeCourseAlarmPrefs={handleChangeCourseAlarmPrefs}
+        onSyncNextAlarmToSystemClock={handleSyncNextAlarmToSystemClock}
         onForceSyncPush={() => syncPushSchedulesNow()}
         onOpenUpdateSettings={() => {
           setUpdateStatusHint('')

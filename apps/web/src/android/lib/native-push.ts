@@ -4,13 +4,21 @@ import { parseLeftTimeMinutes } from './chaoxing.ts'
 import { matchResourcesForCourse } from '../../lib/exam-resource-match.ts'
 import { buildParcelDismissalSchedules, readParcelPrefs, readStoredParcels, type ParcelItem, type ParcelPrefs } from '../../lib/parcels.ts'
 import { buildDdlStrongAlertSchedules, type DdlRescuePrefs } from '../../lib/chaoxing-ddl.ts'
+import { buildCourseAlarmSchedules, readCourseAlarmPrefs, type CourseAlarmPrefs } from '../../lib/course-alarm.ts'
 import type { MapCampusId, ResolvedDormLocation } from '../../campus-map.ts'
 import type { ResourceItem } from '../../lib/hekehui.ts'
 import type { ChaoxingDashboard, CourseTable, Exam } from '../../types.ts'
 import type { AirconElectricityResult } from '../../types/aircon-electricity.ts'
 import type { DormElectricityResult } from '../../types/dorm-electricity.ts'
 
-export type NativePushChannel = 'haust_course' | 'haust_exam' | 'haust_power' | 'haust_digest' | 'haust_parcel' | 'haust_ddl'
+export type NativePushChannel =
+  | 'haust_course'
+  | 'haust_exam'
+  | 'haust_power'
+  | 'haust_digest'
+  | 'haust_parcel'
+  | 'haust_ddl'
+  | 'haust_wakeup_alarm'
 export type NativePushRoute = 'home' | 'schedule' | 'exam' | 'dashboard' | 'resources' | 'notices' | 'chargers' | 'parcels' | 'ddl-alert'
 export type LiveChipMode = 'countdown' | 'room' | 'course'
 
@@ -22,6 +30,7 @@ export interface NativePushScheduleItem {
   body: string
   route: NativePushRoute
   ongoing?: boolean
+  snoozeMinutes?: number
 }
 
 export interface LiveCourseSessionItem {
@@ -94,6 +103,7 @@ export interface NativePushSyncInput {
   campusId?: MapCampusId
   dormOrigin?: ResolvedDormLocation
   ddlAlertPrefs?: DdlRescuePrefs
+  courseAlarmPrefs?: CourseAlarmPrefs
   chaoxingIgnoredCourses?: string[]
   chaoxingManualDone?: Record<string, number>
 }
@@ -112,6 +122,16 @@ type NativePushPluginContract = {
     exact?: boolean
     triggerAt?: number
     canDrawOverlays?: boolean
+  }>
+  scheduleWakeupAlarmTest?(opts?: {
+    delaySeconds?: number
+    title?: string
+    body?: string
+    snoozeMinutes?: number
+  }): Promise<{
+    scheduled: boolean
+    exact?: boolean
+    triggerAt?: number
   }>
   setHideFromRecents(opts: { enabled: boolean }): Promise<{ enabled: boolean }>
   sendLivePreview(): Promise<{ started: boolean }>
@@ -579,6 +599,31 @@ export function buildNativePushSchedules(
         body: d.body,
         route: 'ddl-alert',
         ongoing: d.ongoing
+      })
+    }
+  }
+
+  // 6. 每日课表自动真响铃闹钟（独立于常规通知总开关：只要开启课表闹钟，按未来 14 天单双周课表与考表自动排程）
+  const alarmPrefs = input.courseAlarmPrefs ?? readCourseAlarmPrefs()
+  if (alarmPrefs.enabled && (input.table?.courses?.length || (alarmPrefs.includeExams && input.exams?.length))) {
+    const alarmSchedules = buildCourseAlarmSchedules({
+      table: input.table,
+      currentWeek: input.currentWeek,
+      exams: input.exams,
+      prefs: alarmPrefs,
+      nowMs,
+      daysAhead: 14
+    })
+    for (const a of alarmSchedules) {
+      items.push({
+        id: stablePushId(a.key),
+        triggerAt: a.triggerAt,
+        channel: 'haust_wakeup_alarm',
+        title: a.title,
+        body: a.body,
+        route: 'schedule',
+        ongoing: true,
+        snoozeMinutes: a.snoozeMinutes
       })
     }
   }
@@ -1062,6 +1107,32 @@ export async function cancelAllNativePush(clearDelivered = true): Promise<void> 
   } catch {}
   if (!isAndroidNativePushSupported()) return
   await NativePush.cancelAll({ clearDelivered }).catch(() => {})
+}
+
+export async function scheduleNativeWakeupAlarmTest(opts?: {
+  delaySeconds?: number
+  title?: string
+  body?: string
+  snoozeMinutes?: number
+}): Promise<{ scheduled: boolean; exact: boolean; triggerAt?: number }> {
+  if (!isAndroidNativePushSupported() || !NativePush.scheduleWakeupAlarmTest) {
+    return { scheduled: false, exact: false }
+  }
+  try {
+    const res = await NativePush.scheduleWakeupAlarmTest({
+      delaySeconds: opts?.delaySeconds ?? 5,
+      title: opts?.title ?? '07:20 课表闹钟 · 试响测试',
+      body: opts?.body ?? '08:00 开课 · 开元公教2-201（独立闹钟音量通道）',
+      snoozeMinutes: opts?.snoozeMinutes ?? 5
+    })
+    return {
+      scheduled: Boolean(res?.scheduled),
+      exact: Boolean(res?.exact),
+      triggerAt: res?.triggerAt
+    }
+  } catch {
+    return { scheduled: false, exact: false }
+  }
 }
 
 export async function consumePendingPushRoute(): Promise<NativePushRoute | null> {

@@ -39,9 +39,11 @@ public class NativePushReceiver extends BroadcastReceiver {
     public static final String CHANNEL_PARCEL = "haust_parcel";
     public static final String CHANNEL_DDL = "haust_ddl_v2";
     public static final String CHANNEL_DDL_LEGACY = "haust_ddl";
+    public static final String CHANNEL_WAKEUP_ALARM = "haust_wakeup_alarm";
 
     public static final int PARCEL_NOTIFICATION_ID = 20260777;
     public static final int DDL_NOTIFICATION_ID = 20260778;
+    public static final int WAKEUP_NOTIFICATION_ID = 20260779;
 
     public static final String ACTION_FIRE_PUSH = "cn.edu.haust.campusassistant.ACTION_FIRE_PUSH";
     public static final String ACTION_SNOOZE_DDL = "cn.edu.haust.campusassistant.ACTION_SNOOZE_DDL";
@@ -51,6 +53,7 @@ public class NativePushReceiver extends BroadcastReceiver {
     public static final String EXTRA_BODY = "push_body";
     public static final String EXTRA_ROUTE = "haust_push_route";
     public static final String EXTRA_ONGOING = "push_ongoing";
+    public static final String EXTRA_SNOOZE_MINUTES = "push_snooze_minutes";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -80,7 +83,14 @@ public class NativePushReceiver extends BroadcastReceiver {
             String body = intent.getStringExtra(EXTRA_BODY);
             String route = intent.getStringExtra(EXTRA_ROUTE);
             boolean ongoing = intent.getBooleanExtra(EXTRA_ONGOING, false);
+            int snoozeMinutes = intent.getIntExtra(EXTRA_SNOOZE_MINUTES, 5);
             if (title == null || title.trim().isEmpty()) return;
+
+            if (CHANNEL_WAKEUP_ALARM.equals(channel)) {
+                CourseAlarmService.startRinging(context, id, title, body == null ? "" : body, snoozeMinutes);
+                pruneExpiredSchedules(context);
+                return;
+            }
 
             int notifyId = CHANNEL_PARCEL.equals(channel)
                     ? PARCEL_NOTIFICATION_ID
@@ -118,6 +128,9 @@ public class NativePushReceiver extends BroadcastReceiver {
         if (CHANNEL_DDL_LEGACY.equals(raw) || CHANNEL_DDL.equals(raw)) {
             return CHANNEL_DDL;
         }
+        if (CHANNEL_WAKEUP_ALARM.equals(raw)) {
+            return CHANNEL_WAKEUP_ALARM;
+        }
         if (CHANNEL_COURSE.equals(raw) || CHANNEL_EXAM.equals(raw)
                 || CHANNEL_POWER.equals(raw) || CHANNEL_DIGEST.equals(raw)
                 || CHANNEL_PARCEL.equals(raw)) {
@@ -138,6 +151,27 @@ public class NativePushReceiver extends BroadcastReceiver {
         createChannel(nm, CHANNEL_DIGEST, "每日早报", "每日定时汇总今日课程安排与近期考试", NotificationManager.IMPORTANCE_DEFAULT);
         createChannel(nm, CHANNEL_PARCEL, "下课顺路取快递", "下课或接近驿站时将取件码置顶在通知栏，方便直接取件", NotificationManager.IMPORTANCE_HIGH);
         createDdlAlarmChannel(nm);
+        createWakeupAlarmChannel(nm);
+    }
+
+    private static void createWakeupAlarmChannel(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        if (nm.getNotificationChannel(CHANNEL_WAKEUP_ALARM) != null) return;
+        NotificationChannel ch = new NotificationChannel(
+                CHANNEL_WAKEUP_ALARM,
+                "每日课表自动闹钟（真响铃）",
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        ch.setDescription("按每日课表自动叫醒并弹出锁屏全屏响铃闹钟，音频由闹钟专用通道控制");
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        ch.setShowBadge(true);
+        try {
+            ch.setBypassDnd(true);
+        } catch (Exception ignored) {
+        }
+        nm.createNotificationChannel(ch);
     }
 
     private static void createDdlAlarmChannel(NotificationManager nm) {
@@ -345,6 +379,20 @@ public class NativePushReceiver extends BroadcastReceiver {
             boolean ongoing,
             int flags
     ) {
+        return buildAlarmPendingIntent(context, id, channel, title, body, route, ongoing, 5, flags);
+    }
+
+    public static PendingIntent buildAlarmPendingIntent(
+            Context context,
+            int id,
+            String channel,
+            String title,
+            String body,
+            String route,
+            boolean ongoing,
+            int snoozeMinutes,
+            int flags
+    ) {
         Intent intent = new Intent(context, NativePushReceiver.class);
         intent.setAction(ACTION_FIRE_PUSH);
         intent.putExtra(EXTRA_ID, id);
@@ -353,6 +401,7 @@ public class NativePushReceiver extends BroadcastReceiver {
         intent.putExtra(EXTRA_BODY, body);
         intent.putExtra(EXTRA_ROUTE, route == null ? "home" : route);
         intent.putExtra(EXTRA_ONGOING, ongoing);
+        intent.putExtra(EXTRA_SNOOZE_MINUTES, Math.max(3, Math.min(30, snoozeMinutes)));
         return PendingIntent.getBroadcast(context, id, intent, flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -380,10 +429,11 @@ public class NativePushReceiver extends BroadcastReceiver {
                 String body = item.optString("body", "");
                 String route = item.optString("route", "home");
                 boolean ongoing = item.optBoolean("ongoing", false);
+                int snoozeMinutes = item.optInt("snoozeMinutes", 5);
                 if (id <= 0 || triggerAt <= now + 5_000 || title.isEmpty()) continue;
 
                 PendingIntent pi = buildAlarmPendingIntent(
-                        context, id, channel, title, body, route, ongoing, PendingIntent.FLAG_UPDATE_CURRENT
+                        context, id, channel, title, body, route, ongoing, snoozeMinutes, PendingIntent.FLAG_UPDATE_CURRENT
                 );
                 scheduleSingleAlarm(context, am, triggerAt, pi, exact, true);
                 kept.put(item);
@@ -425,6 +475,19 @@ public class NativePushReceiver extends BroadcastReceiver {
 
         prefs.edit().putString(KEY_SCHEDULES, "[]").apply();
         if (clearNotifications) {
+            if (am != null) {
+                try {
+                    PendingIntent snoozePi = buildAlarmPendingIntent(
+                            context, WAKEUP_NOTIFICATION_ID, CHANNEL_WAKEUP_ALARM, "", "", "schedule", PendingIntent.FLAG_NO_CREATE
+                    );
+                    if (snoozePi != null) {
+                        am.cancel(snoozePi);
+                        snoozePi.cancel();
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            CourseAlarmService.dismiss(context);
             try {
                 NotificationManagerCompat.from(context).cancelAll();
             } catch (Exception ignored) {

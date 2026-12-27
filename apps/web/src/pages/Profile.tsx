@@ -24,6 +24,7 @@ import { saveImageAssetToGallery } from '../components/ContributorSupport'
 import { Modal } from '../components/ui'
 import { CONTRIBUTORS, getContributor, type ContributorId } from '../contributors'
 import type { NativePushPrefs, NativePushScheduleItem } from '../android/lib/native-push'
+import type { CourseAlarmDayPreview, CourseAlarmPrefs } from '../lib/course-alarm'
 import { isAndroidWidgetSupported, type WidgetSnapshot } from '../android/lib/campus-widget'
 import appIconUrl from '../assets/app-icon.png'
 import qqGroupQrImg from '../assets/qq-group-qr.jpg'
@@ -97,9 +98,13 @@ type ProfileProps = {
   pushPrefs?: NativePushPrefs
   pushScheduledCount?: number
   pushNextItem?: NativePushScheduleItem | null
+  courseAlarmPrefs?: CourseAlarmPrefs
+  courseAlarmPreview?: CourseAlarmDayPreview[]
   hasCourses?: boolean
   widgetSnapshot?: WidgetSnapshot | null
   onChangePushPrefs?: (next: NativePushPrefs) => Promise<void> | void
+  onChangeCourseAlarmPrefs?: (next: CourseAlarmPrefs) => Promise<void> | void
+  onSyncNextAlarmToSystemClock?: () => Promise<void> | void
   onForceSyncPush?: () => Promise<void> | void
 }
 
@@ -528,12 +533,14 @@ export function Profile(props: ProfileProps) {
       rows: [
         { title: '外观主题', value: themeLabels[props.theme], icon: 'sun', tone: 'amber', dialog: true, onClick: props.onOpenTheme },
         ...(props.pushPrefs && props.onChangePushPrefs ? [{
-          title: '推送与提醒',
-          value: pushValue,
+          title: '课表闹钟与推送',
+          value: props.courseAlarmPrefs?.enabled
+            ? '闹钟已开'
+            : pushValue,
           icon: 'bell',
           tone: 'red' as const,
-          badge: !pushEnabled && Boolean(props.hasCourses),
-          dot: pushEnabled,
+          badge: !pushEnabled && !props.courseAlarmPrefs?.enabled && Boolean(props.hasCourses),
+          dot: pushEnabled || Boolean(props.courseAlarmPrefs?.enabled),
           onClick: () => navigate('notifications')
         }] : []),
         ...(isAndroidWidgetSupported() ? [{
@@ -627,6 +634,10 @@ export function Profile(props: ProfileProps) {
         scheduledCount={props.pushScheduledCount ?? 0}
         onChangePrefs={props.onChangePushPrefs}
         onForceSync={props.onForceSyncPush ?? (() => {})}
+        courseAlarmPrefs={props.courseAlarmPrefs}
+        courseAlarmPreview={props.courseAlarmPreview}
+        onChangeCourseAlarmPrefs={props.onChangeCourseAlarmPrefs}
+        onSyncNextToSystemClock={props.onSyncNextAlarmToSystemClock}
         onBack={() => navigate('root')}
         onToast={props.onToast}
         animClass={pageAnimClass}

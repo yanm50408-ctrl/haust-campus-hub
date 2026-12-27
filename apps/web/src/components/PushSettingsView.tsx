@@ -16,6 +16,11 @@ import type {
   NativePushScheduleItem,
   NativePushStatus
 } from '../android/lib/native-push'
+import type {
+  CourseAlarmDayPreview,
+  CourseAlarmMode,
+  CourseAlarmPrefs
+} from '../lib/course-alarm'
 
 type PushSettingsViewProps = {
   prefs: NativePushPrefs
@@ -23,6 +28,10 @@ type PushSettingsViewProps = {
   scheduledCount: number
   onChangePrefs: (next: NativePushPrefs) => Promise<void> | void
   onForceSync: () => Promise<void> | void
+  courseAlarmPrefs?: CourseAlarmPrefs
+  courseAlarmPreview?: CourseAlarmDayPreview[]
+  onChangeCourseAlarmPrefs?: (next: CourseAlarmPrefs) => Promise<void> | void
+  onSyncNextToSystemClock?: () => Promise<void> | void
   onBack: () => void
   onToast?: (msg: string) => void
   animClass?: string
@@ -42,6 +51,10 @@ type ExtendedPrefs = NativePushPrefs & {
 
 type PickerKey =
   | null
+  | 'alarmMode'
+  | 'alarmEarlyLead'
+  | 'alarmNormalLead'
+  | 'alarmSnooze'
   | 'soundMode'
   | 'quietLead'
   | 'quietDelay'
@@ -84,6 +97,10 @@ export function PushSettingsView({
   nextItem,
   scheduledCount,
   onChangePrefs,
+  courseAlarmPrefs,
+  courseAlarmPreview = [],
+  onChangeCourseAlarmPrefs,
+  onSyncNextToSystemClock,
   onBack,
   onToast,
   animClass = ''
@@ -111,6 +128,72 @@ export function PushSettingsView({
   const patchPrefs = async (patch: Partial<ExtendedPrefs>) => {
     await onChangePrefs({ ...prefs, ...patch } as NativePushPrefs)
     await refreshStatus()
+  }
+
+  const patchAlarmPrefs = async (patch: Partial<CourseAlarmPrefs>) => {
+    if (!courseAlarmPrefs || !onChangeCourseAlarmPrefs) return
+    await onChangeCourseAlarmPrefs({ ...courseAlarmPrefs, ...patch })
+    await refreshStatus()
+  }
+
+  const handleAlarmMasterToggle = async (wantEnable: boolean) => {
+    if (!courseAlarmPrefs || !onChangeCourseAlarmPrefs || busy) return
+    if (!wantEnable) {
+      await patchAlarmPrefs({ enabled: false })
+      onToast?.('已关闭每日课表自动闹钟')
+      return
+    }
+    if (supported) {
+      setBusy(true)
+      try {
+        const perm = await nativePush.requestNativePushPermission()
+        setStatus(perm)
+        if (!perm.notificationsEnabled || !perm.permissionGranted) {
+          onToast?.('请先允许通知权限，以便锁屏亮屏弹闹钟')
+          await nativePush.openNativeNotificationSettings()
+          return
+        }
+        await patchAlarmPrefs({ enabled: true })
+        haptic('success')
+        if (!perm.exactAlarmAllowed) {
+          onToast?.('已开启课表自动闹钟，建议同时授权「精确闹钟」确保准点响铃')
+        } else {
+          onToast?.('已开启每日课表自动闹钟，到点将通过手机闹钟音量自动响铃')
+        }
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+    await patchAlarmPrefs({ enabled: true })
+    onToast?.('已保存每日课表闹钟偏好（手机端自动准点响铃）')
+  }
+
+  const handleAlarmRingTest = async () => {
+    if (!supported) {
+      onToast?.('请在安卓手机上点击试响，可真机测试锁屏亮屏与闹钟铃声')
+      return
+    }
+    const perm = await nativePush.requestNativePushPermission()
+    setStatus(perm)
+    if (!perm.notificationsEnabled || !perm.permissionGranted) {
+      onToast?.('请先授予通知权限后再试响')
+      await nativePush.openNativeNotificationSettings()
+      return
+    }
+    const nextAlarm = courseAlarmPreview.find((d) => d.alarm)?.alarm
+    const res = await nativePush.scheduleNativeWakeupAlarmTest({
+      delaySeconds: 5,
+      title: nextAlarm ? `${nextAlarm.alarmClock} 课表闹钟 · ${nextAlarm.courseName}` : '07:20 课表闹钟 · 试响测试',
+      body: nextAlarm ? nextAlarm.body : '08:00 开课 · 独立闹钟通道响铃测试（静音也能响）',
+      snoozeMinutes: courseAlarmPrefs?.snoozeMinutes ?? 5
+    })
+    if (res.scheduled) {
+      haptic('success')
+      onToast?.('已预约 5 秒后真实响铃，现在可以锁屏测试叫醒效果！')
+    } else {
+      onToast?.('试响预约失败，请检查通知与精确闹钟权限')
+    }
   }
 
   const handleMasterToggle = async (wantEnable: boolean) => {
@@ -252,10 +335,49 @@ export function PushSettingsView({
     course: '课程名'
   }
 
+  const alarmModeLabelMap: Record<CourseAlarmMode, string> = {
+    'first-class': '每天首节课',
+    'morning-only': '仅上午有课',
+    'every-class': '每段课前'
+  }
+  const nextUpcomingAlarm = courseAlarmPreview.find((d) => d.alarm)?.alarm ?? null
+
   const sheetConfig: Record<
     Exclude<PickerKey, null>,
     { title: string; subtitle?: string; value: string | number; options: AppActionOption<any>[]; onSelect: (v: any) => Promise<void> }
   > = {
+    alarmMode: {
+      title: '每日闹钟触发策略',
+      subtitle: '自动识别单双周、起止周与无课日，没课当天不响',
+      value: courseAlarmPrefs?.mode ?? 'first-class',
+      options: [
+        { value: 'first-class', label: '每天第一节课（推荐）', description: '早八/早十/下午首课自动叫醒，全天无课则安心睡懒觉' },
+        { value: 'morning-only', label: '仅上午课叫醒', description: '只有 12:00 前有课或有考试才设起床闹钟' },
+        { value: 'every-class', label: '每段课前都响铃', description: '上午与下午每段开课前都分别设响铃闹钟' }
+      ],
+      onSelect: (v) => patchAlarmPrefs({ mode: v })
+    },
+    alarmEarlyLead: {
+      title: '早八课程提前响铃',
+      subtitle: '适用于 09:00 前开课与期末考试日，留足洗漱吃早饭时间',
+      value: courseAlarmPrefs?.earlyLeadMinutes ?? 40,
+      options: [20, 30, 40, 50, 60].map((m) => ({ value: m, label: `提前 ${m} 分钟` })),
+      onSelect: (v) => patchAlarmPrefs({ earlyLeadMinutes: v })
+    },
+    alarmNormalLead: {
+      title: '其他时段提前响铃',
+      subtitle: '适用于早十、下午与晚间首节课',
+      value: courseAlarmPrefs?.normalLeadMinutes ?? 30,
+      options: [15, 20, 30, 40, 45].map((m) => ({ value: m, label: `提前 ${m} 分钟` })),
+      onSelect: (v) => patchAlarmPrefs({ normalLeadMinutes: v })
+    },
+    alarmSnooze: {
+      title: '贪睡再响间隔',
+      subtitle: '响铃时点「再睡一会」或按音量键延后的分钟数',
+      value: courseAlarmPrefs?.snoozeMinutes ?? 5,
+      options: [5, 10, 15].map((m) => ({ value: m, label: `${m} 分钟后再响` })),
+      onSelect: (v) => patchAlarmPrefs({ snoozeMinutes: v })
+    },
     soundMode: {
       title: '上课声音模式',
       subtitle: '上课时自动切换的系统声音状态',
@@ -340,7 +462,159 @@ export function PushSettingsView({
 
   return (
     <div key="notifications" className={`sd-page ${animClass}`}>
-      <AppHeader title="推送与提醒" onBack={onBack} backLabel="返回我的" />
+      <AppHeader title="课表闹钟与推送" onBack={onBack} backLabel="返回我的" />
+
+      {/* 每日课表自动闹钟（真响铃 · 独立开关） */}
+      {courseAlarmPrefs && onChangeCourseAlarmPrefs ? (
+        <section className="sd-group">
+          <div className="sd-group-title">每日课表自动闹钟（真响铃）</div>
+          <div className="sd-card">
+            <div className="sd-row">
+              <span className="sd-row-copy">
+                <span className="sd-row-title">按每日课表自动响铃</span>
+                <span className="sd-row-desc">
+                  {courseAlarmPrefs.enabled
+                    ? '走独立闹钟音量通道（静音也能响）· 单双周/无课日自动切换'
+                    : '每天按首节课自动设起床闹钟，锁屏亮屏渐强响铃 + 贪睡'}
+                </span>
+              </span>
+              <AppSwitch
+                checked={courseAlarmPrefs.enabled}
+                disabled={busy}
+                onChange={handleAlarmMasterToggle}
+                label="按每日课表自动响铃"
+              />
+            </div>
+
+            {nextUpcomingAlarm ? (
+              <div className="sd-next-pill">
+                <span className="sd-next-pill-badge">{courseAlarmPrefs.enabled ? '下次响铃' : '预览下次'}</span>
+                <span className="sd-next-pill-text">
+                  {formatNextTrigger(nextUpcomingAlarm.triggerAt)} · {nextUpcomingAlarm.courseName}
+                </span>
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              className="sd-row"
+              onClick={() => setPicker('alarmMode')}
+            >
+              <span className="sd-row-copy">
+                <span className="sd-row-title">触发策略</span>
+              </span>
+              <span className="sd-row-trailing">
+                <span>{alarmModeLabelMap[courseAlarmPrefs.mode]}</span>
+                <ChevronsIcon />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="sd-row"
+              onClick={() => setPicker('alarmEarlyLead')}
+            >
+              <span className="sd-row-copy">
+                <span className="sd-row-title">早八 / 考试提前响铃</span>
+              </span>
+              <span className="sd-row-trailing">
+                <span>提前 {courseAlarmPrefs.earlyLeadMinutes} 分钟</span>
+                <Icon name="arrow" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="sd-row"
+              onClick={() => setPicker('alarmNormalLead')}
+            >
+              <span className="sd-row-copy">
+                <span className="sd-row-title">其他时段提前响铃</span>
+              </span>
+              <span className="sd-row-trailing">
+                <span>提前 {courseAlarmPrefs.normalLeadMinutes} 分钟</span>
+                <Icon name="arrow" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="sd-row"
+              onClick={() => setPicker('alarmSnooze')}
+            >
+              <span className="sd-row-copy">
+                <span className="sd-row-title">贪睡再响间隔</span>
+              </span>
+              <span className="sd-row-trailing">
+                <span>{courseAlarmPrefs.snoozeMinutes} 分钟</span>
+                <Icon name="arrow" />
+              </span>
+            </button>
+
+            <div className="sd-row">
+              <span className="sd-row-copy">
+                <span className="sd-row-title">联动期末考试日自动叫醒</span>
+                <span className="sd-row-desc">有考试当天按考前提前量自动设闹钟</span>
+              </span>
+              <AppSwitch
+                checked={courseAlarmPrefs.includeExams}
+                onChange={(v) => patchAlarmPrefs({ includeExams: v })}
+                label="联动期末考试日自动叫醒"
+              />
+            </div>
+
+            <div className="sd-row">
+              <span className="sd-row-copy">
+                <span className="sd-row-title">跳过周末普通排课</span>
+                <span className="sd-row-desc">周末有期末考试时仍会按时叫醒</span>
+              </span>
+              <AppSwitch
+                checked={courseAlarmPrefs.skipWeekends}
+                onChange={(v) => patchAlarmPrefs({ skipWeekends: v })}
+                label="跳过周末普通排课"
+              />
+            </div>
+
+            {courseAlarmPreview.length > 0 ? (
+              <div className="ca-preview-box">
+                <div className="ca-preview-head">未来 7 天课表闹钟预览</div>
+                <div className="ca-preview-list">
+                  {courseAlarmPreview.map((day) => (
+                    <div key={day.dayKey} className={`ca-preview-row${day.alarm ? ' is-active' : ' is-rest'}`}>
+                      <span className="ca-preview-day">
+                        {day.isToday ? '今天' : day.isTomorrow ? '明天' : day.weekdayLabel}
+                        <small>{day.dateLabel}</small>
+                      </span>
+                      {day.alarm ? (
+                        <>
+                          <span className="ca-preview-time">{day.alarm.alarmClock}</span>
+                          <span className="ca-preview-course">
+                            {day.alarm.isExam ? '考试 · ' : ''}{day.alarm.courseName}
+                            {day.alarmCount > 1 ? ` 等${day.alarmCount}次` : ''}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="ca-preview-rest">无课 · 自动不响</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="ca-action-bar">
+              <button type="button" className="ca-action-btn is-primary" onClick={() => void handleAlarmRingTest()}>
+                5 秒后试响铃声
+              </button>
+              {onSyncNextToSystemClock ? (
+                <button type="button" className="ca-action-btn" onClick={() => void onSyncNextToSystemClock()}>
+                  写入系统时钟
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* 总开关 */}
       <section className="sd-group">
