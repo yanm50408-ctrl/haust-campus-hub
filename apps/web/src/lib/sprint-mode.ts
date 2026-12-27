@@ -11,9 +11,10 @@ const HOUR_MS = 3_600_000
 export function readSprintModePref(): SprintModePref {
   try {
     const v = localStorage.getItem(SPRINT_MODE_PREF_KEY)
-    return v === 'on' || v === 'off' || v === 'auto' ? v : 'auto'
+    // 默认展示完整常规首页，避免考前自动隐藏 8 宫格、课表与电表让用户以为功能消失；仅用户主动点击开启时进入突击模式
+    return v === 'on' ? 'on' : 'off'
   } catch {
-    return 'auto'
+    return 'off'
   }
 }
 

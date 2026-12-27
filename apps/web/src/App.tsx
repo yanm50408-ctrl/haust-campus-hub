@@ -1928,10 +1928,10 @@ export default function App() {
   )
   const toggleSprintMode = useCallback(() => {
     const wantActive = !sprintState.active
-    const nextPref: SprintModePref = wantActive === sprintState.autoTriggered ? 'auto' : (wantActive ? 'on' : 'off')
+    const nextPref: SprintModePref = wantActive ? 'on' : 'off'
     setSprintPref(writeSprintModePref(nextPref))
     toast(wantActive ? '已开启期末突击模式 · 置顶下一场考试与最近自习楼' : '已切回常规首页视图')
-  }, [sprintState.active, sprintState.autoTriggered, toast])
+  }, [sprintState.active, toast])
 
   const heroFireworksActive = heroFireworksPref === 'on' || (heroFireworksPref === 'auto' && isHeroFireworksSeason(new Date(sprintClockMs)))
   const toggleHeroFireworks = useCallback(() => {
@@ -4295,70 +4295,52 @@ export default function App() {
           </PullToRefresh>
         </main>
       </div>
-      <div className={`mobile-nav-shell${sub || (tab === 'profile' && profileSubPage !== 'root') ? ' in-sub' : ''}`}>
-        <nav
-          ref={navBarRef}
-          className={`mobile-nav${navDragPos !== null ? ' is-dragging' : ''}${sub || (tab === 'profile' && profileSubPage !== 'root') ? ' in-sub' : ''}`}
-          role="tablist"
-          aria-label="主导航"
-          onTouchStart={handleNavTouchStart}
-          onTouchMove={handleNavTouchMove}
-          onTouchEnd={handleNavTouchEnd}
-          onTouchCancel={() => {
-            navDragRef.current.moved = false
-            setNavDragPos(null)
+      <nav
+        ref={navBarRef}
+        className={`mobile-nav${navDragPos !== null ? ' is-dragging' : ''}${sub || (tab === 'profile' && profileSubPage !== 'root') ? ' in-sub' : ''}`}
+        role="tablist"
+        aria-label="主导航"
+        onTouchStart={handleNavTouchStart}
+        onTouchMove={handleNavTouchMove}
+        onTouchEnd={handleNavTouchEnd}
+        onTouchCancel={() => {
+          navDragRef.current.moved = false
+          setNavDragPos(null)
+        }}
+      >
+        <span
+          className="mobile-nav-pill"
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(${(navDragPos !== null ? navDragPos : Math.max(0, NAV.findIndex(([t]) => t === tab))) * 100}%, 0, 0)`
           }}
-        >
-          <span
-            className="mobile-nav-pill"
-            aria-hidden="true"
-            style={{
-              transform: `translate3d(${(navDragPos !== null ? navDragPos : Math.max(0, NAV.findIndex(([t]) => t === tab))) * 100}%, 0, 0)`
-            }}
-          />
-          {NAV.map(([t, label, icon], idx) => {
-            const active = !sub && (navDragPos !== null ? Math.round(navDragPos) === idx : tab === t)
-            const badge = t === 'dashboard' ? ddlPlan.items.length : 0
-            return (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={active ? 'active' : ''}
-                onClick={() => {
-                  if (Date.now() < navDragRef.current.suppressClickUntil) return
-                  if (tab !== t || sub) haptic('light')
-                  go(t)
-                }}
-                aria-current={active ? 'page' : undefined}
-              >
-                <span className="navicon">
-                  <Icon name={icon} />
-                  {badge > 0 ? <span className="nav-badge">{badge > 99 ? '99+' : badge}</span> : null}
-                </span>
-                <span className="navlabel">{label}</span>
-              </button>
-            )
-          })}
-        </nav>
-        <button
-          type="button"
-          className="mobile-ai-fab"
-          aria-label="与科小喵 AI 对话"
-          title="科小喵 AI 助手"
-          onClick={() => kxmRef.current?.toggle()}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 11V5.5L8.8 8a7 7 0 0 1 6.4 0L19 5.5V11a7 7 0 1 1-14 0Z" />
-            <circle cx="9.6" cy="12.2" r="1" />
-            <circle cx="14.4" cy="12.2" r="1" />
-            <path d="M10.5 15.2c.9.7 2.1.7 3 0" />
-          </svg>
-          <span className="mobile-ai-fab-label">AI</span>
-          <span className="mobile-ai-fab-dot" aria-hidden="true" />
-        </button>
-      </div>
+        />
+        {NAV.map(([t, label, icon], idx) => {
+          const active = !sub && (navDragPos !== null ? Math.round(navDragPos) === idx : tab === t)
+          const badge = t === 'dashboard' ? ddlPlan.items.length : 0
+          return (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={active ? 'active' : ''}
+              onClick={() => {
+                if (Date.now() < navDragRef.current.suppressClickUntil) return
+                if (tab !== t || sub) haptic('light')
+                go(t)
+              }}
+              aria-current={active ? 'page' : undefined}
+            >
+              <span className="navicon">
+                <Icon name={icon} />
+                {badge > 0 ? <span className="nav-badge">{badge > 99 ? '99+' : badge}</span> : null}
+              </span>
+              <span className="navlabel">{label}</span>
+            </button>
+          )
+        })}
+      </nav>
       <FastCodeModal
         open={parcelsOpen}
         onClose={() => setParcelsOpen(false)}

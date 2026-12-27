@@ -1,177 +1,63 @@
 /* ============================================================================
- * 科小喵 Next UI (v0.06) · iOS 26 Liquid Glass 全站光学视觉与分离式双岛导航
- * 兼容红线：
- *   - 0 原生 CSS 嵌套
- *   - 0 不兼容色彩函数（纯 hex / rgba，兼容 Android WebView 110）
- *   - 完整支持 [data-glass-mode="lite"] 与 @supports not (backdrop-filter) 降级
+ * 科小喵 · iOS 26 Apple Liquid Glass 纯净精修层 (v0.07)
+ * 设计原则：
+ *   - 统一纯正 Apple 晴空蓝（#007aff / #54a8ff），与双校区 3D 蓝调夜景与全站图标完全和谐
+ *   - 坚持 Apple 无硬边通透毛玻璃（依靠顶部细腻镜面高光与柔和扩散影区分层级，不加生硬外框）
+ *   - 完整保留漂浮科小喵小猫精灵与满宽舒展 5 Tab 悬浮液态底栏
+ *   - 严守 Android WebView 110 红线：0 原生 CSS 嵌套 / 0 不兼容色彩函数 / 完整 Lite 降级
  * ============================================================================ */
 
 :root {
-  --lg-primary: #4f56e8;
-  --lg-primary-hi: #646cf5;
-  --lg-primary-deep: #3d43c9;
-  --lg-primary-soft: rgba(79, 86, 232, 0.12);
-  --lg-primary-ring: rgba(79, 86, 232, 0.28);
-
-  --lg-green: #16a34a;
-  --lg-green-dot: #22c55e;
-  --lg-green-soft: rgba(22, 163, 74, 0.12);
-  --lg-red: #dc2626;
-  --lg-red-soft: rgba(220, 38, 38, 0.12);
-  --lg-amber: #d97706;
-  --lg-amber-soft: rgba(217, 119, 6, 0.13);
-
-  --lg-ground: #eff2f8;
-  --lg-ambient-1: rgba(94, 112, 245, 0.17);
-  --lg-ambient-2: rgba(56, 189, 248, 0.14);
-
-  --lg-card-bg: rgba(255, 255, 255, 0.80);
-  --lg-card-solid: #ffffff;
-  --lg-card-border: rgba(255, 255, 255, 0.90);
-  --lg-card-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(79, 86, 232, 0.04),
-    0 10px 30px rgba(34, 43, 84, 0.075),
-    0 1px 3px rgba(34, 43, 84, 0.04);
-
-  --lg-chrome-bg: rgba(255, 255, 255, 0.72);
-  --lg-chrome-solid: rgba(252, 253, 255, 0.97);
-  --lg-chrome-border: rgba(255, 255, 255, 0.94);
-  --lg-chrome-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 rgba(36, 48, 92, 0.08),
-    0 12px 36px rgba(30, 39, 79, 0.14),
-    0 2px 6px rgba(30, 39, 79, 0.06);
-
-  --lg-pill-active-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 241, 255, 0.92) 100%);
-  --lg-pill-active-border: rgba(255, 255, 255, 0.98);
-  --lg-pill-active-shadow:
+  --lg-ambient-1: rgba(0, 122, 255, 0.10);
+  --lg-ambient-2: rgba(56, 189, 248, 0.09);
+  --lg-dock-bg: rgba(255, 255, 255, 0.78);
+  --lg-dock-solid: rgba(252, 253, 255, 0.97);
+  --lg-dock-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(16, 42, 74, 0.06),
+    0 12px 34px rgba(16, 42, 74, 0.13),
+    0 2px 6px rgba(16, 42, 74, 0.05);
+  --lg-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(235, 244, 255, 0.86) 100%);
+  --lg-pill-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 4px 14px rgba(79, 86, 232, 0.18),
-    0 1px 2px rgba(24, 32, 68, 0.07);
-
-  --lg-hero-bg: linear-gradient(138deg, #4b55ea 0%, #5e66f0 52%, #7d6be8 100%);
-  --lg-hero-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.40),
-    inset 0 -1px 0 rgba(16, 20, 68, 0.16),
-    0 16px 36px rgba(79, 86, 232, 0.26);
-
-  --lg-halo-bg: linear-gradient(135deg, rgba(232, 242, 255, 0.88) 0%, rgba(237, 233, 254, 0.88) 54%, rgba(252, 234, 246, 0.86) 100%);
-  --lg-halo-border: rgba(167, 139, 250, 0.34);
-
-  /* 同步校准全局基础变量，确保全站组件自然继承 KXM Indigo 与通透玻璃 */
-  --ik-iris: #4f56e8;
-  --ik-iris-top: #646cf5;
-  --ik-iris-tint: rgba(79, 86, 232, 0.12);
-  --ik-ground: #eff2f8;
-  --ik-ground-top: #e2e8fa;
-  --ik-ink: #101423;
-  --ik-body: #252c40;
-  --ik-slate: #49526b;
-  --ik-grey: #768099;
-  --ik-radius-card: 22px;
-  --brand: #4f56e8;
-  --tint: rgba(79, 86, 232, 0.12);
-  --glass: rgba(255, 255, 255, 0.80);
-  --glass-strong: rgba(255, 255, 255, 0.92);
-  --glass-subtle: rgba(255, 255, 255, 0.62);
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 0 0 0.5px rgba(255, 255, 255, 0.56);
-  --glass-elevation: var(--lg-card-shadow);
-  --ag-primary: #4f56e8;
-  --ag-primary-soft: rgba(79, 86, 232, 0.14);
+    0 4px 12px rgba(0, 122, 255, 0.14),
+    0 1px 2px rgba(16, 42, 74, 0.06);
+  --lg-badge-red: #ff3b30;
 }
 
 [data-theme="dark"] {
-  --lg-primary: #7c87ff;
-  --lg-primary-hi: #949dff;
-  --lg-primary-deep: #5c66e8;
-  --lg-primary-soft: rgba(124, 135, 255, 0.18);
-  --lg-primary-ring: rgba(124, 135, 255, 0.38);
-
-  --lg-green: #4ade80;
-  --lg-green-dot: #4ade80;
-  --lg-green-soft: rgba(74, 222, 128, 0.15);
-  --lg-red: #fb7185;
-  --lg-red-soft: rgba(251, 113, 133, 0.16);
-  --lg-amber: #fbbf24;
-  --lg-amber-soft: rgba(251, 191, 36, 0.16);
-
-  --lg-ground: #0b0f19;
-  --lg-ambient-1: rgba(99, 114, 255, 0.22);
-  --lg-ambient-2: rgba(56, 189, 248, 0.15);
-
-  --lg-card-bg: rgba(26, 33, 50, 0.68);
-  --lg-card-solid: #161c2b;
-  --lg-card-border: rgba(255, 255, 255, 0.13);
-  --lg-card-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.17),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 12px 32px rgba(0, 0, 0, 0.36);
-
-  --lg-chrome-bg: rgba(22, 28, 44, 0.74);
-  --lg-chrome-solid: rgba(22, 28, 44, 0.96);
-  --lg-chrome-border: rgba(255, 255, 255, 0.18);
-  --lg-chrome-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
-    0 14px 38px rgba(0, 0, 0, 0.50);
-
-  --lg-pill-active-bg: linear-gradient(180deg, rgba(132, 146, 255, 0.34) 0%, rgba(102, 116, 232, 0.22) 100%);
-  --lg-pill-active-border: rgba(255, 255, 255, 0.26);
-  --lg-pill-active-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 4px 16px rgba(0, 0, 0, 0.34);
-
-  --lg-hero-bg: linear-gradient(138deg, #3a44b8 0%, #4b54cc 52%, #6353bd 100%);
-  --lg-hero-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.30),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
-    0 16px 38px rgba(10, 14, 36, 0.56);
-
-  --lg-halo-bg: linear-gradient(135deg, rgba(56, 189, 248, 0.14) 0%, rgba(124, 135, 255, 0.18) 54%, rgba(232, 121, 249, 0.14) 100%);
-  --lg-halo-border: rgba(167, 139, 250, 0.30);
-
-  --ik-iris: #7c87ff;
-  --ik-iris-top: #949dff;
-  --ik-iris-tint: rgba(124, 135, 255, 0.18);
-  --ik-ground: #0b0f19;
-  --ik-ground-top: #17223a;
-  --ik-ink: #f3f6fc;
-  --ik-body: #d6ddf0;
-  --ik-slate: #a9b3c9;
-  --ik-grey: #7d89a3;
-  --brand: #7c87ff;
-  --tint: rgba(124, 135, 255, 0.18);
-  --glass: rgba(26, 33, 50, 0.68);
-  --glass-strong: rgba(34, 42, 62, 0.86);
-  --glass-subtle: rgba(22, 28, 42, 0.58);
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.17), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-  --glass-elevation: var(--lg-card-shadow);
-  --ag-primary: #7c87ff;
-  --ag-primary-soft: rgba(124, 135, 255, 0.20);
+  --lg-ambient-1: rgba(56, 138, 255, 0.14);
+  --lg-ambient-2: rgba(34, 178, 240, 0.10);
+  --lg-dock-bg: rgba(24, 30, 42, 0.76);
+  --lg-dock-solid: rgba(22, 28, 39, 0.96);
+  --lg-dock-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.20),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 14px 36px rgba(0, 0, 0, 0.48);
+  --lg-pill-bg: linear-gradient(180deg, rgba(84, 168, 255, 0.28) 0%, rgba(84, 168, 255, 0.16) 100%);
+  --lg-pill-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 4px 14px rgba(0, 0, 0, 0.34);
+  --lg-badge-red: #ff5a5f;
 }
 
-/* 西苑校区氛围色晕微调，形成双校区视觉辨识 */
+/* 西苑校区柔和暖青微光，细微区分双校区环境氛围 */
 [data-campus="xiyuan"][data-theme="light"] {
-  --lg-ambient-1: rgba(56, 161, 219, 0.18);
-  --lg-ambient-2: rgba(245, 166, 86, 0.14);
+  --lg-ambient-1: rgba(24, 154, 214, 0.11);
+  --lg-ambient-2: rgba(245, 166, 86, 0.09);
 }
 
 [data-campus="xiyuan"][data-theme="dark"] {
-  --lg-ambient-1: rgba(56, 189, 248, 0.18);
-  --lg-ambient-2: rgba(245, 158, 11, 0.13);
+  --lg-ambient-1: rgba(45, 168, 232, 0.13);
+  --lg-ambient-2: rgba(245, 158, 11, 0.09);
 }
 
-/* ── 1. 全局环境折射底幕 ── */
-html {
-  background: var(--lg-ground);
-}
-
+/* ── 1. 细腻环境折射底幕（配合原有无框苹果毛玻璃卡片） ── */
 body {
   background:
     radial-gradient(ellipse 84% 48% at 14% -2%, var(--lg-ambient-1), transparent 68%),
     radial-gradient(ellipse 74% 44% at 92% 8%, var(--lg-ambient-2), transparent 66%),
-    var(--lg-ground);
+    var(--ik-ground);
   background-attachment: fixed;
 }
 
@@ -179,126 +65,35 @@ body {
   background:
     radial-gradient(ellipse 86% 50% at 16% -4%, var(--lg-ambient-1), transparent 70%),
     radial-gradient(ellipse 74% 46% at 90% 10%, var(--lg-ambient-2), transparent 68%),
-    var(--lg-ground);
+    var(--ik-ground);
   background-attachment: fixed;
 }
 
-/* ── 2. 首页焦点卡升级：KXM Indigo 液态渐变主视觉 ── */
-.campus-stack .focus.current,
-.campus-stack .focus.upcoming {
-  background: var(--lg-hero-bg);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: var(--lg-hero-shadow);
-  position: relative;
-  overflow: hidden;
-}
-
-[data-theme="dark"] .campus-stack .focus.current,
-[data-theme="dark"] .campus-stack .focus.upcoming {
-  background: var(--lg-hero-bg);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: var(--lg-hero-shadow);
-}
-
-.campus-stack .focus.current::before,
-.campus-stack .focus.upcoming::before {
-  content: "";
-  position: absolute;
-  top: -40px;
-  right: -32px;
-  width: 156px;
-  height: 156px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 70%);
-  pointer-events: none;
-}
-
-.campus-stack .focus.current .focus-tag,
-.campus-stack .focus.upcoming .focus-tag {
-  background: rgba(255, 255, 255, 0.20);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-}
-
-.campus-stack .focus.current .focus-time,
-.campus-stack .focus.upcoming .focus-time,
-.campus-stack .focus.current .focus-count,
-.campus-stack .focus.upcoming .focus-count,
-.campus-stack .focus.current .focus-course span,
-.campus-stack .focus.upcoming .focus-course span,
-.campus-stack .focus.current small,
-.campus-stack .focus.upcoming small {
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.campus-stack .focus.current .focus-course b,
-.campus-stack .focus.upcoming .focus-course b,
-.campus-stack .focus.current .focus-course strong,
-.campus-stack .focus.upcoming .focus-course strong,
-.campus-stack .focus.current h2,
-.campus-stack .focus.upcoming h2,
-.campus-stack .focus.current h3,
-.campus-stack .focus.upcoming h3 {
-  color: #ffffff;
-}
-
-.campus-stack .focus.current .focus-course + .focus-course,
-.campus-stack .focus.upcoming .focus-course + .focus-course {
-  border-top-color: rgba(255, 255, 255, 0.18);
-}
-
-.campus-stack .focus.current .focus-btn,
-.campus-stack .focus.upcoming .focus-btn {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
-}
-
-/* ── 3. DDL 抢救条 & 考前匹配区：柔光 Halo 液态卡 ── */
-.ddl-rescue-bar,
-.shell .hk-exam-rec {
-  background: var(--lg-halo-bg);
-  border: 1px solid var(--lg-halo-border);
-  box-shadow: var(--lg-card-shadow);
-  border-radius: 22px;
-}
-
-[data-theme="dark"] .ddl-rescue-bar,
-[data-theme="dark"] .shell .hk-exam-rec {
-  background: var(--lg-halo-bg);
-  border: 1px solid var(--lg-halo-border);
-}
-
-.ddl-rescue-bar .ddl-bar-sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ── 4. 全站通透玻璃卡片微雕与充电桩空闲绿点统一 ── */
+/* ── 2. 突击模式「下一场考试」卡单行并排双按钮防溢出（杜绝裁切与孤单折行） ── */
 .sprint-next-exam {
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--lg-card-border);
-  box-shadow: var(--lg-card-shadow);
 }
 
 .sprint-exam-top {
   min-width: 0;
 }
 
+.sprint-exam-countdown {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sprint-exam-actions {
   min-width: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .sprint-cta-primary {
+  flex: 1 1 0;
   min-width: 0;
-  max-width: 100%;
+  overflow: hidden;
 }
 
 .sprint-cta-primary span {
@@ -307,317 +102,77 @@ body {
   white-space: nowrap;
 }
 
-.campus-shortcuts,
-.campus-places,
-.campus-map-entry,
-.campus-row,
-.pf-card,
-.shell .card {
-  border: 1px solid var(--lg-card-border);
-  box-shadow: var(--lg-card-shadow);
+.sprint-cta-secondary {
+  flex: none;
+  white-space: nowrap;
 }
 
-.campus-hero::before,
-.campus-hero[data-campus="xiyuan"]::before {
-  background:
-    linear-gradient(180deg, rgba(6, 12, 28, 0.38) 0%, rgba(6, 12, 28, 0.10) 38%, transparent 64%),
-    linear-gradient(to top, var(--lg-ground) 0%, rgba(239, 242, 248, 0.56) 9%, transparent 26%);
+/* ── 3. DDL 抢救条单行利落防折行 ── */
+.ddl-rescue-bar .ddl-bar-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-[data-theme="dark"] .campus-hero::before,
-[data-theme="dark"] .campus-hero[data-campus="xiyuan"]::before {
-  background:
-    linear-gradient(180deg, rgba(5, 10, 22, 0.44) 0%, rgba(5, 10, 22, 0.14) 40%, transparent 66%),
-    linear-gradient(to top, var(--lg-ground) 0%, rgba(11, 15, 25, 0.62) 11%, transparent 28%);
-}
-
-/* ── 5. 隐私护盾横幅（「我的」页高亮隐私安全第一原则） ── */
-.pf-privacy-shield {
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: var(--lg-green-soft);
-  border: 1px solid rgba(34, 197, 94, 0.24);
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  text-align: left;
-  transition: transform 170ms var(--ik-spring), opacity 160ms ease;
-}
-
-.pf-privacy-shield:active {
-  transform: scale(0.985);
-}
-
-.pf-privacy-shield-ico {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--lg-green);
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.pf-privacy-shield-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pf-privacy-shield-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--lg-green);
-  line-height: 1.3;
-}
-
-.pf-privacy-shield-desc {
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--ik-slate);
-}
-
-/* ── 6. Apple iOS 26 分离式底部双岛导航（5 Tab 长胶囊 + 科小喵 AI 独立圆球） ── */
-.mobile-nav-shell {
-  display: none;
-}
-
+/* ── 4. 满宽舒展 5 Tab 悬浮液态玻璃底栏 + 学习通未完成红点角标 ── */
 @media (max-width: 760px) {
-  .mobile-nav-shell {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(var(--safe-bottom) + 10px);
-    max-width: 448px;
-    margin: 0 auto;
-    z-index: 26;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    pointer-events: none;
-    transform: translate3d(0, 0, 0);
-    opacity: 1;
-    will-change: transform, opacity;
-    transition: transform 320ms var(--ik-spring), opacity 220ms ease;
+  .mobile-nav,
+  [data-theme="dark"] .mobile-nav {
+    background: var(--lg-dock-bg);
+    border: 0;
+    box-shadow: var(--lg-dock-shadow);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    backdrop-filter: blur(26px) saturate(185%);
   }
 
-  .mobile-nav-shell.in-sub {
-    transform: translate3d(0, calc(100% + var(--safe-bottom) + 32px), 0);
-    opacity: 0;
-    pointer-events: none;
+  .mobile-nav .mobile-nav-pill,
+  [data-theme="dark"] .mobile-nav .mobile-nav-pill {
+    background: var(--lg-pill-bg);
+    border: 0;
+    box-shadow: var(--lg-pill-shadow);
   }
 
-  /* 左侧：5 Tab 高通透液态玻璃长胶囊（保持 repeat(5) 与拖拽滑块 100% 精准） */
-  .mobile-nav-shell .mobile-nav,
-  [data-theme="dark"] .mobile-nav-shell .mobile-nav {
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    max-width: none;
-    margin: 0;
-    flex: 1;
-    min-width: 0;
-    pointer-events: auto;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 4.5px;
-    border-radius: 999px;
-    background: var(--lg-chrome-bg);
-    border: 1px solid var(--lg-chrome-border);
-    box-shadow: var(--lg-chrome-shadow);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    backdrop-filter: blur(28px) saturate(190%);
-    transform: none;
-    opacity: 1;
+  .mobile-nav button.active {
+    color: var(--ik-iris);
+    font-weight: 660;
   }
 
-  .mobile-nav-shell .mobile-nav .mobile-nav-pill,
-  [data-theme="dark"] .mobile-nav-shell .mobile-nav .mobile-nav-pill {
-    top: 4.5px;
-    left: 4.5px;
-    width: calc((100% - 9px) / 5);
-    height: calc(100% - 9px);
-    background: var(--lg-pill-active-bg);
-    border: 1px solid var(--lg-pill-active-border);
-    box-shadow: var(--lg-pill-active-shadow);
-  }
-
-  .mobile-nav-shell .mobile-nav button {
-    height: 49px;
-    gap: 2px;
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--ik-grey);
-  }
-
-  .mobile-nav-shell .mobile-nav button.active {
-    color: var(--lg-primary);
-    font-weight: 680;
-  }
-
-  [data-theme="dark"] .mobile-nav-shell .mobile-nav button.active {
+  [data-theme="dark"] .mobile-nav button.active {
     color: #ffffff;
   }
 
-  .mobile-nav-shell .mobile-nav button .navicon {
+  .mobile-nav button .navicon {
     position: relative;
-    width: 24px;
-    height: 21px;
-  }
-
-  .mobile-nav-shell .mobile-nav button .navicon svg {
-    width: 19px;
-    height: 19px;
   }
 
   .nav-badge {
     position: absolute;
-    top: -4px;
-    right: -9px;
+    top: -3px;
+    right: -8px;
     min-width: 15px;
     height: 15px;
     padding: 0 4px;
     border-radius: 999px;
-    background: var(--lg-red);
+    background: var(--lg-badge-red);
     color: #ffffff;
     font-size: 9.5px;
-    font-weight: 740;
+    font-weight: 720;
     line-height: 15px;
     text-align: center;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.36);
-  }
-
-  /* 右侧：独立伴生科小喵 AI 液态玻璃圆球（彻底告别遮挡文字的漂浮小猫） */
-  .mobile-ai-fab {
-    pointer-events: auto;
-    position: relative;
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    background: var(--lg-hero-bg);
-    color: #ffffff;
-    border: 1.5px solid rgba(255, 255, 255, 0.46);
-    box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.50),
-      inset 0 -1px 0 rgba(20, 24, 82, 0.24),
-      0 12px 28px rgba(79, 86, 232, 0.36);
-    transition: transform 200ms var(--ik-spring), box-shadow 200ms ease, opacity 180ms ease;
-  }
-
-  .mobile-ai-fab:active {
-    transform: scale(0.92);
-  }
-
-  .mobile-ai-fab svg {
-    width: 20px;
-    height: 20px;
-    stroke-width: 2;
-  }
-
-  .mobile-ai-fab-label {
-    font-size: 9px;
-    font-weight: 740;
-    line-height: 1;
-    letter-spacing: 0.03em;
-    opacity: 0.95;
-  }
-
-  .mobile-ai-fab-dot {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #4ade80;
-    border: 2px solid #4f56e8;
-    box-shadow: 0 0 8px rgba(74, 222, 128, 0.72);
-  }
-
-  /* 移动端未展开时隐藏旧漂浮小猫，统一由右侧双岛圆球唤起，零遮挡 */
-  .kxm-dock:not(.is-opened) {
-    opacity: 0;
-    pointer-events: none;
-    visibility: hidden;
-  }
-
-  .kxm-dock.is-opened {
-    z-index: 48;
-  }
-
-  .kxm-dock.is-opened .kxm-launch {
-    display: none;
-  }
-
-  .kxm-dock.is-opened .kxm-window {
-    position: fixed;
-    left: 12px !important;
-    right: 12px !important;
-    top: auto !important;
-    bottom: calc(var(--safe-bottom) + 80px) !important;
-    width: auto !important;
-    max-width: 448px;
-    margin: 0 auto;
-    border-radius: 26px;
-    background: var(--lg-chrome-bg);
-    border: 1px solid var(--lg-chrome-border);
-    box-shadow: var(--lg-chrome-shadow);
-    -webkit-backdrop-filter: blur(30px) saturate(185%);
-    backdrop-filter: blur(30px) saturate(185%);
+    box-shadow: 0 2px 6px rgba(255, 59, 48, 0.34);
   }
 }
 
-/* ── 7. Android WebView 110 / Lite 省电降级模式（零模糊性能开销） ── */
-[data-glass-mode="lite"] .mobile-nav-shell .mobile-nav,
-[data-glass-mode="lite"] .kxm-dock.is-opened .kxm-window,
-[data-glass-mode="lite"] .campus-shortcuts,
-[data-glass-mode="lite"] .campus-places,
-[data-glass-mode="lite"] .campus-map-entry,
-[data-glass-mode="lite"] .campus-row,
-[data-glass-mode="lite"] .pf-card,
-[data-glass-mode="lite"] .shell .card {
+/* ── 5. Android WebView 110 / Lite 省电降级模式 ── */
+[data-glass-mode="lite"] .mobile-nav {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-}
-
-[data-glass-mode="lite"] .mobile-nav-shell .mobile-nav,
-[data-glass-mode="lite"] .kxm-dock.is-opened .kxm-window {
-  background: var(--lg-chrome-solid);
-}
-
-[data-glass-mode="lite"] .campus-shortcuts,
-[data-glass-mode="lite"] .campus-places,
-[data-glass-mode="lite"] .campus-map-entry,
-[data-glass-mode="lite"] .campus-row,
-[data-glass-mode="lite"] .pf-card,
-[data-glass-mode="lite"] .shell .card {
-  background: var(--lg-card-solid);
+  background: var(--lg-dock-solid) !important;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .mobile-nav-shell .mobile-nav,
-  .kxm-dock.is-opened .kxm-window {
-    background: var(--lg-chrome-solid);
-  }
-  .campus-shortcuts,
-  .campus-places,
-  .campus-map-entry,
-  .campus-row,
-  .pf-card,
-  .shell .card {
-    background: var(--lg-card-solid);
+  .mobile-nav {
+    background: var(--lg-dock-solid);
   }
 }

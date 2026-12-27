@@ -1099,23 +1099,6 @@ export function Profile(props: ProfileProps) {
             <Icon name="arrow" className="pf-chevron" />
           </button>
 
-          <button
-            type="button"
-            className="pf-privacy-shield"
-            onClick={() => navigate('security')}
-          >
-            <span className="pf-privacy-shield-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3 4.8 6v5.7c0 4.6 3.1 8.1 7.2 9.3 4.1-1.2 7.2-4.7 7.2-9.3V6L12 3Z" />
-                <path d="m9 12 2.1 2.1L15.3 10" />
-              </svg>
-            </span>
-            <span className="pf-privacy-shield-copy">
-              <span className="pf-privacy-shield-title">隐私与数据安全最高优先级保护中</span>
-              <span className="pf-privacy-shield-desc">凭据与 Cookie 仅本机加密存储、切号全量隔离清理，点击管理隐私与统计开关</span>
-            </span>
-          </button>
-
           {groups.map((group, idx) => (
             <SettingsGroup key={group.title || idx} title={group.title} rows={group.rows} iosBadge />
           ))}
