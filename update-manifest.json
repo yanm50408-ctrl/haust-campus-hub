@@ -1,37 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T09:25:31Z",
+  "updatedAt": "2026-12-28T17:13:23Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 59,
-    "versionName": "0.08",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk",
+    "versionCode": 103,
+    "versionName": "1.0.3",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk"
     ],
-    "size": 16788328,
-    "sha256": "a64550209a6001a270e9cf97fd94eed991a8e8f7902ced73cb74e7e51ce55e90",
-    "publishedAt": "2026-12-27T09:25:31Z",
-    "notes": "版本 v0.08：1) 新增「每日课表自动闹钟（真响铃）」——按未来 14 天每日课表自动排程（精准识别早八/常规时段、单双周、起止周、停课与期末考日，无课当天自动不响）；2) 接入 Android 独立 USAGE_ALARM 闹钟音频通道渐强响铃 + 持续震动 + 锁屏亮屏全屏响铃界面（CourseAlarmActivity，手机静音也能响，支持一键关闭、贪睡再响与音量键延后，重启手机自动恢复）；3) 在「我的 → 课表闹钟与推送」与课表页同步弹窗提供未来 7 天闹钟预览、5 秒后真机试响按钮与一键写入手机系统时钟兜底；保留河科汇包名与 PKCS12 签名。"
+    "size": 21982384,
+    "sizeBytes": 21982384,
+    "sha256": "6fbbaca716014a3e9ccd7cba9f8617488f7d8bbb702a8562fd516edacd42612b",
+    "publishedAt": "2026-12-28T17:13:23Z",
+    "notes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。",
+    "releaseNotes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 59,
-    "versionName": "0.08",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk",
+    "versionCode": 103,
+    "versionName": "1.0.3",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v0.08/hekehui-v0.08.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk"
     ],
-    "size": 16788328,
-    "sha256": "a64550209a6001a270e9cf97fd94eed991a8e8f7902ced73cb74e7e51ce55e90",
-    "publishedAt": "2026-12-27T09:25:31Z",
-    "notes": "版本 v0.08：1) 新增「每日课表自动闹钟（真响铃）」——按未来 14 天每日课表自动排程（精准识别早八/常规时段、单双周、起止周、停课与期末考日，无课当天自动不响）；2) 接入 Android 独立 USAGE_ALARM 闹钟音频通道渐强响铃 + 持续震动 + 锁屏亮屏全屏响铃界面（CourseAlarmActivity，手机静音也能响，支持一键关闭、贪睡再响与音量键延后，重启手机自动恢复）；3) 在「我的 → 课表闹钟与推送」与课表页同步弹窗提供未来 7 天闹钟预览、5 秒后真机试响按钮与一键写入手机系统时钟兜底；保留河科汇包名与 PKCS12 签名。"
+    "size": 21982384,
+    "sizeBytes": 21982384,
+    "sha256": "6fbbaca716014a3e9ccd7cba9f8617488f7d8bbb702a8562fd516edacd42612b",
+    "publishedAt": "2026-12-28T17:13:23Z",
+    "notes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。",
+    "releaseNotes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 103,
+      "versionName": "1.0.3",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.3/hekehui-v1.0.3.apk"
+      ],
+      "size": 21982384,
+      "sizeBytes": 21982384,
+      "sha256": "6fbbaca716014a3e9ccd7cba9f8617488f7d8bbb702a8562fd516edacd42612b",
+      "publishedAt": "2026-12-28T17:13:23Z",
+      "notes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。",
+      "releaseNotes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。"
+    },
     {
       "channel": "stable",
       "versionCode": 59,
