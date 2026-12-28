@@ -138,7 +138,7 @@ enum class AppTab(
 ) {
     HOME("首页", Icons.Outlined.Home, Icons.Rounded.Home),
     STUDY("学习通", Icons.Outlined.MenuBook, Icons.Rounded.MenuBook),
-    RESOURCES("资料", Icons.Outlined.Folder, Icons.Rounded.Folder),
+    RESOURCES("资料&信息", Icons.Outlined.Folder, Icons.Rounded.Folder),
     CHARGERS("充电桩", Icons.Outlined.Bolt, Icons.Rounded.Bolt),
     PROFILE("我的", Icons.Outlined.PersonOutline, Icons.Rounded.Person),
 }
@@ -154,9 +154,9 @@ fun LiquidFloatingTabBar(
     if (tabs.isEmpty()) return
 
     val dark = LocalIsDarkTheme.current
-    // 1:1 SleepDown-Schedule HomeChromeTokens.kt dock colors
-    val activeTint = if (dark) Color(0xFF0A84FF) else Color(0xFF006FD6)
-    val inactiveTint = if (dark) Color.White.copy(alpha = 0.78f) else Color.Black.copy(alpha = 0.78f)
+    val iris = IrisKeepsake.palette
+    val activeTint = iris.iris
+    val inactiveTint = if (dark) Color(0xCC9BA9C6) else Color(0xCC61708A)
     LiquidSelectionTrack(
         labels = tabs.map { it.label },
         selectedIndex = tabs.indexOf(selected),

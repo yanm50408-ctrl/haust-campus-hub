@@ -25,17 +25,56 @@ val includeAllAbis = providers.gradleProperty("includeAllAbis")
     .map { it.equals("true", ignoreCase = true) }
     .orElse(false)
     .get()
+val isTestPreviewBuild = providers.gradleProperty("testPreviewBuild")
+    .map { it.equals("true", ignoreCase = true) }
+    .orElse(false)
+    .get()
+val isHekehuiTestChannel = providers.gradleProperty("hekehuiTestChannel")
+    .map { it.equals("true", ignoreCase = true) }
+    .orElse(false)
+    .get()
+val customVersionCode = providers.gradleProperty("appVersionCode").orNull?.trim()?.toIntOrNull()
+val customVersionName = providers.gradleProperty("appVersionName").orNull?.trim()?.takeIf { it.isNotEmpty() }
+val previewKeystorePath = providers.gradleProperty("previewKeystore").orNull?.trim().orEmpty()
+val previewKeystorePassword = providers.gradleProperty("previewKeyPassword").orNull.orEmpty()
+val previewKeyAlias = providers.gradleProperty("previewKeyAlias").orNull?.trim().orEmpty().ifEmpty { "preview" }
+val hasPreviewKeystore = isTestPreviewBuild && previewKeystorePath.isNotEmpty() && file(previewKeystorePath).exists()
 
 android {
     namespace = "cn.edu.haust.campusassistant"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "cn.edu.haust.campusassistant"
+        applicationId = when {
+            isHekehuiTestChannel -> "cn.luoyangcampus.hekehui"
+            isTestPreviewBuild -> "cn.luoyangcampus.hekehui.uipreview"
+            else -> "cn.edu.haust.campusassistant"
+        }
         minSdk = 26
         targetSdk = 36
-        versionCode = 100
-        versionName = "1.0.0-beta.1"
+        versionCode = customVersionCode ?: when {
+            isHekehuiTestChannel -> 103
+            isTestPreviewBuild -> 102
+            else -> 100
+        }
+        versionName = customVersionName ?: when {
+            isHekehuiTestChannel -> "1.0.3"
+            isTestPreviewBuild -> "1.0.2"
+            else -> "1.0.0-beta.1"
+        }
+        manifestPlaceholders["appLabel"] = if (isTestPreviewBuild || isHekehuiTestChannel) "科小喵测试版" else "@string/app_name"
+        buildConfigField("boolean", "IS_TEST_PREVIEW", isTestPreviewBuild.toString())
+        buildConfigField("boolean", "IS_HEKEHUI_TEST_CHANNEL", isHekehuiTestChannel.toString())
+        buildConfigField(
+            "String",
+            "UPDATE_REPO",
+            if (isHekehuiTestChannel) "\"yanm50408-ctrl/haust-campus-hub\"" else "\"asweopqvcbmbko-cmyk/kexiaomiao\"",
+        )
+        buildConfigField(
+            "String",
+            "UPDATE_BRANCH",
+            if (isHekehuiTestChannel) "\"feat/kexiaomiao-arch\"" else "\"main\"",
+        )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -44,25 +83,35 @@ android {
         if (hasReleaseKeystore) {
             create("release") {
                 storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                keystoreProps.getProperty("storeType")?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    storeType = it
+                }
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        } else if (hasPreviewKeystore) {
+            create("release") {
+                storeFile = file(previewKeystorePath)
+                storePassword = previewKeystorePassword
+                keyAlias = previewKeyAlias
+                keyPassword = previewKeystorePassword
             }
         }
     }
 
     buildTypes {
         debug {
-            if (signDebugWithRelease && hasReleaseKeystore) {
+            if (signDebugWithRelease && (hasReleaseKeystore || hasPreviewKeystore)) {
                 signingConfig = signingConfigs.getByName("release")
             }
             ndk {
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
-            buildConfigField("boolean", "SIGNED_WITH_RELEASE_KEY", (signDebugWithRelease && hasReleaseKeystore).toString())
+            buildConfigField("boolean", "SIGNED_WITH_RELEASE_KEY", (signDebugWithRelease && (hasReleaseKeystore || hasPreviewKeystore)).toString())
         }
         release {
-            if (hasReleaseKeystore) {
+            if (hasReleaseKeystore || hasPreviewKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
             isMinifyEnabled = true
@@ -76,7 +125,7 @@ android {
                     abiFilters += listOf("arm64-v8a")
                 }
             }
-            buildConfigField("boolean", "SIGNED_WITH_RELEASE_KEY", hasReleaseKeystore.toString())
+            buildConfigField("boolean", "SIGNED_WITH_RELEASE_KEY", (hasReleaseKeystore || hasPreviewKeystore).toString())
         }
     }
 

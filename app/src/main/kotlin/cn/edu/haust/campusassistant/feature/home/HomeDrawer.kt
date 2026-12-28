@@ -46,6 +46,8 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.School
@@ -55,6 +57,8 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -124,6 +128,7 @@ internal enum class HomeModule(val title: String, val icon: ImageVector, val col
     FITNESS("体质测试", Icons.Outlined.FitnessCenter, Color(0xFF8751BE), "fitness"),
     PARCELS("顺路取件码", Icons.Outlined.QrCode2, Color(0xFF2083BC), "parcels"),
     UJING("U净洗衣", Icons.Outlined.LocalLaundryService, Color(0xFF038D9C), "ujing"),
+    PANDA("胖达生活", Icons.Outlined.QrCodeScanner, Color(0xFFE07A2F), "panda"),
     MENTORS("导师查询", Icons.Outlined.PersonSearch, Color(0xFF4F5BD5), "mentors"),
     GRADES("成绩与绩点", Icons.Outlined.WorkspacePremium, Color(0xFF4F46E5), "grades"),
     ELECTIVES("选课中心", Icons.Outlined.Checklist, Color(0xFF2563EB), "electives"),
@@ -141,6 +146,7 @@ private val fullWidthModules = setOf(
     HomeModule.FOCUS, HomeModule.EXAM, HomeModule.NOTICES, HomeModule.SCHEDULE, HomeModule.POWER,
 )
 private const val pinnedKey = "haust.ui.homePinnedCards.v2"
+internal const val EXAM_SPRINT_KEY = "haust.ui.examSprint.v1"
 
 internal data class HomeCardData(
     val onOpen: () -> Unit,
@@ -176,6 +182,7 @@ internal fun HomeDrawerContent(
     onOpenFood: () -> Unit,
     onOpenParcels: () -> Unit,
     onOpenUjing: () -> Unit,
+    onOpenPanda: () -> Unit = {},
     onOpenMentors: () -> Unit = {},
     onOpenAssistant: () -> Unit,
     onOpenNotices: () -> Unit,
@@ -209,6 +216,11 @@ internal fun HomeDrawerContent(
     fun savePinned(next: List<HomeModule>) {
         preferences.edit().putString(pinnedKey, JSONArray(next.map { it.key }).toString()).apply()
         pinned = next
+    }
+    var examSprint by remember(preferences) { mutableStateOf(preferences.getBoolean(EXAM_SPRINT_KEY, false)) }
+    fun setExamSprint(enabled: Boolean) {
+        preferences.edit().putBoolean(EXAM_SPRINT_KEY, enabled).apply()
+        examSprint = enabled
     }
 
     var savedDrawerPage by rememberSaveable { mutableIntStateOf(0) }
@@ -263,6 +275,7 @@ internal fun HomeDrawerContent(
         HomeModule.FITNESS to HomeCardData(onOpenFitness, school.fitness ?: "体测成绩未同步", "官方成绩 · 分数估算 · 校园跑"),
         HomeModule.PARCELS to HomeCardData(onOpenParcels, "${parcels.count} 件待取", parcels.stations.ifBlank { "复制物流短信，提取取件码" }),
         HomeModule.UJING to HomeCardData(onOpenUjing, "支付宝 · U净洗衣", "查看附近洗衣设备及使用状态"),
+        HomeModule.PANDA to HomeCardData(onOpenPanda, "支付宝扫一扫", "快速扫描胖达生活自助设备码"),
         HomeModule.MENTORS to HomeCardData(onOpenMentors, "1181 位师资", "离线秒搜博导硕导与研究方向", "21 学院"),
         HomeModule.GRADES to HomeCardData(onOpenGrades, if (data.grades.items.isNotEmpty()) "${data.grades.items.size} 门成绩" else "成绩与绩点", "河科大 ×1.2 · 期末推算 · 公选核查", "GPA"),
         HomeModule.ELECTIVES to HomeCardData(onOpenElectives, "教务直连选课", "130 门线上公选 · 冲突检测", "零落盘"),
@@ -315,7 +328,12 @@ internal fun HomeDrawerContent(
                                     }
                                 }
                             }
-                            val heroPinned = pinned.filter { it in fullWidthModules }
+                            val baseHeroPinned = pinned.filter { it in fullWidthModules }
+                            val heroPinned = if (examSprint) {
+                                listOf(HomeModule.EXAM) + baseHeroPinned.filterNot { it == HomeModule.EXAM }
+                            } else {
+                                baseHeroPinned
+                            }
                             val bentoPinned = pinned.filterNot { it in fullWidthModules }
                             items(heroPinned, key = { it.key }) { module ->
                                 val entry = cardData.getValue(module)
@@ -430,6 +448,54 @@ internal fun HomeDrawerContent(
                                         HomeToolTile(module, cardData.getValue(module), Modifier.weight(1f).fillMaxHeight()) { customModule = module }
                                     }
                                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                            item(key = "exam_sprint_toggle") {
+                                IrisCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { setExamSprint(!examSprint) },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFE07A2F).copy(alpha = 0.14f)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.LocalFireDepartment,
+                                                contentDescription = null,
+                                                tint = Color(0xFFE07A2F),
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                "期末突击模式",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = iris.ink,
+                                            )
+                                            Text(
+                                                if (examSprint) "已置顶最近考试倒计时" else "开启后将考试倒计时置顶到首页最上方",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = iris.grey,
+                                            )
+                                        }
+                                        Switch(
+                                            checked = examSprint,
+                                            onCheckedChange = { setExamSprint(it) },
+                                            colors = SwitchDefaults.colors(
+                                                checkedThumbColor = Color.White,
+                                                checkedTrackColor = iris.iris,
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                             if (pinned != defaultPinned) item {

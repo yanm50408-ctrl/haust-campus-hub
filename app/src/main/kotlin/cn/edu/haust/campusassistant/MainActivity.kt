@@ -22,11 +22,14 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.edu.haust.campusassistant.core.analytics.AnonymousDauTracker
 import cn.edu.haust.campusassistant.core.database.AppPreferencesDataStore
+import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
 import cn.edu.haust.campusassistant.core.designsystem.KeXiaoMiaoTheme
 import cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode
 import cn.edu.haust.campusassistant.core.designsystem.resolveDarkTheme
+import cn.edu.haust.campusassistant.core.designsystem.resolveIrisPalette
 import cn.edu.haust.campusassistant.core.push.NativePushManager
 import cn.edu.haust.campusassistant.feature.main.MainShellScreen
+import androidx.compose.ui.graphics.toArgb
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -88,8 +91,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun requestHighestRefreshRate() {
+        runCatching {
+            val disp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) display else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+            val cur = disp.mode ?: return
+            val best = disp.supportedModes
+                .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            if (best.refreshRate > cur.refreshRate + 1f && best.modeId != cur.modeId) {
+                window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestHighestRefreshRate()
         systemDark = readSystemNightMode()
         registerNightModeObserver()
         AnonymousDauTracker.reportDailyActive(applicationContext, delayMs = 2_500L)
@@ -100,27 +120,41 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by preferences.themeMode.collectAsStateWithLifecycle(initialValue = "system")
             val visualModeKey by preferences.visualEffectMode.collectAsStateWithLifecycle(initialValue = "liquid")
+            val accentKey by preferences.accentPaletteMode.collectAsStateWithLifecycle(initialValue = "winter_night")
             val onboardingDone by preferences.onboardingCompleted.collectAsStateWithLifecycle(initialValue = true)
             val visualEffectMode = VisualEffectMode.fromKey(visualModeKey)
+            val accentPaletteMode = AccentPaletteMode.fromKey(accentKey)
             val darkTheme = resolveDarkTheme(themeMode, systemDark)
+            val activeGroundArgb = resolveIrisPalette(darkTheme, accentPaletteMode).ground.toArgb()
+            var forceLightStatusBarContent by androidx.compose.runtime.remember { mutableStateOf(false) }
             SideEffect {
-                val barStyle = if (darkTheme) {
+                val statusDark = darkTheme || forceLightStatusBarContent
+                val statusStyle = if (statusDark) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 }
-                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
-                systemBars.isAppearanceLightStatusBars = !darkTheme
+                val navStyle = if (darkTheme) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = statusStyle, navigationBarStyle = navStyle)
+                systemBars.isAppearanceLightStatusBars = !statusDark
                 systemBars.isAppearanceLightNavigationBars = !darkTheme
-                window.decorView.setBackgroundColor(
-                    if (darkTheme) android.graphics.Color.BLACK else android.graphics.Color.parseColor("#F5F6FA")
-                )
+                window.decorView.setBackgroundColor(activeGroundArgb)
             }
-            KeXiaoMiaoTheme(darkTheme = darkTheme, visualEffectMode = visualEffectMode) {
+            KeXiaoMiaoTheme(
+                darkTheme = darkTheme,
+                visualEffectMode = visualEffectMode,
+                accentPaletteMode = accentPaletteMode,
+            ) {
                 MainShellScreen(
                     themeMode = themeMode,
                     visualEffectMode = visualEffectMode,
+                    accentPaletteMode = accentPaletteMode,
                     onboardingCompleted = onboardingDone,
+                    onForceLightStatusBarChange = { forceLightStatusBarContent = it },
                 )
             }
         }

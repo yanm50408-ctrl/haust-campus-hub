@@ -771,7 +771,12 @@ internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUp
                         ProfileCatIcon(Modifier.offset(y = bob.dp).size(92.dp))
                     }
                     Text("科小喵", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = iris.ink)
-                    UpdateChannelBadge(if (runtime.includeBetaUpdates) "正式发布渠道 · 含 Beta" else "正式发布渠道")
+                    val channelLabel = if (cn.edu.haust.campusassistant.BuildConfig.IS_HEKEHUI_TEST_CHANNEL) {
+                        if (runtime.includeBetaUpdates) "测试版推送渠道 · 含 Beta" else "测试版推送渠道"
+                    } else {
+                        if (runtime.includeBetaUpdates) "正式发布渠道 · 含 Beta" else "正式发布渠道"
+                    }
+                    UpdateChannelBadge(channelLabel)
                     Text("本地版本 v$versionName ($versionCode)", color = iris.ink, style = MaterialTheme.typography.titleMedium)
                     update.stable?.let {
                         Text("远端正式版 v${it.versionName}", color = iris.body, style = MaterialTheme.typography.bodyMedium)

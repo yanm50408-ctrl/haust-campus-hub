@@ -1,0 +1,205 @@
+name: Build & Push Native Android Update
+
+on:
+  push:
+    tags:
+      - 'v1.*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '发布标签（如 v1.0.3）'
+        required: true
+        default: 'v1.0.3'
+      version_code:
+        description: 'Android versionCode（必须大于 59）'
+        required: true
+        default: '103'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-push-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout native repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve version metadata
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG_NAME="${{ github.event.inputs.release_tag }}"
+            VER_CODE="${{ github.event.inputs.version_code }}"
+          else
+            TAG_NAME="${GITHUB_REF_NAME}"
+            VER_CODE=$(echo "${TAG_NAME#v}" | awk -F'[.-]' '{printf "%d", $1*100 + $2*10 + $3}')
+            if [ "$VER_CODE" -le 59 ]; then VER_CODE=103; fi
+          fi
+          VER_NAME="${TAG_NAME#v}"
+          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VER_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved tag=${TAG_NAME}, versionName=${VER_NAME}, versionCode=${VER_CODE}"
+
+      - name: Decode PKCS12 Android Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: ANDROID_KEYSTORE_BASE64 secret is required for in-app update signing."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          cat <<EOF > keystore.properties
+          storeFile=release.keystore
+          storeType=PKCS12
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          EOF
+
+      - name: Build & verify native R8 Release APK
+        env:
+          CI: "true"
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew :core-scraper:test :app:assembleRelease \
+            -PhekehuiTestChannel=true \
+            -PappVersionCode="${{ steps.meta.outputs.version_code }}" \
+            -PappVersionName="${{ steps.meta.outputs.version_name }}" \
+            --console=plain
+
+      - name: Verify APK signature, 16KB alignment, and package metadata
+        id: apk
+        run: |
+          APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          TAG_NAME="${{ steps.meta.outputs.tag }}"
+          APK_NAME="hekehui-${TAG_NAME}.apk"
+          mkdir -p release-artifacts
+          cp "$APK_SRC" "release-artifacts/${APK_NAME}"
+
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          echo "Using build-tools: $BUILD_TOOLS"
+          "$BUILD_TOOLS/zipalign" -c -P 16 4 "release-artifacts/${APK_NAME}"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "release-artifacts/${APK_NAME}"
+          "$BUILD_TOOLS/aapt2" dump badging "release-artifacts/${APK_NAME}" | grep -E '^package:|^application-label:'
+
+          PKG=$( "$BUILD_TOOLS/aapt2" dump badging "release-artifacts/${APK_NAME}" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" )
+          if [ "$PKG" != "cn.luoyangcampus.hekehui" ]; then
+            echo "ERROR: Unexpected packageName=$PKG (expected cn.luoyangcampus.hekehui)"
+            exit 1
+          fi
+
+          APK_SIZE=$(stat -c%s "release-artifacts/${APK_NAME}")
+          APK_SHA=$(sha256sum "release-artifacts/${APK_NAME}" | awk '{print $1}')
+          echo "apk_path=release-artifacts/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "apk_sha=${APK_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Verified ${APK_NAME}: size=${APK_SIZE}, sha256=${APK_SHA}"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: 科小喵测试版 ${{ steps.meta.outputs.tag }}（原生 Kotlin 正式架构 + 0.08 冬季UI与五栏分区）
+          make_latest: true
+          files: ${{ steps.apk.outputs.apk_path }}
+          body: |
+            ## 科小喵测试版 ${{ steps.meta.outputs.tag }}（原生 Kotlin 正式引擎直推更新）
+
+            可直接从旧版 `v0.08`（`cn.luoyangcampus.hekehui`）应用内一键检测并原位覆盖升级！
+
+            ### 核心更新
+            - **全面升级原生 Kotlin + Jetpack Compose 正式引擎**：接入官方 `kexiaomiao` 全量真实业务、Kyant0 实时液态玻璃悬浮底栏、120Hz 高刷解锁、R8 混淆瘦身与 ART Baseline Profile 启动加速。
+            - **0.08 冬季 UI 设计与五底栏功能分区**：默认「冬夜星蓝」主题（可在外观主题自由切换），`首页`（西苑/开元雪景头图 + 悬浮待办 + 4×2 常用工具 + U净/胖达生活/期末突击模式/电费/学期小报告）、`学习通`（待办/资料/进度 + 读猫横幅 + 3h DDL 强提醒）、`资料&信息`（资料库 / 校园消息 / AI 资讯 / 成绩绩点四分区）、`充电桩`（青色猫横幅 + 10 段分段容量条 + 实况岛）、`我的`（招手猫问候 + 分组设置）。
+            - **双校区 3D 校园地图升级**：多树种叶卡、400m 八道 EPDM 跑道、FIFA 纹路草坪、3D 球门篮筐围栏、Low-E 玻璃与 1024px 夜景室内贴图、512px 红砖花岗岩法线与精准屋顶对齐。
+            - **应用内持续推送**：原生版内置更新器已同步绑定 `yanm50408-ctrl/haust-campus-hub` 测试版更新清单，后续版本继续支持应用内直接推送更新。
+
+            - 包名：`cn.luoyangcampus.hekehui`
+            - 版本：`${{ steps.meta.outputs.version_name }}`（`versionCode = ${{ steps.meta.outputs.version_code }}`）
+            - SHA-256：`${{ steps.apk.outputs.apk_sha }}`
+
+      - name: Update feat/kexiaomiao-arch/update-manifest.json for direct in-app push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.meta.outputs.tag }}
+          VER_NAME: ${{ steps.meta.outputs.version_name }}
+          VER_CODE: ${{ steps.meta.outputs.version_code }}
+          APK_NAME: ${{ steps.apk.outputs.apk_name }}
+          APK_SIZE: ${{ steps.apk.outputs.apk_size }}
+          APK_SHA: ${{ steps.apk.outputs.apk_sha }}
+        run: |
+          rm -f release.keystore keystore.properties
+          rm -rf /tmp/manifest-repo
+          git clone --depth 1 --branch feat/kexiaomiao-arch "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" /tmp/manifest-repo
+          cd /tmp/manifest-repo
+
+          NOW_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/${APK_NAME}"
+
+          node -e "
+            const fs = require('fs');
+            let prevChangelog = [];
+            try {
+              const prev = JSON.parse(fs.readFileSync('update-manifest.json', 'utf8'));
+              if (Array.isArray(prev.changelog)) prevChangelog = prev.changelog;
+            } catch {}
+
+            const notes = [
+              '1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；',
+              '2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；',
+              '3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；',
+              '4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。'
+            ].join('\n');
+
+            const entry = {
+              channel: 'stable',
+              versionCode: Number(process.env.VER_CODE),
+              versionName: process.env.VER_NAME,
+              apkUrl: '${APK_URL}',
+              mirrors: [
+                'https://edgeone.gh-proxy.com/${APK_URL}',
+                'https://gh-proxy.com/${APK_URL}',
+                'https://ghfast.top/${APK_URL}'
+              ],
+              size: Number(process.env.APK_SIZE),
+              sizeBytes: Number(process.env.APK_SIZE),
+              sha256: process.env.APK_SHA,
+              publishedAt: '${NOW_ISO}',
+              notes,
+              releaseNotes: notes
+            };
+
+            const filteredPrev = prevChangelog.filter(
+              (c) => !(c && c.versionName === entry.versionName && Number(c.versionCode) === entry.versionCode)
+            );
+            const manifest = {
+              schemaVersion: 1,
+              updatedAt: '${NOW_ISO}',
+              stable: { ...entry, channel: 'stable' },
+              beta: { ...entry, channel: 'beta' },
+              changelog: [entry, ...filteredPrev].slice(0, 20)
+            };
+            fs.writeFileSync('update-manifest.json', JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+          "
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update-manifest.json
+          git commit -m "chore(release): push in-app update manifest for ${TAG_NAME}"
+          git push origin feat/kexiaomiao-arch

@@ -233,8 +233,8 @@ private class AndroidMapJsBridge(
 fun Campus3DMapView(
     repository: CampusMapRepository,
     campusId: MapCampusId,
-    viewTilt: Double = 28.0,
-    viewBearing: Double = 0.0,
+    viewTilt: Double = MapCameraMode.TILT_3D.tilt,
+    viewBearing: Double = MapCameraMode.TILT_3D.bearing,
     resetSeq: Int = 0,
     focusPoi: CampusBuildingPoi? = null,
     focusCoord: Pair<Double, Double>? = null,
@@ -407,7 +407,7 @@ fun CampusMapScreen(
     var loaded by remember { mutableStateOf<LoadedCampusGeoData?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedPoi by remember { mutableStateOf<CampusBuildingPoi?>(null) }
-    var cameraMode by rememberSaveable { mutableStateOf(MapCameraMode.TILT_25D) }
+    var cameraMode by rememberSaveable { mutableStateOf(MapCameraMode.TILT_3D) }
     var resetSequence by remember { mutableIntStateOf(0) }
     var initialBuildingPending by remember(initialBuildingHint) { mutableStateOf(!initialBuildingHint.isNullOrBlank()) }
 

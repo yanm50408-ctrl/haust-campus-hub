@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
 import cn.edu.haust.campusassistant.core.designsystem.AmbientGlassBackground
 import cn.edu.haust.campusassistant.core.designsystem.AppTab
 import cn.edu.haust.campusassistant.core.analytics.AnonymousDauTracker
@@ -95,7 +96,7 @@ import cn.edu.haust.campusassistant.feature.electricity.ElectricityScreen
 import cn.edu.haust.campusassistant.feature.electives.CourseSelectionScreen
 import cn.edu.haust.campusassistant.feature.fitness.FitnessScreen
 import cn.edu.haust.campusassistant.feature.food.FoodPickerScreen
-import cn.edu.haust.campusassistant.feature.home.HomeScreen
+import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
 import cn.edu.haust.campusassistant.feature.map.CampusMapScreen
 import cn.edu.haust.campusassistant.feature.mentors.MentorsScreen
 import cn.edu.haust.campusassistant.feature.notices.NoticesScreen
@@ -105,6 +106,7 @@ import cn.edu.haust.campusassistant.feature.profile.LocalProfileServices
 import cn.edu.haust.campusassistant.feature.profile.NewYearSplashOverlay
 import cn.edu.haust.campusassistant.feature.profile.ProfileScreen
 import cn.edu.haust.campusassistant.feature.profile.ProfileServices
+import cn.edu.haust.campusassistant.feature.resources.ResourcesHubTab
 import cn.edu.haust.campusassistant.feature.resources.ResourcesScreen
 import cn.edu.haust.campusassistant.feature.schedule.ScheduleScreen
 import cn.edu.haust.scraper.model.DataTrustLevel
@@ -121,13 +123,16 @@ import kotlinx.coroutines.launch
 fun MainShellScreen(
     themeMode: String,
     visualEffectMode: VisualEffectMode = VisualEffectMode.LIQUID_GLASS,
+    accentPaletteMode: AccentPaletteMode = AccentPaletteMode.WINTER_NIGHT,
     onboardingCompleted: Boolean = true,
+    onForceLightStatusBarChange: (Boolean) -> Unit = {},
     viewModel: MainShellViewModel = hiltViewModel(),
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
     val chaoxingSummary by viewModel.chaoxingSummary.collectAsStateWithLifecycle()
     val chargerSnapshot by viewModel.chargerSnapshot.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val selectedCampus by viewModel.selectedCampus.collectAsStateWithLifecycle()
     val activity by viewModel.activity.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsStateWithLifecycle()
     val login by viewModel.login.collectAsStateWithLifecycle()
@@ -182,6 +187,8 @@ fun MainShellScreen(
     var showElectives by rememberSaveable { mutableStateOf(false) }
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var showAutoNewYearSplash by rememberSaveable { mutableStateOf(false) }
+    var noticeUnreadCount by rememberSaveable { mutableIntStateOf(0) }
+    var requestedResourcesTab by remember { mutableStateOf<ResourcesHubTab?>(null) }
     val appContext = LocalContext.current
     var mapCampusHint by rememberSaveable { mutableStateOf<String?>(null) }
     var mapBuildingHint by rememberSaveable { mutableStateOf<String?>(null) }
@@ -270,6 +277,9 @@ fun MainShellScreen(
         showSchedule || showAcademics || showFitness || showFood || showParcels || showMentors ||
         showAssistant || showElectives || showGuide || showDiagnostics
     val homeTabActive = pager.currentPage == AppTab.HOME.ordinal
+    LaunchedEffect(homeTabActive, anySubpageOpen, showOnboarding) {
+        onForceLightStatusBarChange(homeTabActive && !anySubpageOpen && !showOnboarding)
+    }
     val shellScale by animateFloatAsState(
         targetValue = when {
             anySubpageOpen && !homeTabActive -> 0.955f
@@ -362,7 +372,7 @@ fun MainShellScreen(
                     modifier = Modifier.fillMaxSize(),
                     beyondViewportPageCount = tabs.size - 1,
                     key = { tabs[it].name },
-                    userScrollEnabled = pager.currentPage != AppTab.HOME.ordinal && !profileDetailVisible,
+                    userScrollEnabled = !profileDetailVisible,
                 ) { page ->
                     Box(
                         Modifier
@@ -379,68 +389,68 @@ fun MainShellScreen(
                     ) {
                         CompositionLocalProvider(LocalTabSwitchPageIndex provides page) {
                         when (tabs[page]) {
-                    AppTab.HOME -> HomeScreen(
+                    AppTab.HOME -> WinterHomeDashboardScreen(
                         data = data,
+                        settings = settings,
                         chaoxingSummary = chaoxingSummary,
-                        chargerSnapshot = chargerSnapshot,
+                        selectedCampus = selectedCampus,
+                        noticeUnreadCount = noticeUnreadCount,
                         today = today,
                         termStart = termStart,
                         week = week,
                         busy = busy,
                         refreshing = activity.refreshing,
                         bottomPadding = bottomPadding,
-                        campusMapRepository = viewModel.campusMapRepository,
-                        mapPaused = pager.currentPage != AppTab.HOME.ordinal || anySubpageOpen,
-                        backHandlerEnabled = pager.currentPage == AppTab.HOME.ordinal && !anySubpageOpen && !showOnboarding && !login.visible,
+                        onToggleCampus = viewModel::toggleSelectedCampus,
                         onRefresh = viewModel::refresh,
                         onLogin = viewModel::openLogin,
                         onOpenMap = {
-                            mapCampusHint = null
+                            mapCampusHint = selectedCampus.shortLabel
                             mapBuildingHint = null
                             showMap = true
                         },
+                        onOpenNoticesTab = {
+                            requestedResourcesTab = ResourcesHubTab.NOTICES
+                            scope.launch { pager.scrollToPage(AppTab.RESOURCES.ordinal) }
+                        },
+                        onOpenChaoxingTab = {
+                            scope.launch { pager.animateScrollToPage(AppTab.STUDY.ordinal) }
+                        },
+                        onOpenGradesTab = {
+                            requestedResourcesTab = ResourcesHubTab.GPA
+                            scope.launch { pager.scrollToPage(AppTab.RESOURCES.ordinal) }
+                        },
+                        onOpenChargersTab = {
+                            scope.launch { pager.scrollToPage(AppTab.CHARGERS.ordinal) }
+                        },
+                        onOpenSchedule = { showSchedule = true },
                         onOpenClassrooms = {
-                            classroomCampusHint = null
+                            classroomCampusHint = selectedCampus.shortLabel
                             classroomBuildingHint = null
                             showClassrooms = true
                         },
-                        onOpenClassroomsForBuilding = { campus, building ->
-                            classroomCampusHint = campus
-                            classroomBuildingHint = building
-                            showClassrooms = true
-                        },
-                        onOpenNotices = { showNotices = true },
-                        onOpenElectricity = { showElectricity = true },
-                        onOpenSchedule = { showSchedule = true },
                         onOpenExams = {
                             showExams = true
                             showAcademics = true
                         },
                         onOpenFitness = { showFitness = true },
                         onOpenFood = { showFood = true },
+                        onOpenAssistant = { showAssistant = true },
                         onOpenParcels = { showParcels = true },
+                        onOpenMentors = { showMentors = true },
                         onOpenUjing = {
                             if (!AlipayShortcuts.openAllowedAlipayUrl(appContext, AlipayShortcuts.UJING_ALIPAY_APP)) {
                                 scope.launch { snackbar.showSnackbar("未检测到支付宝，请先安装支付宝后重试") }
                             }
                         },
-                        onOpenMentors = { showMentors = true },
-                        onOpenAssistant = { showAssistant = true },
-                        onOpenGrades = {
-                            showExams = false
-                            showAcademics = true
+                        onOpenPanda = {
+                            if (!AlipayShortcuts.openAllowedAlipayUrl(appContext, AlipayShortcuts.ALIPAY_SCAN)) {
+                                scope.launch { snackbar.showSnackbar("请安装支付宝后使用扫一扫扫描胖达生活设备码") }
+                            }
                         },
+                        onOpenElectricity = { showElectricity = true },
                         onOpenElectives = { showElectives = true },
-                        onOpenHekehui = {
-                            scope.launch { pager.animateScrollToPage(AppTab.RESOURCES.ordinal) }
-                        },
                         onOpenGuide = { showGuide = true },
-                        onOpenChargers = {
-                            scope.launch { pager.animateScrollToPage(AppTab.CHARGERS.ordinal) }
-                        },
-                        onOpenChaoxing = {
-                            scope.launch { pager.animateScrollToPage(AppTab.STUDY.ordinal) }
-                        },
                     )
                     AppTab.STUDY -> ChaoxingScreen(
                         timetableCourseNames = data.courses.items.map { it.name }.distinct(),
@@ -450,6 +460,12 @@ fun MainShellScreen(
                     AppTab.RESOURCES -> ResourcesScreen(
                         bottomPadding = bottomPadding,
                         campusData = data,
+                        selectedCampus = selectedCampus,
+                        onToggleCampus = viewModel::toggleSelectedCampus,
+                        requestedTab = requestedResourcesTab,
+                        onRequestedTabConsumed = { requestedResourcesTab = null },
+                        noticeUnreadCount = noticeUnreadCount,
+                        onNoticeUnreadCountChange = { noticeUnreadCount = it },
                         schoolSignedIn = data.username.isNotBlank() && !data.authExpired,
                         onLogin = viewModel::openLogin,
                         onRefreshGrades = viewModel::refresh,
@@ -462,6 +478,8 @@ fun MainShellScreen(
                     )
                     AppTab.CHARGERS -> ChargersScreen(
                         bottomPadding = bottomPadding,
+                        selectedCampus = selectedCampus,
+                        onSelectCampus = viewModel::setSelectedCampus,
                         onOpenMap = { campus ->
                             mapCampusHint = campus.shortLabel
                             mapBuildingHint = null
@@ -504,8 +522,11 @@ fun MainShellScreen(
                             bottomPadding = bottomPadding,
                             themeMode = themeMode,
                             visualEffectMode = visualEffectMode,
+                            accentPaletteMode = accentPaletteMode,
+                            selectedCampus = selectedCampus,
                             onThemeModeChange = viewModel::setThemeMode,
                             onVisualEffectModeChange = viewModel::setVisualEffectMode,
+                            onAccentPaletteModeChange = viewModel::setAccentPaletteMode,
                             onReplayOnboarding = {
                                 scope.launch {
                                     pager.scrollToPage(AppTab.HOME.ordinal)

@@ -65,6 +65,8 @@ class AppPreferencesDataStore @Inject constructor(
 ) {
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val visualEffectModeKey = stringPreferencesKey("visual_effect_mode")
+    private val accentPaletteKey = stringPreferencesKey("accent_palette_mode")
+    private val selectedCampusKey = stringPreferencesKey("selected_campus_id")
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed_v1")
     private val activeUsernameKey = stringPreferencesKey("active_username")
     private val rememberPasswordKey = booleanPreferencesKey("remember_password")
@@ -82,6 +84,8 @@ class AppPreferencesDataStore @Inject constructor(
     private val defaults = AppSettings()
     private val routeModes = setOf("AUTO", "DIRECT", "WEBVPN")
     private val visualEffectModes = setOf("liquid", "glow", "low_power")
+    private val accentPalettes = setOf("iris", "apple_blue", "winter_night")
+    private val campusIds = setOf("xiyuan", "kaiyuan")
 
     val themeMode: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
         prefs[themeModeKey] ?: "system"
@@ -89,6 +93,14 @@ class AppPreferencesDataStore @Inject constructor(
 
     val visualEffectMode: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
         prefs[visualEffectModeKey]?.takeIf { it in visualEffectModes } ?: "liquid"
+    }
+
+    val accentPaletteMode: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
+        prefs[accentPaletteKey]?.takeIf { it in accentPalettes } ?: "winter_night"
+    }
+
+    val selectedCampus: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
+        prefs[selectedCampusKey]?.takeIf { it in campusIds } ?: "xiyuan"
     }
 
     val onboardingCompleted: Flow<Boolean> = context.appSettingsDataStore.data.map { prefs ->
@@ -105,6 +117,20 @@ class AppPreferencesDataStore @Inject constructor(
         val safe = if (mode in visualEffectModes) mode else "liquid"
         context.appSettingsDataStore.edit { prefs ->
             prefs[visualEffectModeKey] = safe
+        }
+    }
+
+    suspend fun setAccentPaletteMode(mode: String) {
+        val safe = if (mode in accentPalettes) mode else "winter_night"
+        context.appSettingsDataStore.edit { prefs ->
+            prefs[accentPaletteKey] = safe
+        }
+    }
+
+    suspend fun setSelectedCampus(campus: String) {
+        val safe = if (campus in campusIds) campus else "xiyuan"
+        context.appSettingsDataStore.edit { prefs ->
+            prefs[selectedCampusKey] = safe
         }
     }
 

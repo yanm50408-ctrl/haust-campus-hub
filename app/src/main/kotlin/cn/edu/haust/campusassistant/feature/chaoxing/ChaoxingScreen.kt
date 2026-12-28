@@ -117,6 +117,13 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidMorphMenuItem
 import cn.edu.haust.campusassistant.core.designsystem.LiquidPill
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
+import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
+import cn.edu.haust.campusassistant.core.designsystem.WinterFilterPill
+import cn.edu.haust.campusassistant.core.designsystem.WinterPageHeader
+import cn.edu.haust.campusassistant.core.designsystem.WinterTabItem
+import cn.edu.haust.campusassistant.core.designsystem.WinterUnderlineTabs
 import cn.edu.haust.campusassistant.core.network.SchoolAuthWebViewDialog
 import cn.edu.haust.campusassistant.data.ChaoxingSettingsState
 import cn.edu.haust.scraper.chaoxing.ChaoxingCourse
@@ -460,79 +467,51 @@ fun ChaoxingContent(
         "进度",
     )
 
-    LiquidDetailScaffold(
-        title = "学习通",
-        subtitle = subtitle,
-        modifier = modifier.background(iris.ground),
-        actions = {
-            LiquidCircleButton(
-                onClick = { if (!isRefreshing) onRefresh(section, todoFilter) },
-                contentDescription = "刷新",
-                size = 42.dp,
-            ) {
-                Icon(
-                    Icons.Outlined.Refresh,
-                    contentDescription = null,
-                    tint = if (isRefreshing) iris.iris else iris.ink,
-                    modifier = Modifier.size(19.dp).align(Alignment.Center),
-                )
-            }
-            LiquidMorphMenuButton(
-                buttonSize = 42.dp,
-                badgeDot = settings.examSafeMode || ignored.isNotEmpty(),
-                items = listOf(
-                    LiquidMorphMenuItem(
-                        label = "课程过滤与设置",
+    Box(modifier = modifier.fillMaxSize().background(iris.ground)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            WinterPageHeader(
+                title = "学习通",
+                actions = {
+                    WinterCircleIconButton(
                         icon = Icons.Outlined.Tune,
-                        badge = ignored.size.takeIf { it > 0 }?.let { "已蔽 $it" },
+                        contentDescription = "学习通设置",
+                        active = settings.examSafeMode || ignored.isNotEmpty(),
                         onClick = { settingsOpen = true },
-                    ),
-                    LiquidMorphMenuItem(
-                        label = "打开学习通 App",
-                        icon = Icons.Outlined.OpenInNew,
-                        onClick = onLaunchApp,
-                    ),
-                    LiquidMorphMenuItem(
-                        label = "考试安全模式",
-                        icon = Icons.Outlined.Shield,
-                        badge = if (settings.examSafeMode) "已开" else "关闭",
-                        selected = settings.examSafeMode,
-                        dividerBefore = true,
-                        onClick = { onToggleExamSafeMode(!settings.examSafeMode) },
-                    ),
-                    LiquidMorphMenuItem(
-                        label = if (loggedIn) "重新登录学习通" else "登录学习通",
-                        icon = Icons.Outlined.Login,
-                        onClick = onLogin,
-                    ),
-                ),
-            )
-        },
-        headerExtra = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                navigation?.invoke(this)
-                if (loggedIn) {
-                    LiquidSegmentedControl(
-                        items = labels,
-                        selectedIndex = section.ordinal,
-                        onSelect = { section = ChaoxingSection.entries[it] },
-                        modifier = Modifier.fillMaxWidth(),
                     )
-                }
+                    WinterCircleIconButton(
+                        icon = Icons.Outlined.Refresh,
+                        contentDescription = "刷新学习通",
+                        active = isRefreshing,
+                        onClick = { if (!isRefreshing) onRefresh(section, todoFilter) },
+                    )
+                },
+            )
+            navigation?.invoke(this)
+            if (loggedIn) {
+                WinterUnderlineTabs(
+                    tabs = listOf(
+                        WinterTabItem("待办", badge = todos.size.takeIf { it > 0 }),
+                        WinterTabItem("课程资料", badge = state.downloadHistory.size.takeIf { it > 0 }),
+                        WinterTabItem("学习进度"),
+                    ),
+                    selectedIndex = section.ordinal,
+                    onSelect = { section = ChaoxingSection.entries[it] },
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                )
+                Spacer(Modifier.height(12.dp))
             }
-        },
-    ) { insets ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(
-                start = IrisDimens.SidePadding,
-                end = IrisDimens.SidePadding,
-                top = insets.calculateTopPadding() + 10.dp,
-                bottom = bottomPadding + 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = 4.dp,
+                    bottom = bottomPadding + 20.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             if (settings.examSafeMode) {
                 item(key = "banner_exam_safe") {
                     StatusBanner(
@@ -593,6 +572,16 @@ fun ChaoxingContent(
             }
 
             if (!loggedIn) {
+                item(key = "winter_study_connect_banner") {
+                    WinterCatHeroBanner(
+                        scene = WinterCatScene.STUDY,
+                        eyebrow = "超星学习通",
+                        eyebrowIcon = Icons.Outlined.Timer,
+                        headline = "连接超星学习通",
+                        subtitle = if (state.authExpired) "登录会话已过期 · 点击重新验证同步" else "自动汇总作业 DDL、考试倒计时、课件与进度",
+                        onClick = if (!settings.examSafeMode && !state.loggingOut) onLogin else null,
+                    )
+                }
                 item(key = "connect_card") {
                     ChaoxingConnectCard(
                         loading = state.loading,
@@ -604,13 +593,40 @@ fun ChaoxingContent(
                 }
             } else if (section == ChaoxingSection.TODO && todoFilter == ChaoxingTodoFilter.ALL && criticalDdl == null) {
                 item(key = "hero_card") {
-                    ChaoxingHeroCard(
-                        hero = hero,
-                        totalTodos = todos.size,
-                        updating = state.loading || state.activitiesLoading,
-                        nowMs = nowMs,
-                        onClick = { hero?.let { onOpenUrl(it.url, it.title) } },
-                    )
+                    val activeHero = hero
+                    if (activeHero != null) {
+                        val mins = activeHero.minutes
+                        val (bigVal, bigUnit) = when {
+                            mins == null -> todos.size.toString() to "项待办"
+                            mins >= 24 * 60 -> ((mins + 24 * 60 - 1) / (24 * 60)).toString() to "天"
+                            mins >= 60 -> ((mins + 59) / 60).toString() to "小时"
+                            else -> mins.coerceAtLeast(1).toString() to "分钟"
+                        }
+                        val eyebrowText = when (activeHero.kind) {
+                            ChaoxingTodoKind.EXAM -> "距离下场考试"
+                            ChaoxingTodoKind.WORK -> "距离最近作业截止"
+                            ChaoxingTodoKind.ACTIVITY -> "正在进行课堂活动"
+                        }
+                        WinterCatHeroBanner(
+                            scene = WinterCatScene.STUDY,
+                            eyebrow = eyebrowText,
+                            eyebrowIcon = Icons.Outlined.Timer,
+                            bigValue = bigVal,
+                            bigUnit = bigUnit,
+                            subtitle = listOf(activeHero.course, activeHero.title).filter { it.isNotBlank() }.joinToString(" · "),
+                            onClick = { onOpenUrl(activeHero.url, activeHero.title) },
+                        )
+                    } else {
+                        WinterCatHeroBanner(
+                            scene = WinterCatScene.STUDY,
+                            eyebrow = "学习通待办",
+                            eyebrowIcon = Icons.Outlined.Timer,
+                            bigValue = "0",
+                            bigUnit = "项",
+                            subtitle = "本周待办已全部完成 · 点击刷新检查新任务",
+                            onClick = { if (!isRefreshing) onRefresh(section, todoFilter) },
+                        )
+                    }
                 }
             }
 
@@ -629,9 +645,9 @@ fun ChaoxingContent(
                                     Triple(ChaoxingTodoFilter.ACTIVITY, "活动", ongoingActivities.size),
                                 )
                                 filters.forEach { (filter, label, count) ->
-                                    LiquidChip(
-                                        text = label,
-                                        badge = count.toString(),
+                                    WinterFilterPill(
+                                        label = label,
+                                        badge = count.takeIf { it > 0 }?.toString(),
                                         selected = todoFilter == filter,
                                         onClick = { todoFilter = filter },
                                     )
@@ -1262,6 +1278,7 @@ fun ChaoxingContent(
                         )
                     }
                 }
+            }
             }
         }
 

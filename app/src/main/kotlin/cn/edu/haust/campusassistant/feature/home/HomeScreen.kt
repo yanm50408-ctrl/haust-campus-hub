@@ -185,6 +185,7 @@ fun HomeScreen(
     onOpenFood: () -> Unit = {},
     onOpenParcels: () -> Unit = {},
     onOpenUjing: () -> Unit = {},
+    onOpenPanda: () -> Unit = {},
     onOpenMentors: () -> Unit = {},
     onOpenAssistant: () -> Unit = {},
     onOpenGrades: () -> Unit = onOpenExams,
@@ -229,9 +230,9 @@ fun HomeScreen(
     val exams = remember(data.exams.items) { examOccurrences(data.exams.items) }
     val nextExam = exams.firstOrNull { it.isUpcoming(now) }
 
-    // 1:1 Legacy Home state: map-first by default, sheet slides up full-screen on swipe or tap
+    // 1:1 Legacy Home state: map-first in high-detail 3D PBR mode, sheet slides up on swipe or tap
     var campusId by rememberSaveable { mutableStateOf(MapCampusId.KAIYUAN) }
-    var cameraMode by rememberSaveable { mutableStateOf(MapCameraMode.TILT_25D) }
+    var cameraMode by rememberSaveable { mutableStateOf(MapCameraMode.TILT_3D) }
     var resetSeq by remember { mutableIntStateOf(0) }
     var focusCoord by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var focusCoordSeq by remember { mutableIntStateOf(0) }
@@ -1209,6 +1210,7 @@ fun HomeScreen(
                             onOpenFood = onOpenFood,
                             onOpenParcels = onOpenParcels,
                             onOpenUjing = onOpenUjing,
+                            onOpenPanda = onOpenPanda,
                             onOpenMentors = onOpenMentors,
                             onOpenAssistant = onOpenAssistant,
                             onOpenNotices = onOpenNotices,

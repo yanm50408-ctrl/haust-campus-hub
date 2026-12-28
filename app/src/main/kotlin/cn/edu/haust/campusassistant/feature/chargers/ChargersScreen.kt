@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.CircularProgressIndicator
@@ -81,6 +82,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import cn.edu.haust.campusassistant.core.designsystem.IosDivider
 import cn.edu.haust.campusassistant.core.designsystem.IrisCard
 import cn.edu.haust.campusassistant.core.designsystem.IrisDimens
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
@@ -92,6 +94,17 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
 import cn.edu.haust.campusassistant.core.designsystem.LiquidPill
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
+import cn.edu.haust.campusassistant.core.designsystem.WinterCampusChip
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
+import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
+import cn.edu.haust.campusassistant.core.designsystem.WinterFilterPill
+import cn.edu.haust.campusassistant.core.designsystem.WinterPageHeader
+import cn.edu.haust.campusassistant.core.designsystem.WinterPanel
+import cn.edu.haust.campusassistant.core.designsystem.WinterSearchBar
+import cn.edu.haust.campusassistant.core.designsystem.WinterSegmentedCapacityBar
+import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
+import androidx.compose.ui.unit.sp
 import cn.edu.haust.campusassistant.data.ChargerAnnouncement
 import cn.edu.haust.campusassistant.feature.profile.ContributorSupportHeaderPill
 import cn.edu.haust.campusassistant.feature.profile.SponsorRecipient
@@ -136,6 +149,8 @@ private fun ChargerSiteRow.campus(): MapCampusId {
 @Composable
 fun ChargersScreen(
     bottomPadding: Dp,
+    selectedCampus: MapCampusId? = null,
+    onSelectCampus: ((MapCampusId) -> Unit)? = null,
     onOpenMap: (MapCampusId) -> Unit,
     onLocateStation: (campus: MapCampusId, buildingName: String) -> Unit = { campus, _ -> onOpenMap(campus) },
     viewModel: ChargersViewModel = hiltViewModel(),
@@ -165,6 +180,8 @@ fun ChargersScreen(
     ChargersPage(
         state = state,
         bottomPadding = bottomPadding,
+        syncedCampus = selectedCampus,
+        onSyncCampus = onSelectCampus,
         onRefresh = {
             viewModel.refresh(poll = false)
             scope.launch { viewModel.pollWatches() }
@@ -196,6 +213,8 @@ fun ChargersContent(
         bottomPadding = bottomPadding,
         initialFilter = initialFilter,
         modifier = modifier,
+        syncedCampus = null,
+        onSyncCampus = null,
         onRefresh = onRefresh,
         onToggleFavorite = onToggleFavorite,
         onToggleWatch = {},
@@ -212,6 +231,8 @@ private fun ChargersPage(
     bottomPadding: Dp,
     initialFilter: String = "all",
     modifier: Modifier = Modifier,
+    syncedCampus: MapCampusId? = null,
+    onSyncCampus: ((MapCampusId) -> Unit)? = null,
     onRefresh: () -> Unit,
     onToggleFavorite: (String) -> Unit,
     onToggleWatch: (ChargerSiteRow) -> Unit,
@@ -221,12 +242,25 @@ private fun ChargersPage(
     onOpenMap: (MapCampusId) -> Unit,
 ) {
     val iris = IrisKeepsake.palette
+    val colors = rememberWinterColors()
     val dark = LocalIsDarkTheme.current
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("haust_charger_ui", Context.MODE_PRIVATE) }
     var campus by rememberSaveable {
         val saved = preferences.getString("campus", null)
-        mutableStateOf(ChargerCampus.entries.firstOrNull { it.name == saved } ?: ChargerCampus.KAIYUAN)
+        mutableStateOf(
+            when (syncedCampus) {
+                MapCampusId.XIYUAN -> ChargerCampus.XIYUAN
+                MapCampusId.KAIYUAN -> ChargerCampus.KAIYUAN
+                null -> ChargerCampus.entries.firstOrNull { it.name == saved } ?: ChargerCampus.XIYUAN
+            },
+        )
+    }
+    LaunchedEffect(syncedCampus) {
+        if (syncedCampus != null && campus != ChargerCampus.ALL) {
+            val target = if (syncedCampus == MapCampusId.XIYUAN) ChargerCampus.XIYUAN else ChargerCampus.KAIYUAN
+            if (campus != target) campus = target
+        }
     }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(initialFilter) }
@@ -272,83 +306,64 @@ private fun ChargersPage(
         } else sorted
     }
 
-    LiquidDetailScaffold(
-        title = "充电桩",
-        subtitle = if (snap.error != null && snap.rows.isEmpty()) "暂未取得站点数据"
-            else "空闲 $freePorts / $totalPorts · ${filteredRows.size} 座站点",
-        modifier = modifier.background(iris.ground),
-        actions = {
-            ContributorSupportHeaderPill(
-                recipient = SponsorRecipient.QIANZE,
-                onToast = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
-            )
-            LiquidCircleButton(
-                onClick = { onOpenMap(campus.mapCampus ?: MapCampusId.KAIYUAN) },
-                contentDescription = "在 3D 地图查看充电桩",
-                size = 38.dp,
-            ) {
-                Icon(Icons.Outlined.Map, null, Modifier.align(Alignment.Center).size(18.dp), tint = iris.iris)
-            }
-            LiquidCircleButton(
-                onClick = { if (!state.refreshing) onRefresh() },
-                contentDescription = "刷新充电桩",
-                size = 38.dp,
-            ) {
-                if (state.refreshing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center).size(17.dp),
-                        color = iris.iris,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        Icons.Outlined.Refresh, null,
-                        modifier = Modifier.align(Alignment.Center).size(18.dp),
-                        tint = iris.ink,
-                    )
-                }
-            }
-        },
-        headerExtra = {
-            ChargerSearch(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = if (campus == ChargerCampus.XIYUAN) "搜索楼栋，如 西苑3号楼 / 9号公寓"
-                    else "搜索楼栋，如 乾园8 / 菁园",
-            )
-        },
-    ) { insets ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = IrisDimens.SidePadding,
-                end = IrisDimens.SidePadding,
-                top = insets.calculateTopPadding() + 10.dp,
-                bottom = bottomPadding + 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "service_announcement") {
-                ChargerAnnouncementCarousel(
-                    announcements = state.announcements,
-                    onOpenLink = { url ->
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }.onFailure {
-                            Toast.makeText(context, "无法打开链接", Toast.LENGTH_SHORT).show()
+    Column(modifier = modifier.fillMaxSize().background(iris.ground)) {
+        WinterPageHeader(
+            title = "充电桩",
+            actions = {
+                WinterCampusChip(
+                    campusId = campus.mapCampus ?: (syncedCampus ?: MapCampusId.XIYUAN),
+                    allCampusesLabel = if (campus == ChargerCampus.ALL) "全校站点" else null,
+                    onToggle = {
+                        val next = when (campus) {
+                            ChargerCampus.XIYUAN -> ChargerCampus.KAIYUAN
+                            ChargerCampus.KAIYUAN -> ChargerCampus.ALL
+                            ChargerCampus.ALL -> ChargerCampus.XIYUAN
                         }
+                        campus = next
+                        preferences.edit().putString("campus", next.name).apply()
+                        next.mapCampus?.let { onSyncCampus?.invoke(it) }
                     },
                 )
-            }
-            item(key = "campus_filter") {
-                LiquidSegmentedControl(
-                    items = ChargerCampus.entries.map { it.label },
-                    selectedIndex = campus.ordinal,
-                    onSelect = { index ->
-                        campus = ChargerCampus.entries[index]
-                        preferences.edit().putString("campus", campus.name).apply()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                WinterCircleIconButton(
+                    icon = Icons.Outlined.Map,
+                    contentDescription = "在 3D 地图查看充电桩",
+                    onClick = { onOpenMap(campus.mapCampus ?: (syncedCampus ?: MapCampusId.KAIYUAN)) },
+                )
+                WinterCircleIconButton(
+                    icon = Icons.Outlined.Refresh,
+                    contentDescription = "刷新充电桩",
+                    active = state.refreshing,
+                    onClick = { if (!state.refreshing) onRefresh() },
+                )
+            },
+        )
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(
+                start = 18.dp,
+                end = 18.dp,
+                top = 2.dp,
+                bottom = bottomPadding + 20.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item(key = "charge_hero_banner") {
+                val updateHint = when {
+                    snap.localCache && snap.rows.isNotEmpty() -> "离线缓存"
+                    snap.error != null && snap.rows.isEmpty() -> "暂未取得数据"
+                    snap.stale -> "服务端缓存"
+                    snap.ageSec != null -> "${snap.ageSec}s 前更新"
+                    else -> "实时遥测"
+                }
+                WinterCatHeroBanner(
+                    scene = WinterCatScene.CHARGE,
+                    eyebrow = "空闲接口",
+                    eyebrowIcon = Icons.Outlined.Bolt,
+                    bigValue = freePorts.toString(),
+                    bigUnit = "/ $totalPorts",
+                    subtitle = "$stationCount 个站点 · $deviceCount 台设备 · $updateHint",
+                    onClick = { onOpenMap(campus.mapCampus ?: (syncedCampus ?: MapCampusId.KAIYUAN)) },
                 )
             }
 
@@ -366,8 +381,8 @@ private fun ChargersPage(
                 item(key = "cache_notice") {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = iris.hueApricot.copy(alpha = 0.14f),
-                        border = BorderStroke(0.8.dp, iris.hueApricot.copy(alpha = 0.3f)),
+                        color = colors.amber.copy(alpha = 0.14f),
+                        border = BorderStroke(0.8.dp, colors.amber.copy(alpha = 0.3f)),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
@@ -384,11 +399,68 @@ private fun ChargersPage(
                 }
             }
 
-            if (favFreeRows.isNotEmpty()) {
+            item(key = "charge_search") {
+                WinterSearchBar(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = if (campus == ChargerCampus.XIYUAN) "搜索楼栋、站点或运营商（如 西苑3号楼）"
+                    else "搜索楼栋、站点或运营商（如 乾园8 / 菁园）",
+                )
+            }
+
+            item(key = "filters_and_sort") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val options = listOf("all" to "全部", "free" to "有空闲", "fav" to "收藏") +
+                            ChargerCore.PROVIDER_ORDER.map { it to ChargerCore.providerLabel(it) }
+                        options.forEach { (key, label) ->
+                            WinterFilterPill(
+                                label = label,
+                                badge = if (key == "fav" && favKeys.isNotEmpty()) favKeys.size.toString() else null,
+                                selected = filter == key,
+                                onClick = { filter = key },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) {
+                                val modes = ChargerSortMode.entries
+                                sortMode = modes[(sortMode.ordinal + 1) % modes.size]
+                            }
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.SwapVert,
+                            contentDescription = "切换排序",
+                            tint = iris.grey,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = sortMode.label,
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                            color = iris.grey,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            if (favFreeRows.isNotEmpty() && filter != "fav") {
                 item(key = "fav_free_banner") {
-                    IrisCard(onClick = { filter = "fav" }, modifier = Modifier.fillMaxWidth()) {
+                    WinterPanel(onClick = { filter = "fav" }) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -396,94 +468,26 @@ private fun ChargersPage(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(iris.hueTeal.copy(alpha = 0.15f)),
+                                    .background(colors.mint.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Icons.Outlined.Bolt, null, tint = iris.hueTeal, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Bolt, null, tint = colors.mint, modifier = Modifier.size(18.dp))
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("你收藏的站点现在有空闲", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
+                                Text("收藏站点当前有空闲", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
                                 val names = favFreeRows.take(2).joinToString("、") { it.name } +
                                     if (favFreeRows.size > 2) " 等 ${favFreeRows.size} 处" else ""
                                 Text("$names · 共 $favFreePorts 个空闲口", style = MaterialTheme.typography.bodySmall, color = iris.grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Icon(Icons.Rounded.ChevronRight, null, tint = iris.faint, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.ChevronRight, null, tint = colors.dim, modifier = Modifier.size(18.dp))
                         }
                     }
-                }
-            }
-
-            item(key = "kpi_grid") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KpiCard(stationCount.toString(), "充电站", iris.ink, Modifier.weight(1f))
-                    KpiCard(totalPorts.toString(), "总接口", iris.ink, Modifier.weight(1f))
-                    KpiCard(freePorts.toString(), "空闲中", chargerIdleInk(), Modifier.weight(1f))
-                    KpiCard(chargingPorts.toString(), "充电中", iris.iris, Modifier.weight(1f))
-                }
-            }
-
-            item(key = "telemetry") {
-                val dotColor = when {
-                    snap.error != null -> MaterialTheme.colorScheme.error
-                    snap.stale -> iris.hueApricot
-                    snap.rows.isEmpty() && snap.syncedAt.isNullOrBlank() -> iris.grey
-                    else -> chargerIdleInk()
-                }
-                val label = when {
-                    snap.localCache && snap.rows.isNotEmpty() -> "本地离线缓存"
-                    snap.error != null -> "同步失败"
-                    snap.stale -> "服务端缓存延迟"
-                    snap.rows.isEmpty() && snap.syncedAt.isNullOrBlank() -> "等待站点同步"
-                    else -> "电桩遥测在线"
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-                        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = iris.body)
-                        if (!snap.localCache && snap.ageSec != null) {
-                            Text("· ${snap.ageSec}s 前采集", style = MaterialTheme.typography.labelSmall, color = iris.grey)
-                        }
-                    }
-                    Text("$deviceCount 台设备", style = MaterialTheme.typography.labelSmall, color = iris.grey)
-                }
-            }
-
-            item(key = "filters_and_sort") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val options = listOf("fav" to "常用收藏", "all" to "全部", "free" to "仅空闲") +
-                            ChargerCore.PROVIDER_ORDER.map { it to ChargerCore.providerLabel(it) }
-                        options.forEach { (key, label) ->
-                            val selected = filter == key
-                            LiquidChip(
-                                text = label,
-                                selected = selected,
-                                onClick = { filter = key },
-                                accentColor = if (selected && dark) LightIrisPalette.iris else Color.Unspecified,
-                                badge = if (key == "fav" && favKeys.isNotEmpty()) favKeys.size.toString() else null,
-                            )
-                        }
-                    }
-
-                    LiquidSegmentedControl(
-                        items = ChargerSortMode.entries.map { "按${it.label}" },
-                        selectedIndex = sortMode.ordinal,
-                        onSelect = { sortMode = ChargerSortMode.entries[it] },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
 
             if (filteredRows.isEmpty()) {
                 item(key = "empty") {
-                    IrisCard(Modifier.fillMaxWidth()) {
+                    WinterPanel {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -497,7 +501,7 @@ private fun ChargersPage(
                             )
                             Text(
                                 text = if (snap.rows.isEmpty()) "点击右上角刷新充电站数据。"
-                                    else "可切换校区或运营商筛选，或清空关键词。",
+                                else "可切换校区、运营商筛选，或清空搜索关键词。",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = iris.grey,
                             )
@@ -518,6 +522,19 @@ private fun ChargersPage(
                         onShare = { shareStation(context, row, snap.localCache || snap.stale) },
                     )
                 }
+            }
+
+            item(key = "service_announcement") {
+                ChargerAnnouncementCarousel(
+                    announcements = state.announcements,
+                    onOpenLink = { url ->
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.onFailure {
+                            Toast.makeText(context, "无法打开链接", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
             }
         }
     }
@@ -632,98 +649,127 @@ private fun StationCard(
     onShare: () -> Unit,
 ) {
     val iris = IrisKeepsake.palette
-    val idle = chargerIdleInk()
-    val busy = chargerBusyInk()
-    val providerTint = when (row.provider) {
-        "zzsx" -> iris.hueIris
-        "cdz" -> iris.hueBlue
-        "leyaoyao" -> iris.hueTeal
-        "isfdz" -> iris.hueApricot
-        else -> iris.hueNeutral
+    val colors = rememberWinterColors()
+    val freeRatio = if (row.totalPorts > 0) row.freePorts.toFloat() / row.totalPorts else 0f
+    val statusColor = when {
+        row.totalPorts <= 0 || row.freePorts <= 0 -> colors.coral
+        freeRatio < 0.25f -> colors.amber
+        else -> colors.mint
     }
-    val occupancy = ChargerCore.occupancyPercent(row.totalPorts, row.freePorts)
-    val occupancyColor = when {
-        row.totalPorts <= 0 -> iris.grey
-        row.freePorts <= 0 -> MaterialTheme.colorScheme.error
-        occupancy >= 90 -> busy
-        else -> idle
+    val statusLabel = when {
+        row.totalPorts <= 0 || row.freePorts <= 0 -> "已满"
+        freeRatio < 0.25f -> "紧张"
+        else -> "充足"
     }
-    val shape = CouiShape(20.dp, 2.5f)
 
-    IrisCard(modifier = Modifier.fillMaxWidth(), shape = shape) {
-        Column(Modifier.fillMaxWidth().clip(shape)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f).clickable(role = Role.Button, onClick = onClick)
-                        .padding(vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        row.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        SocketBadge(row.providerName, providerTint, ink = iris.body)
-                        Icon(Icons.Outlined.LocationOn, null, tint = iris.grey, modifier = Modifier.size(13.dp))
-                        Text(
-                            ChargerCore.distanceLabel(row.distanceMeters),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            color = iris.grey,
-                        )
-                    }
-                }
-                FavoriteStation(favorited, onToggleFavorite)
-            }
+    WinterPanel {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(start = 16.dp, end = 12.dp, top = 13.dp, bottom = 14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    SocketBadge("空闲 ${row.freePorts}", if (row.freePorts > 0) idle else iris.grey)
-                    SocketBadge("充电中 ${row.chargingPorts}", busy)
-                    Text(
-                        "共 ${row.totalPorts} 口",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        color = iris.grey,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = row.name,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = iris.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = row.providerName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = iris.grey,
+                            )
+                            Text("·", style = MaterialTheme.typography.labelSmall, color = colors.dim)
+                            Icon(Icons.Outlined.LocationOn, null, tint = iris.grey, modifier = Modifier.size(13.dp))
+                            Text(
+                                text = ChargerCore.distanceLabel(row.distanceMeters),
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = iris.grey,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onToggleFavorite),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (favorited) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (favorited) "取消收藏" else "收藏站点",
+                            tint = if (favorited) colors.coral else colors.dim,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
                 }
-                Box(Modifier.fillMaxWidth().height(5.dp).background(iris.chip, CircleShape)) {
-                    Box(Modifier.fillMaxWidth(occupancy / 100f).fillMaxHeight().background(occupancyColor, CircleShape))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = row.freePorts.toString(),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = statusColor,
+                        )
+                        Text(
+                            text = "空闲 / ${row.totalPorts} 接口 · 充电中 ${row.chargingPorts}",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.5.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = iris.grey,
+                            modifier = Modifier.padding(bottom = 3.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(statusColor.copy(alpha = 0.14f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    ) {
+                        Text(
+                            text = statusLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = statusColor,
+                        )
+                    }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = listOfNotNull(row.zoneLabel, "${row.deviceCount} 台设备").joinToString(" · "),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        color = iris.grey,
-                    )
-                    Text(
-                        ChargerCore.occupancyHint(row),
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.SemiBold,
-                        color = occupancyColor,
-                    )
-                }
+
+                WinterSegmentedCapacityBar(
+                    free = row.freePorts,
+                    total = row.totalPorts,
+                    accentColor = statusColor,
+                )
             }
-            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = iris.hairline, thickness = 0.6.dp)
+
+            IosDivider(startIndent = 16.dp, endIndent = 16.dp)
+
             StationActions(
                 watched = watched,
                 busy = watchBusyKey != null,
@@ -731,7 +777,7 @@ private fun StationCard(
                 onToggleWatch = onToggleWatch,
                 onNavigate = onNavigate,
                 onShare = onShare,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             )
         }
     }

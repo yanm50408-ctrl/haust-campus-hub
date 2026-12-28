@@ -74,22 +74,70 @@ private val DarkColors = darkColorScheme(
     error = DarkIrisPalette.hueRose,
 )
 
+private fun lightColorsFor(p: IrisPalette) = lightColorScheme(
+    primary = p.iris,
+    onPrimary = Color.White,
+    primaryContainer = p.irisTint.copy(alpha = 0.16f),
+    onPrimaryContainer = p.iris,
+    secondary = p.hueTeal,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD9F3F5),
+    onSecondaryContainer = Color(0xFF0E4449),
+    background = p.ground,
+    onBackground = p.ink,
+    surface = p.card,
+    onSurface = p.ink,
+    surfaceContainerLow = p.card,
+    surfaceContainer = p.groundTop,
+    surfaceTint = p.iris,
+    surfaceVariant = p.chip,
+    onSurfaceVariant = p.grey,
+    outline = p.outline,
+    outlineVariant = p.hairline,
+    error = p.hueRose,
+)
+
+private fun darkColorsFor(p: IrisPalette) = darkColorScheme(
+    primary = p.iris,
+    onPrimary = Color(0xFF0F1018),
+    primaryContainer = p.washTop,
+    onPrimaryContainer = Color(0xFFEAEFFF),
+    secondary = p.hueTeal,
+    onSecondary = Color(0xFF062529),
+    secondaryContainer = Color(0xFF173D42),
+    onSecondaryContainer = Color(0xFFC5F2F5),
+    background = p.ground,
+    onBackground = p.ink,
+    surface = p.card,
+    onSurface = p.ink,
+    surfaceContainerLow = p.card,
+    surfaceContainer = p.chipGround,
+    surfaceTint = p.iris,
+    surfaceVariant = p.chip,
+    onSurfaceVariant = p.grey,
+    outline = p.outline,
+    outlineVariant = p.hairline,
+    error = p.hueRose,
+)
+
 @Composable
 fun KeXiaoMiaoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     visualEffectMode: VisualEffectMode = VisualEffectMode.LIQUID_GLASS,
+    accentPaletteMode: AccentPaletteMode = AccentPaletteMode.IRIS,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val irisPalette = resolveIrisPalette(darkTheme, accentPaletteMode)
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColors
-        else -> LightColors
+        accentPaletteMode == AccentPaletteMode.IRIS -> if (darkTheme) DarkColors else LightColors
+        darkTheme -> darkColorsFor(irisPalette)
+        else -> lightColorsFor(irisPalette)
     }
-    val irisPalette = if (darkTheme) DarkIrisPalette else LightIrisPalette
     val couiColors = CouiColorScheme(
         accent = irisPalette.iris,
         onAccent = Color.White,

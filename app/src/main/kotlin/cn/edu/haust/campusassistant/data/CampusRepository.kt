@@ -421,6 +421,9 @@ class CampusRepository @Inject constructor(
         pendingSilentInteractive = null
         preferences.clearElectricityBalanceCache()
         ExamDismissStore.clearAll(appContext)
+        appContext.getSharedPreferences("home_drawer", Context.MODE_PRIVATE).edit().remove(
+            cn.edu.haust.campusassistant.feature.home.EXAM_SPRINT_KEY,
+        ).apply()
         parcelStore.clearForLogout()
         CampusWidgetStore.clearForLogout(appContext)
         CourseAlarmScheduler.clearForLogout(appContext)

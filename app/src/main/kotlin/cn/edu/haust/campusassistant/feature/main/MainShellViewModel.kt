@@ -94,6 +94,9 @@ class MainShellViewModel @Inject constructor(
     val chaoxingSummary = chaoxingRepository.summary
     val chargerSnapshot = chargerRepository.snapshot
     val settings = repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    val selectedCampus = preferences.selectedCampus
+        .map { if (it == "kaiyuan") cn.edu.haust.scraper.campusmap.MapCampusId.KAIYUAN else cn.edu.haust.scraper.campusmap.MapCampusId.XIYUAN }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, cn.edu.haust.scraper.campusmap.MapCampusId.XIYUAN)
     val pendingRoute = push.pendingRoute
     val hideFromRecents = push.changes.map { push.hideFromRecents }
         .stateIn(viewModelScope, SharingStarted.Eagerly, push.hideFromRecents)
@@ -430,6 +433,14 @@ class MainShellViewModel @Inject constructor(
     private var startupUpdateChecked = false
 
     private fun checkAppUpdate(automatic: Boolean) {
+        if (BuildConfig.IS_TEST_PREVIEW) {
+            if (!automatic) {
+                updateState.value = ProfileUpdateState(
+                    message = "当前为独立签名测试版 v${BuildConfig.VERSION_NAME}，请在测试版 Release 渠道获取更新",
+                )
+            }
+            return
+        }
         if (updateState.value.checking || updateState.value.installing) return
         if (automatic && startupUpdateChecked) return
         if (automatic) startupUpdateChecked = true
@@ -488,6 +499,23 @@ class MainShellViewModel @Inject constructor(
 
     fun setVisualEffectMode(mode: cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode) =
         updateSettings(requiresStableAccount = false) { preferences.setVisualEffectMode(mode.key) }
+
+    fun setAccentPaletteMode(mode: cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode) =
+        updateSettings(requiresStableAccount = false) { preferences.setAccentPaletteMode(mode.key) }
+
+    fun setSelectedCampus(campus: cn.edu.haust.scraper.campusmap.MapCampusId) =
+        updateSettings(requiresStableAccount = false) {
+            preferences.setSelectedCampus(if (campus == cn.edu.haust.scraper.campusmap.MapCampusId.KAIYUAN) "kaiyuan" else "xiyuan")
+        }
+
+    fun toggleSelectedCampus() {
+        val next = if (selectedCampus.value == cn.edu.haust.scraper.campusmap.MapCampusId.XIYUAN) {
+            cn.edu.haust.scraper.campusmap.MapCampusId.KAIYUAN
+        } else {
+            cn.edu.haust.scraper.campusmap.MapCampusId.XIYUAN
+        }
+        setSelectedCampus(next)
+    }
 
     fun setOnboardingCompleted(completed: Boolean) =
         updateSettings(requiresStableAccount = false) { preferences.setOnboardingCompleted(completed) }

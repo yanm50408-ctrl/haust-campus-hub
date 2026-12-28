@@ -1,6 +1,9 @@
 package cn.edu.haust.campusassistant.feature.profile
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +38,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.ElectricBolt
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Notifications
@@ -83,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import cn.edu.haust.campusassistant.BuildConfig
 import cn.edu.haust.campusassistant.core.database.AppSettings
+import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
 import cn.edu.haust.campusassistant.core.designsystem.AmbientGlassBackground
 import cn.edu.haust.campusassistant.core.designsystem.FluidSubpageOverlay
 import cn.edu.haust.campusassistant.core.designsystem.IosDivider
@@ -96,9 +101,20 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
 import cn.edu.haust.campusassistant.core.designsystem.LocalLiquidBackdrop
 import cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
+import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
+import cn.edu.haust.campusassistant.core.designsystem.WinterIconTile
+import cn.edu.haust.campusassistant.core.designsystem.WinterPageHeader
+import cn.edu.haust.campusassistant.core.designsystem.WinterPanel
+import cn.edu.haust.campusassistant.core.designsystem.WinterSearchBar
 import cn.edu.haust.campusassistant.core.designsystem.rememberOpticalBackdrop
+import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
 import cn.edu.haust.campusassistant.core.network.RouteMode
 import cn.edu.haust.campusassistant.data.CampusSnapshot
+import cn.edu.haust.scraper.campusmap.MapCampusId
+import java.time.LocalTime
+import androidx.compose.ui.unit.sp
 import com.itos.coui.shape.CouiShape
 import com.kyant.backdrop.backdrops.layerBackdrop
 
@@ -144,8 +160,11 @@ fun ProfileScreen(
     bottomPadding: Dp,
     themeMode: String,
     visualEffectMode: VisualEffectMode = VisualEffectMode.LIQUID_GLASS,
+    accentPaletteMode: AccentPaletteMode = AccentPaletteMode.WINTER_NIGHT,
+    selectedCampus: MapCampusId = MapCampusId.XIYUAN,
     onThemeModeChange: (String) -> Unit,
     onVisualEffectModeChange: (VisualEffectMode) -> Unit = {},
+    onAccentPaletteModeChange: (AccentPaletteMode) -> Unit = {},
     onReplayOnboarding: () -> Unit = {},
     onPreviewNewYearSplash: () -> Unit = {},
     onLogin: () -> Unit,
@@ -170,6 +189,7 @@ fun ProfileScreen(
     val iris = IrisKeepsake.palette
     val services = LocalProfileServices.current
     val listState = rememberLazyListState()
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var activeModal by rememberSaveable { mutableStateOf(initialModal) }
     var updateOpenedFromAbout by rememberSaveable { mutableStateOf(false) }
@@ -270,6 +290,10 @@ fun ProfileScreen(
                 onClick = { open(ProfileModal.DDL) }, keywords = "超星 截止 作业 强提醒",
             ),
             ProfileRowModel(
+                ProfileGroup.CAMPUS, "宿舍与空调电费", Icons.Rounded.ElectricBolt, Color(0xFFF59E0B),
+                onClick = onOpenElectricity, keywords = "电费 宿舍 空调 余额",
+            ),
+            ProfileRowModel(
                 ProfileGroup.CAMPUS, "学期小报告", Icons.Rounded.BarChart, Color(0xFF8B5CF6),
                 onClick = { open(ProfileModal.TERM_REPORT) }, value = "本机足迹", keywords = "统计 总结",
             ),
@@ -308,78 +332,84 @@ fun ProfileScreen(
         val filteredRows = rows.filter { it.matches(terms) }
         val rowsByGroup = filteredRows.groupBy(ProfileRowModel::group)
         val showBrand = terms.all { "科小喵 关于应用 隐私 开源许可 新手引导 $versionTag".contains(it, ignoreCase = true) }
+        val campusLabel = if (selectedCampus == MapCampusId.XIYUAN) "西苑校区" else "开元校区"
+        val hour = LocalTime.now().hour
+        val greeting = when (hour) {
+            in 5..10 -> "早上好"
+            in 11..13 -> "中午好"
+            in 14..18 -> "下午好"
+            else -> "晚上好"
+        }
+        val greetingName = studentName ?: "同学"
+        val bannerEyebrow = if (BuildConfig.IS_TEST_PREVIEW || BuildConfig.IS_HEKEHUI_TEST_CHANNEL) "科小喵 · 测试版 $versionTag" else "科小喵 · $versionTag"
+        val bannerSub = buildString {
+            append("河南科技大学 · ")
+            append(campusLabel)
+            if (signedIn) append(" · ${data.username}") else append(" · 点击查看关于")
+        }
 
-        LiquidDetailScaffold(
-            title = "我的",
-            titleStyle = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.background(iris.ground),
-            headerExtra = {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = 42.dp)
-                        .clip(CouiShape(22.dp, 2.5f))
-                        .background(iris.chip)
-                        .padding(start = 14.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(Icons.Outlined.Search, null, tint = iris.grey, modifier = Modifier.size(18.dp))
-                    Box(Modifier.weight(1f).padding(vertical = 9.dp)) {
-                        if (searchQuery.isEmpty()) {
-                            Text("搜索设置项", style = MaterialTheme.typography.bodyMedium, color = iris.grey)
-                        }
-                        BasicTextField(
-                            value = searchQuery,
-                                onValueChange = {
-                                    searchQuery = it
-                                    listState.requestScrollToItem(0)
-                                },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = iris.ink),
-                            cursorBrush = SolidColor(iris.iris),
-                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "搜索设置项" },
-                        )
-                    }
-                    if (searchQuery.isNotEmpty()) {
-                            LiquidCircleButton(
-                                onClick = {
-                                    searchQuery = ""
-                                    listState.requestScrollToItem(0)
-                                },
-                                size = 34.dp,
-                                contentDescription = "清空搜索",
-                            ) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = null,
-                                modifier = Modifier.align(Alignment.Center).size(17.dp),
-                                tint = iris.ink,
-                            )
-                        }
-                    }
-                }
-            },
-        ) { headerInsets ->
+        Column(Modifier.fillMaxSize().background(iris.ground)) {
+            WinterPageHeader(
+                title = "我的",
+                actions = {
+                    WinterCircleIconButton(
+                        icon = if (searchOpen) Icons.Rounded.Close else Icons.Outlined.Search,
+                        contentDescription = if (searchOpen) "收起搜索" else "搜索设置项",
+                        active = searchOpen || searchQuery.isNotEmpty(),
+                        onClick = {
+                            if (searchOpen) {
+                                searchQuery = ""
+                                focus.clearFocus()
+                            }
+                            searchOpen = !searchOpen
+                        },
+                    )
+                },
+            )
+            AnimatedVisibility(
+                visible = searchOpen || searchQuery.isNotEmpty(),
+                enter = expandVertically(),
+                exit = shrinkVertically(),
+            ) {
+                WinterSearchBar(
+                    query = searchQuery,
+                    onQueryChange = {
+                        searchQuery = it
+                        listState.requestScrollToItem(0)
+                    },
+                    placeholder = "搜索设置项（外观、闹钟、电费、更新…）",
+                    modifier = Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp),
+                )
+            }
+
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 state = listState,
                 contentPadding = PaddingValues(
-                    start = IrisDimens.SidePadding,
-                    top = headerInsets.calculateTopPadding() + 8.dp,
-                    end = IrisDimens.SidePadding,
-                    bottom = bottomPadding + 16.dp,
+                    start = 18.dp,
+                    top = 2.dp,
+                    end = 18.dp,
+                    bottom = bottomPadding + 20.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (showBrand) {
                     item(key = "app_identity") {
-                        ProfileBrandCard(versionTag, onClick = { open(ProfileModal.ABOUT) })
+                        WinterCatHeroBanner(
+                            scene = WinterCatScene.PROFILE,
+                            eyebrow = bannerEyebrow,
+                            showAppIcon = true,
+                            headline = "$greeting，$greetingName",
+                            subtitle = bannerSub,
+                            minHeight = 152.dp,
+                            onClick = { open(ProfileModal.ABOUT) },
+                        )
                     }
                 }
                 ProfileGroup.entries.forEach { group ->
-                    val rows = rowsByGroup[group].orEmpty()
-                    if (rows.isNotEmpty()) {
-                        item(key = group.name) { ProfileGroupCard(group.title, rows) }
+                    val groupRows = rowsByGroup[group].orEmpty()
+                    if (groupRows.isNotEmpty()) {
+                        item(key = group.name) { ProfileGroupCard(group.title, groupRows) }
                     }
                 }
                 if (filteredRows.isEmpty() && !showBrand) {
@@ -483,6 +513,16 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(visualEffectMode.subtitle, style = MaterialTheme.typography.bodySmall, color = iris.grey)
+            }
+            ProfileSettingCard {
+                Text("主题配色", style = MaterialTheme.typography.titleSmall, color = iris.body)
+                LiquidSegmentedControl(
+                    items = AccentPaletteMode.entries.map { it.title },
+                    selectedIndex = accentPaletteMode.ordinal,
+                    onSelect = { onAccentPaletteModeChange(AccentPaletteMode.entries[it]) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(accentPaletteMode.subtitle, style = MaterialTheme.typography.bodySmall, color = iris.grey)
             }
         }
         ProfileModal.COURSE_ALARM -> CourseAlarmDrawer(onDismiss = closeSheet)
@@ -627,65 +667,66 @@ private fun ProfileSheet(
 @Composable
 private fun ProfileGroupCard(title: String, rows: List<ProfileRowModel>) {
     val iris = IrisKeepsake.palette
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        IosSectionHeader(title, modifier = Modifier.semantics { heading() })
-        IrisCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth()) {
-                rows.forEachIndexed { index, row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .clickable(role = Role.Button, onClick = row.onClick)
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        // 1:1 SleepDown 设置页轻量彩色矢量图标（无厚重方块底衬，清透统一）
-                        Box(
-                            modifier = Modifier.size(26.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = row.icon,
-                                contentDescription = null,
-                                tint = row.badgeBg,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                row.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = iris.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        row.value?.let {
-                            Text(
-                                it,
-                                modifier = Modifier.widthIn(max = 128.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = iris.grey,
-                                textAlign = TextAlign.End,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (row.syncing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(17.dp),
-                                color = iris.iris,
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = iris.faint, modifier = Modifier.size(18.dp))
-                        }
+    val colors = rememberWinterColors()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+            fontWeight = FontWeight.Bold,
+            color = iris.ink,
+            modifier = Modifier.padding(horizontal = 2.dp).semantics { heading() },
+        )
+        WinterPanel {
+            rows.forEachIndexed { index, row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = 57.dp)
+                        .clickable(role = Role.Button, onClick = row.onClick)
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WinterIconTile(tint = row.badgeBg, size = 34.dp, cornerRadius = 11.dp) {
+                        Icon(
+                            imageVector = row.icon,
+                            contentDescription = null,
+                            tint = row.badgeBg,
+                            modifier = Modifier.size(19.dp),
+                        )
                     }
-                    if (index < rows.lastIndex) {
-                        IosDivider(startIndent = 58.dp, endIndent = 0.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            row.title,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                            fontWeight = FontWeight.Medium,
+                            color = iris.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
+                    row.value?.let {
+                        Text(
+                            it,
+                            modifier = Modifier.widthIn(max = 128.dp),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = iris.grey,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (row.syncing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(17.dp),
+                            color = iris.iris,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.dim, modifier = Modifier.size(18.dp))
+                    }
+                }
+                if (index < rows.lastIndex) {
+                    IosDivider(startIndent = 62.dp, endIndent = 0.dp)
                 }
             }
         }

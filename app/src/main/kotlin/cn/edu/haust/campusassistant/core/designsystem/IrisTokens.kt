@@ -156,6 +156,92 @@ val DarkIrisPalette = IrisPalette(
     warnTo = Color(0xFFC9444F),
 )
 
+enum class AccentPaletteMode(val key: String, val title: String, val subtitle: String) {
+    WINTER_NIGHT("winter_night", "冬夜星蓝", "0.08 冬夜蓝调星河色系（深邃星夜蓝与冰蓝焦点，默认推荐）"),
+    IRIS("iris", "官方紫靛", "原版优雅紫靛强调色与纯净 iOS 浅灰 / OLED 纯黑底色"),
+    APPLE_BLUE("apple_blue", "晴空蓝", "纯正 Apple HIG 晴空蓝（#007AFF / #54A8FF），清透克制"),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): AccentPaletteMode =
+            entries.firstOrNull { it.key == key } ?: WINTER_NIGHT
+    }
+}
+
+val LightAppleBluePalette = LightIrisPalette.copy(
+    iris = Color(0xFF007AFF),
+    irisTop = Color(0xFF2894FF),
+    irisPale = Color(0xFF8CC5FF),
+    irisTint = Color(0x16007AFF),
+    washTop = Color(0xFF006AE6),
+    washBottom = Color(0xFF2E95FF),
+    hueIris = Color(0xFF007AFF),
+)
+
+val DarkAppleBluePalette = DarkIrisPalette.copy(
+    iris = Color(0xFF54A8FF),
+    irisTop = Color(0xFF6CB5FF),
+    irisPale = Color(0xFF9ACBFF),
+    irisTint = Color(0x2654A8FF),
+    washTop = Color(0xFF154E96),
+    washBottom = Color(0xFF2472CC),
+    hueIris = Color(0xFF54A8FF),
+)
+
+val LightWinterNightPalette = LightIrisPalette.copy(
+    iris = Color(0xFF3667D6),
+    irisTop = Color(0xFF4D7FEE),
+    irisPale = Color(0xFF92B3FF),
+    irisTint = Color(0x1A3667D6),
+    washTop = Color(0xFF263D80),
+    washBottom = Color(0xFF3D5BA8),
+    ground = Color(0xFFF0F3FA),
+    groundTop = Color(0xFFF0F3FA),
+    page = Color(0xFFF1F4FC),
+    chip = Color(0xFFE5EAF5),
+    chipGround = Color(0xFFDCE3F1),
+    hairline = Color(0x17293C69),
+    ink = Color(0xFF162039),
+    body = Color(0xFF22314F),
+    grey = Color(0xFF61708A),
+    hueApricot = Color(0xFFA45E0A),
+    hueRose = Color(0xFFCF5246),
+    hueBlue = Color(0xFF3667D6),
+    hueIris = Color(0xFF3667D6),
+    hueTeal = Color(0xFF087964),
+)
+
+val DarkWinterNightPalette = DarkIrisPalette.copy(
+    iris = Color(0xFF8CAEFF),
+    irisTop = Color(0xFF9EBCFF),
+    irisPale = Color(0xFFB9CEFF),
+    irisTint = Color(0x298CAEFF),
+    washTop = Color(0xFF213868),
+    washBottom = Color(0xFF345192),
+    ground = Color(0xFF0C1120),
+    groundTop = Color(0xFF11192A),
+    page = Color(0xFF0C1120),
+    card = Color(0xFF171E30),
+    chip = Color(0xFF1C2539),
+    chipGround = Color(0xFF253047),
+    hairline = Color(0x20A0B6DE),
+    outline = Color(0x29A0B6DE),
+    ink = Color(0xFFF4F6FF),
+    body = Color(0xFFDCE4F8).copy(alpha = 0.88f),
+    grey = Color(0xFF9CA9C3),
+    hueApricot = Color(0xFFFFC478),
+    hueRose = Color(0xFFFF918B),
+    hueBlue = Color(0xFF8CAEFF),
+    hueIris = Color(0xFF8CAEFF),
+    hueTeal = Color(0xFF66DAC0),
+)
+
+fun resolveIrisPalette(darkTheme: Boolean, accent: AccentPaletteMode = AccentPaletteMode.WINTER_NIGHT): IrisPalette = when (accent) {
+    AccentPaletteMode.IRIS -> if (darkTheme) DarkIrisPalette else LightIrisPalette
+    AccentPaletteMode.APPLE_BLUE -> if (darkTheme) DarkAppleBluePalette else LightAppleBluePalette
+    AccentPaletteMode.WINTER_NIGHT -> if (darkTheme) DarkWinterNightPalette else LightWinterNightPalette
+}
+
 val LocalIrisPalette = staticCompositionLocalOf { LightIrisPalette }
 
 object IrisKeepsake {
