@@ -458,11 +458,14 @@ class MainShellViewModel @Inject constructor(
                         report("发现新版本 v${res.manifest.versionName}，可在「我的 → 软件更新」查看")
                     }
                 }
-                is UpdateCheckResult.UpToDate -> updateState.value = ProfileUpdateState(
-                    stable = res.stable,
-                    message = res.stable?.let { "当前本地 v${BuildConfig.VERSION_NAME}（远端正式版 v${it.versionName}），已是最新" }
-                        ?: "当前本地 v${BuildConfig.VERSION_NAME}，已是最新。发布清单暂无正式版。",
-                )
+                is UpdateCheckResult.UpToDate -> {
+                    val channelWord = if (BuildConfig.IS_HEKEHUI_TEST_CHANNEL) "远端测试版" else "远端正式版"
+                    updateState.value = ProfileUpdateState(
+                        stable = res.stable,
+                        message = res.stable?.let { "当前本地 v${BuildConfig.VERSION_NAME}（$channelWord v${it.versionName}），已是最新" }
+                            ?: "当前本地 v${BuildConfig.VERSION_NAME}，已是最新。",
+                    )
+                }
                 is UpdateCheckResult.Failure -> updateState.update { it.copy(checking = false, message = res.detail) }
             }
         }

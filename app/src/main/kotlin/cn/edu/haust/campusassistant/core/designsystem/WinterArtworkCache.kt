@@ -69,19 +69,21 @@ object WinterArtworkCache {
         campusMutex.withLock {
             if (xiyuanCampus != null && kaiyuanCampus != null) return
             withContext(Dispatchers.IO) {
-                val opts = BitmapFactory.Options().apply {
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
-                }
-                val sheet = BitmapFactory.decodeResource(appContext.resources, R.drawable.winter_campus, opts)
-                    ?: return@withContext
-                try {
-                    val halfHeight = (sheet.height / 2).coerceAtLeast(1)
-                    val top = Bitmap.createBitmap(sheet, 0, 0, sheet.width, halfHeight)
-                    val bottom = Bitmap.createBitmap(sheet, 0, halfHeight, sheet.width, sheet.height - halfHeight)
-                    xiyuanCampus = top.asImageBitmap()
-                    kaiyuanCampus = bottom.asImageBitmap()
-                } finally {
-                    sheet.recycle()
+                runCatching {
+                    val opts = BitmapFactory.Options().apply {
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    val sheet = BitmapFactory.decodeResource(appContext.resources, R.drawable.winter_campus, opts)
+                        ?: return@runCatching
+                    try {
+                        val halfHeight = (sheet.height / 2).coerceAtLeast(1)
+                        val top = Bitmap.createBitmap(sheet, 0, 0, sheet.width, halfHeight)
+                        val bottom = Bitmap.createBitmap(sheet, 0, halfHeight, sheet.width, sheet.height - halfHeight)
+                        xiyuanCampus = top.asImageBitmap()
+                        kaiyuanCampus = bottom.asImageBitmap()
+                    } finally {
+                        sheet.recycle()
+                    }
                 }
             }
         }
@@ -92,26 +94,28 @@ object WinterArtworkCache {
         catsMutex.withLock {
             if (catBitmaps != null) return
             withContext(Dispatchers.IO) {
-                val opts = BitmapFactory.Options().apply {
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
-                }
-                val sheet = BitmapFactory.decodeResource(appContext.resources, R.drawable.winter_cats, opts)
-                    ?: return@withContext
-                try {
-                    val halfW = (sheet.width / 2).coerceAtLeast(1)
-                    val halfH = (sheet.height / 2).coerceAtLeast(1)
-                    val study = Bitmap.createBitmap(sheet, 0, 0, halfW, halfH)
-                    val library = Bitmap.createBitmap(sheet, halfW, 0, sheet.width - halfW, halfH)
-                    val charge = Bitmap.createBitmap(sheet, 0, halfH, halfW, sheet.height - halfH)
-                    val profile = Bitmap.createBitmap(sheet, halfW, halfH, sheet.width - halfW, sheet.height - halfH)
-                    catBitmaps = mapOf(
-                        WinterCatScene.STUDY to study.asImageBitmap(),
-                        WinterCatScene.LIBRARY to library.asImageBitmap(),
-                        WinterCatScene.CHARGE to charge.asImageBitmap(),
-                        WinterCatScene.PROFILE to profile.asImageBitmap(),
-                    )
-                } finally {
-                    sheet.recycle()
+                runCatching {
+                    val opts = BitmapFactory.Options().apply {
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    val sheet = BitmapFactory.decodeResource(appContext.resources, R.drawable.winter_cats, opts)
+                        ?: return@runCatching
+                    try {
+                        val halfW = (sheet.width / 2).coerceAtLeast(1)
+                        val halfH = (sheet.height / 2).coerceAtLeast(1)
+                        val study = Bitmap.createBitmap(sheet, 0, 0, halfW, halfH)
+                        val library = Bitmap.createBitmap(sheet, halfW, 0, sheet.width - halfW, halfH)
+                        val charge = Bitmap.createBitmap(sheet, 0, halfH, halfW, sheet.height - halfH)
+                        val profile = Bitmap.createBitmap(sheet, halfW, halfH, sheet.width - halfW, sheet.height - halfH)
+                        catBitmaps = mapOf(
+                            WinterCatScene.STUDY to study.asImageBitmap(),
+                            WinterCatScene.LIBRARY to library.asImageBitmap(),
+                            WinterCatScene.CHARGE to charge.asImageBitmap(),
+                            WinterCatScene.PROFILE to profile.asImageBitmap(),
+                        )
+                    } finally {
+                        sheet.recycle()
+                    }
                 }
             }
         }

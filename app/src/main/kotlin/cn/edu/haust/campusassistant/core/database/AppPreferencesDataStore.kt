@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import cn.edu.haust.campusassistant.BuildConfig
 import cn.edu.haust.campusassistant.core.push.jsonArray
 import cn.edu.haust.campusassistant.core.push.objects
 import cn.edu.haust.campusassistant.core.push.pushPreferences
@@ -104,7 +105,7 @@ class AppPreferencesDataStore @Inject constructor(
     }
 
     val onboardingCompleted: Flow<Boolean> = context.appSettingsDataStore.data.map { prefs ->
-        prefs[onboardingCompletedKey] ?: false
+        prefs[onboardingCompletedKey] ?: (BuildConfig.IS_HEKEHUI_TEST_CHANNEL || BuildConfig.IS_TEST_PREVIEW)
     }
 
     suspend fun setThemeMode(mode: String) {

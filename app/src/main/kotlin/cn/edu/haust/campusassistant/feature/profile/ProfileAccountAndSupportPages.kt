@@ -779,7 +779,8 @@ internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUp
                     UpdateChannelBadge(channelLabel)
                     Text("本地版本 v$versionName ($versionCode)", color = iris.ink, style = MaterialTheme.typography.titleMedium)
                     update.stable?.let {
-                        Text("远端正式版 v${it.versionName}", color = iris.body, style = MaterialTheme.typography.bodyMedium)
+                        val remoteLabel = if (cn.edu.haust.campusassistant.BuildConfig.IS_HEKEHUI_TEST_CHANNEL) "远端测试版" else "远端正式版"
+                        Text("$remoteLabel v${it.versionName}", color = iris.body, style = MaterialTheme.typography.bodyMedium)
                     }
                     if (update.message != null) {
                         Text(

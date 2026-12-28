@@ -627,7 +627,7 @@ fun WinterCatHeroBanner(
             ) {
                 if (showAppIcon) {
                     Image(
-                        painter = painterResource(id = R.mipmap.ic_launcher),
+                        painter = painterResource(id = R.drawable.ic_kexiaomiao_brand),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
