@@ -1,41 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T17:13:01Z",
+  "updatedAt": "2026-12-29T17:45:19Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 109,
-    "versionName": "1.0.9",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+    "versionCode": 110,
+    "versionName": "1.0.10",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk"
     ],
-    "size": 22909977,
-    "sizeBytes": 22909977,
-    "sha256": "45e385ac1200218c0e9f63779252a45009c3d34ed591b4a43eb4058c24c2c935",
-    "publishedAt": "2026-12-29T17:13:01Z",
-    "notes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。",
-    "releaseNotes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。"
+    "size": 22959129,
+    "sizeBytes": 22959129,
+    "sha256": "63dbd423a628ab16f10e81a6d5b3d9f51166a1a926b2c181ec96c5680a910524",
+    "publishedAt": "2026-12-29T17:45:19Z",
+    "notes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。",
+    "releaseNotes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 109,
-    "versionName": "1.0.9",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+    "versionCode": 110,
+    "versionName": "1.0.10",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk"
     ],
-    "size": 22909977,
-    "sizeBytes": 22909977,
-    "sha256": "45e385ac1200218c0e9f63779252a45009c3d34ed591b4a43eb4058c24c2c935",
-    "publishedAt": "2026-12-29T17:13:01Z",
-    "notes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。",
-    "releaseNotes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。"
+    "size": 22959129,
+    "sizeBytes": 22959129,
+    "sha256": "63dbd423a628ab16f10e81a6d5b3d9f51166a1a926b2c181ec96c5680a910524",
+    "publishedAt": "2026-12-29T17:45:19Z",
+    "notes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。",
+    "releaseNotes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 110,
+      "versionName": "1.0.10",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk"
+      ],
+      "size": 22959129,
+      "sizeBytes": 22959129,
+      "sha256": "63dbd423a628ab16f10e81a6d5b3d9f51166a1a926b2c181ec96c5680a910524",
+      "publishedAt": "2026-12-29T17:45:19Z",
+      "notes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。",
+      "releaseNotes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。"
+    },
     {
       "channel": "stable",
       "versionCode": 109,
