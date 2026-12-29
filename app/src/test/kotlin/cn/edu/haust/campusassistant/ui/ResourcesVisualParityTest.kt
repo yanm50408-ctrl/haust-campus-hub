@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -116,20 +117,19 @@ class ResourcesVisualParityTest {
 
         composeRule.onNodeWithText("成绩绩点").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("登录教务同步真实成绩").assertIsDisplayed()
-        composeRule.onNodeWithText("本地手动试算（非官方成绩）").assertIsDisplayed()
-        composeRule.onNodeWithText("目标 GPA 反推").assertIsDisplayed()
+        composeRule.onNodeWithText("登录教务后查看成绩与绩点").assertIsDisplayed()
+        composeRule.onNodeWithText("离线手动 GPA 试算（非官方成绩）").assertIsDisplayed()
         composeRule.onNodeWithText("5.0 试算绩点").assertDoesNotExist()
         composeRule.onNodeWithText("3.667").assertDoesNotExist()
         composeRule.onRoot().captureRoboImage("src/test/snapshots/images/resources_gpa_light.png")
-        composeRule.onNodeWithText("登录教务").performClick()
+        composeRule.onNodeWithText("登录教务账号").performClick()
         composeRule.runOnIdle { assertTrue(loginOpened) }
 
-        composeRule.onNodeWithText("AI资讯").performClick()
-        composeRule.onNodeWithText("AI 助手对话").performClick()
+        composeRule.onNodeWithText("AI 资讯").performClick()
+        composeRule.onNodeWithText("问问科小喵").performClick()
         composeRule.runOnIdle { assertTrue(assistantOpened) }
-        composeRule.onNodeWithText("校园").performClick()
-        composeRule.onNodeWithText("目录暂无校园公告或招聘信息").assertIsDisplayed()
+        composeRule.onNodeWithText("校园消息").performClick()
+        composeRule.onNodeWithText("暂无校园公告").assertIsDisplayed()
     }
 
     @Test
@@ -146,7 +146,7 @@ class ResourcesVisualParityTest {
                 }
             }
         }
-        composeRule.onNodeWithText("DOCX 原生文档").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("关闭预览").assertIsDisplayed()
         composeRule.onNodeWithText("系统应用打开").assertIsDisplayed()
         composeRule.onRoot().captureRoboImage("src/test/snapshots/images/resources_preview_dark.png")
     }

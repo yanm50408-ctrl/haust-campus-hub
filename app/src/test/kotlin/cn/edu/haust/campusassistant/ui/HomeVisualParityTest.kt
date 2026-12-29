@@ -72,7 +72,7 @@ class HomeVisualParityTest {
             }
         }
 
-        listOf("首页", "学习通", "资料", "充电桩", "我的").forEach { label ->
+        listOf("首页", "学习通", "资料&信息", "充电桩", "我的").forEach { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed()
         }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/images/tabbar_light_home.png")
@@ -204,9 +204,9 @@ class HomeVisualParityTest {
                 }
             }
         }
-        composeRule.onNodeWithText("学习通待办").assertIsDisplayed()
-        composeRule.onNodeWithText("4 项").assertIsDisplayed()
-        composeRule.onNodeWithText("642 空闲 / 81 站").assertIsDisplayed()
+        composeRule.onNodeWithText("学习通待办").assertDoesNotExist()
+        composeRule.onNodeWithText("考试倒计时").assertIsDisplayed()
+        composeRule.onNodeWithText("今日课表").assertIsDisplayed()
         composeRule.onRoot().captureRoboImage("src/test/snapshots/images/home_drawer_light.png")
     }
 }

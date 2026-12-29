@@ -232,7 +232,6 @@ fun ProfileScreen(
     DisposableEffect(Unit) {
         onDispose { reportDetailVisibility(false) }
     }
-    BackHandler(enabled = showDetail && detailBackEnabled && !accountActionsOpen, onBack = closeDetail)
 
     Box(Modifier.fillMaxSize()) {
         val rows = listOf(
@@ -424,6 +423,7 @@ fun ProfileScreen(
             visible = showDetail,
             onDismiss = closeDetail,
             enableEdgeSwipeBack = true,
+            backEnabled = showDetail && detailBackEnabled && !accountActionsOpen,
         ) {
             AmbientGlassBackground {
                 when (lastDetailModal) {

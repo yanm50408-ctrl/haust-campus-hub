@@ -1,0 +1,27 @@
+# 冬季测试版，未登录教务，只查看页面，不提交评教或选课。
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- tapOn: "首页"
+- tapOn: "全部"
+- assertVisible: "全部校园工具"
+- assertVisible: "选课中心"
+- tapOn: "期末评教"
+- assertVisible: "终结性评教"
+- assertVisible: "登录教务后使用学生评教"
+- back
+- tapOn: "资料&信息"
+- tapOn: "成绩绩点"
+- assertVisible: "历年成绩与绩点"
+- tapOn: "本学期期末推算"
+- assertVisible: "目标总 GPA 反推"
+- tapOn: "校园消息"
+- assertVisible: "刷新校园消息"
+- tapOn: "充电桩"
+- assertVisible: "刷新充电桩"
+- scrollUntilVisible:
+    element: "有空闲"
+    direction: DOWN
+- tapOn: "有空闲"
+- tapOn: "全部"

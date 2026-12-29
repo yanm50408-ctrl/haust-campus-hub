@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.outlined.EvStation
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -318,6 +319,7 @@ fun WinterHomeDashboardScreen(
     onOpenPanda: () -> Unit,
     onOpenElectricity: () -> Unit,
     onOpenElectives: () -> Unit,
+    onOpenEvaluation: () -> Unit,
     onOpenGuide: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -803,6 +805,10 @@ fun WinterHomeDashboardScreen(
             HomeToolItem("选课中心", Icons.Outlined.Checklist, colors.violet) {
                 showAllToolsSheet = false
                 onOpenElectives()
+            },
+            HomeToolItem("期末评教", Icons.Outlined.RateReview, colors.sky) {
+                showAllToolsSheet = false
+                onOpenEvaluation()
             },
             HomeToolItem("宿舍电费", Icons.Outlined.Bolt, colors.amber) {
                 showAllToolsSheet = false

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -105,17 +106,18 @@ class ProfileVisualParityTest {
     @Test
     fun profileAboutPage_opensFromBrandCard() {
         setProfile()
-        composeRule.onNodeWithText("关于应用 ›").performClick()
+        composeRule.onNodeWithText("科小喵 ·", substring = true).performClick()
         composeRule.onNodeWithText("关于应用").assertIsDisplayed()
-        composeRule.onNodeWithText("GitHub 开源仓库").assertIsDisplayed()
-        composeRule.onNodeWithText("隐私声明与开源许可").assertIsDisplayed()
+        composeRule.onNodeWithText("项目仓库").assertIsDisplayed()
+        composeRule.onNodeWithText("隐私政策与数据安全声明").assertIsDisplayed()
         composeRule.onRoot().captureRoboImage("src/test/snapshots/images/profile_about_light.png")
     }
 
     @Test
     fun searchFindsEntriesBySynonymsAndThemeSheetCanClose() {
         setProfile()
-        val search = composeRule.onNodeWithContentDescription("搜索设置项")
+        composeRule.onNodeWithContentDescription("搜索设置项").performClick()
+        val search = composeRule.onNode(androidx.compose.ui.test.hasSetTextAction())
         for ((query, title) in listOf(
             "桌" to "桌面小组件",
             "小组件" to "桌面小组件",
@@ -128,15 +130,15 @@ class ProfileVisualParityTest {
             "指南" to "河科大生存指北",
             "更新" to "软件更新",
             "隐私" to "存储与安全",
-            "关于" to "关于应用 ›",
+            "关于" to "科小喵 ·",
             "赞 支持" to "支持开发者",
             "液态玻璃" to "外观主题",
         )) {
             search.performTextReplacement(query)
-            composeRule.onNodeWithText(title).assertIsDisplayed()
+            composeRule.onNodeWithText(title, substring = query == "关于").assertIsDisplayed()
         }
         composeRule.onNodeWithText("外观主题").performClick()
-        composeRule.onNodeWithText("跟随系统").assertIsDisplayed()
+        composeRule.onAllNodesWithText("跟随系统")[1].assertIsDisplayed()
         composeRule.onNodeWithText("浅色模式").assertIsDisplayed()
         composeRule.onNodeWithText("深色纯黑").assertIsDisplayed()
         composeRule.onNodeWithText("凝光流光").assertIsDisplayed()
@@ -145,25 +147,29 @@ class ProfileVisualParityTest {
     }
 
     @Test
-    fun accountOpensLoginDirectlyAndSignedInSyncShowsProgress() {
-        var loginCount = 0
+    fun signedInSyncShowsProgressAndPreventsDuplicateRefresh() {
         var refreshCount = 0
         val refreshing = mutableStateOf(false)
         setProfile(
             refreshing = { refreshing.value },
-            onLogin = { loginCount++ },
             onRefresh = { refreshCount++ },
         )
-        composeRule.onNodeWithText("教务账号").performClick()
         composeRule.onNodeWithText("数据同步").performClick()
         composeRule.runOnIdle {
-            assertEquals(1, loginCount)
             assertEquals(1, refreshCount)
             refreshing.value = true
         }
         composeRule.onNodeWithText("正在同步…").assertIsDisplayed()
         composeRule.onNodeWithText("数据同步").performClick()
         composeRule.runOnIdle { assertEquals(1, refreshCount) }
+    }
+
+    @Test
+    fun signedOutAccountOpensLogin() {
+        var loginCount = 0
+        setProfile(data = CampusSnapshot(), onLogin = { loginCount++ })
+        composeRule.onNodeWithText("教务账号").performClick()
+        composeRule.runOnIdle { assertEquals(1, loginCount) }
     }
 
     @Test
