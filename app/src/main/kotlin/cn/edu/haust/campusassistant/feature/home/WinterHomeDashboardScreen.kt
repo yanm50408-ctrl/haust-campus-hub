@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.outlined.EvStation
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -320,6 +321,7 @@ fun WinterHomeDashboardScreen(
     onOpenPanda: () -> Unit,
     onOpenElectricity: () -> Unit,
     onOpenElectives: () -> Unit,
+    onOpenEvaluation: () -> Unit = {},
     onOpenGuide: () -> Unit,
     onLocateCampusBuilding: (campus: MapCampusId, building: String) -> Unit = { _, _ -> onOpenMap() },
 ) {
@@ -546,6 +548,110 @@ fun WinterHomeDashboardScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+
+                // 教务专题双卡快捷入口：选课中心 & 终结性评教
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WinterPanel(
+                        onClick = onOpenElectives,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 68.dp)
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            WinterIconTile(
+                                tint = colors.violet,
+                                size = 36.dp,
+                                cornerRadius = 12.dp,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Checklist,
+                                    contentDescription = null,
+                                    tint = colors.violet,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = "选课中心",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = iris.ink,
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    text = "公选查漏 · 课表选课",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    color = iris.grey,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = colors.dim,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                    }
+
+                    WinterPanel(
+                        onClick = onOpenEvaluation,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 68.dp)
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            WinterIconTile(
+                                tint = colors.sky,
+                                size = 36.dp,
+                                cornerRadius = 12.dp,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.RateReview,
+                                    contentDescription = null,
+                                    tint = colors.sky,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = "终结性评教",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = iris.ink,
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    text = "梯度打分 · 规则校验",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    color = iris.grey,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = colors.dim,
+                                modifier = Modifier.size(17.dp),
+                            )
                         }
                     }
                 }
@@ -917,6 +1023,10 @@ fun WinterHomeDashboardScreen(
             HomeToolItem("选课中心", Icons.Outlined.Checklist, colors.violet) {
                 showAllToolsSheet = false
                 onOpenElectives()
+            },
+            HomeToolItem("期末评教", Icons.Outlined.RateReview, colors.sky) {
+                showAllToolsSheet = false
+                onOpenEvaluation()
             },
             HomeToolItem("宿舍电费", Icons.Outlined.Bolt, colors.amber) {
                 showAllToolsSheet = false

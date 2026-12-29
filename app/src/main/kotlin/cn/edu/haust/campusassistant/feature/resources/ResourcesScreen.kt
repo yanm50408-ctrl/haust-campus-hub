@@ -28,11 +28,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,7 +57,6 @@ import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -68,7 +67,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,16 +104,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.edu.haust.campusassistant.core.designsystem.IosDivider
 import cn.edu.haust.campusassistant.core.designsystem.IrisCard
-import cn.edu.haust.campusassistant.core.designsystem.IrisDimens
-import cn.edu.haust.campusassistant.core.designsystem.IrisFocusWashCard
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
-import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
 import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
-import cn.edu.haust.campusassistant.core.designsystem.LiquidMorphMenuButton
-import cn.edu.haust.campusassistant.core.designsystem.LiquidMorphMenuItem
-import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
 import cn.edu.haust.campusassistant.core.designsystem.WinterCampusChip
 import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
@@ -134,27 +126,15 @@ import cn.edu.haust.campusassistant.data.HekehuiUgcReceipt
 import cn.edu.haust.campusassistant.data.HekehuiUgcReportResult
 import cn.edu.haust.campusassistant.data.HekehuiUgcSubmission
 import cn.edu.haust.campusassistant.data.LocalUgcRecord
-import cn.edu.haust.campusassistant.feature.academics.ForecastCourseCard
-import cn.edu.haust.campusassistant.feature.academics.ForecastSummary
-import cn.edu.haust.campusassistant.feature.academics.GradeSummaryCard
-import cn.edu.haust.campusassistant.feature.academics.GradeTrialCard
-import cn.edu.haust.campusassistant.feature.academics.PublicElectiveCalculator
-import cn.edu.haust.campusassistant.feature.academics.PublicElectiveCard
-import cn.edu.haust.campusassistant.feature.academics.SemesterSelector
-import cn.edu.haust.campusassistant.feature.academics.courseFactor
-import cn.edu.haust.campusassistant.feature.academics.factorLabel
-import cn.edu.haust.campusassistant.feature.academics.gradePoint
-import cn.edu.haust.campusassistant.feature.academics.gradeTrialKey
-import cn.edu.haust.campusassistant.feature.academics.historicalGpa
-import cn.edu.haust.campusassistant.feature.academics.metric
-import cn.edu.haust.campusassistant.feature.academics.rememberForecastDraft
 import cn.edu.haust.campusassistant.feature.mentors.MentorsEmbeddedContent
 import cn.edu.haust.campusassistant.feature.notices.NoticesEmbeddedContent
 import cn.edu.haust.campusassistant.feature.notices.NoticesViewModel
-import cn.edu.haust.campusassistant.feature.profile.ContributorSupportHeaderPill
-import cn.edu.haust.campusassistant.feature.profile.SponsorRecipient
+import cn.edu.haust.campusassistant.feature.academics.PublicElectiveBucketId
+import cn.edu.haust.campusassistant.feature.academics.gradesPanelItems
+import cn.edu.haust.campusassistant.feature.academics.rememberForecastDraft
+import cn.edu.haust.campusassistant.feature.academics.rememberGradesPanelState
+import cn.edu.haust.campusassistant.feature.electives.ElectiveSessionStore
 import cn.edu.haust.scraper.campusmap.MapCampusId
-import cn.edu.haust.scraper.eams.GradeItem
 import cn.edu.haust.scraper.model.DataTrustLevel
 import cn.edu.haust.scraper.resources.AiNewsItem
 import cn.edu.haust.scraper.resources.GpaCourseEntry
@@ -203,10 +183,12 @@ fun ResourcesScreen(
     onRefreshGrades: () -> Unit = {},
     onOpenGrades: () -> Unit = {},
     onOpenElectives: () -> Unit = {},
+    onOpenElectivesForBucket: ((PublicElectiveBucketId?) -> Unit)? = null,
     onOpenAssistant: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val noticesState by noticesViewModel.state.collectAsStateWithLifecycle()
+    val roundElected by ElectiveSessionStore.roundElectedCourses.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var noticeFilterRequestSeq by remember { mutableIntStateOf(0) }
@@ -264,6 +246,8 @@ fun ResourcesScreen(
         onRefreshGrades = onRefreshGrades,
         onOpenGrades = onOpenGrades,
         onOpenElectives = onOpenElectives,
+        onOpenElectivesForBucket = onOpenElectivesForBucket,
+        roundElectedCourses = roundElected,
         onOpenAssistant = onOpenAssistant,
     )
 }
@@ -310,6 +294,8 @@ fun ResourcesContent(
     onRefreshGrades: () -> Unit = {},
     onOpenGrades: () -> Unit = {},
     onOpenElectives: () -> Unit = {},
+    onOpenElectivesForBucket: ((PublicElectiveBucketId?) -> Unit)? = null,
+    roundElectedCourses: List<cn.edu.haust.campusassistant.feature.academics.RoundElectedCourseRef> = emptyList(),
     onOpenAssistant: () -> Unit = {},
 ) {
     val iris = IrisKeepsake.palette
@@ -340,27 +326,10 @@ fun ResourcesContent(
     var requestedCourse by rememberSaveable { mutableStateOf<String?>(null) }
     var examsCollapsed by rememberSaveable { mutableStateOf(false) }
     var gpaSubTab by rememberSaveable { mutableIntStateOf(0) }
-    var selectedGradeSemester by rememberSaveable(campusData.username) { mutableStateOf<String?>(null) }
-    var excludedGradeKeys by remember(campusData.username) { mutableStateOf<Set<String>>(emptySet()) }
-    var gradeFactorOverrides by remember(campusData.username) { mutableStateOf<Map<String, Double>>(emptyMap()) }
+    val gradesPanelState = rememberGradesPanelState(campusData.username)
     var manualGpaExpanded by rememberSaveable { mutableStateOf(false) }
     val forecast = rememberForecastDraft(campusData)
     val allRealGrades = campusData.grades.items
-    val gradeSemesters = remember(allRealGrades) { allRealGrades.map(GradeItem::semester).distinct().sortedDescending() }
-    val activeGradeSemester = selectedGradeSemester?.takeIf { it in gradeSemesters }
-    val displayedRealGrades = remember(allRealGrades, activeGradeSemester) {
-        allRealGrades.filter { activeGradeSemester == null || it.semester == activeGradeSemester }
-    }
-    val includedRealGrades = remember(displayedRealGrades, excludedGradeKeys) {
-        displayedRealGrades.filterNot { gradeTrialKey(it) in excludedGradeKeys }
-    }
-    val electiveAudit = remember(allRealGrades, campusData.courses.items, campusData.account?.semesterName) {
-        PublicElectiveCalculator.compute(
-            grades = allRealGrades,
-            enrolledCourses = campusData.courses.items,
-            currentTerm = campusData.account?.semesterName.orEmpty(),
-        )
-    }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.exams) {
         while (state.exams.isNotEmpty()) {
@@ -406,9 +375,6 @@ fun ResourcesContent(
         if (aiCategory == "全部") catalog.aiNews else catalog.aiNews.filter { it.category == aiCategory }
     }
     val gpaSummary = remember(state.gpaCourses) { HekehuiParser.summarizeGpa(state.gpaCourses) }
-    val realGpaResult = remember(includedRealGrades, gradeFactorOverrides) {
-        historicalGpa(includedRealGrades, gradeFactorOverrides)
-    }
 
     val activeRefreshBusy = when (hubTab) {
         ResourcesHubTab.NOTICES -> noticesLoading
@@ -494,7 +460,7 @@ fun ResourcesContent(
             }
         } else {
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth().imePadding(),
             contentPadding = PaddingValues(
                 start = 18.dp,
                 end = 18.dp,
@@ -776,179 +742,53 @@ fun ResourcesContent(
                 }
 
                 ResourcesHubTab.GPA -> {
-                    item(key = "gpa_hero_banner") {
-                        if (schoolSignedIn && allRealGrades.isNotEmpty()) {
-                            WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "河科大加权绩点（必修×1.2 / 公选×1.0）",
-                                eyebrowIcon = Icons.Outlined.School,
-                                bigValue = metric(realGpaResult.gpa),
-                                bigUnit = "加权 GPA",
-                                subtitle = "${includedRealGrades.size} 门课程 · ${metric(includedRealGrades.sumOf(GradeItem::credits))} 学分 · 完整考表",
-                                onClick = onOpenGrades,
-                            )
-                        } else {
-                            WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "成绩与绩点",
-                                eyebrowIcon = Icons.Outlined.School,
-                                headline = if (schoolSignedIn) "暂未同步到教务成绩" else "登录教务同步真实 GPA",
-                                subtitle = if (schoolSignedIn) "点击刷新最新成绩或打开完整成绩考表" else "支持 ×1.2 必修加权、期末推算与 12 学分公选核查",
-                                onClick = { if (schoolSignedIn) onRefreshGrades() else onLogin() },
-                            )
-                        }
-                    }
-                    if (schoolSignedIn || allRealGrades.isNotEmpty()) {
-                        item(key = "real_gpa_subtabs") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                LiquidSegmentedControl(
-                                    items = listOf("真实成绩绩点", "期末绩点推算"),
-                                    selectedIndex = gpaSubTab,
-                                    onSelect = { gpaSubTab = it },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                WinterCircleIconButton(
-                                    icon = Icons.Outlined.Refresh,
-                                    contentDescription = "刷新教务成绩",
-                                    onClick = onRefreshGrades,
-                                )
-                            }
-                        }
-                        if (gpaSubTab == 0) {
-                            item(key = "hub_public_elective") {
-                                PublicElectiveCard(audit = electiveAudit, onOpenElectives = onOpenElectives)
-                            }
-                            if (allRealGrades.isEmpty()) {
-                                item(key = "hub_grades_empty") {
-                                    WinterPanel {
-                                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            Text("暂未同步到教务成绩", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
-                                            Text("点击刷新同步各学期真实成绩与河科大加权 GPA，或前往完整考表页查看。", style = MaterialTheme.typography.bodySmall, color = iris.body)
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                LiquidButton("立即刷新", onRefreshGrades, Modifier.weight(1f), height = 38.dp)
-                                                LiquidButton("打开成绩考表", onOpenGrades, Modifier.weight(1f), primary = false, height = 38.dp)
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                item(key = "hub_grades_summary") {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        SemesterSelector(gradeSemesters, activeGradeSemester) { selectedGradeSemester = it }
-                                        GradeSummaryCard(includedRealGrades, gradeFactorOverrides)
-                                        if (excludedGradeKeys.isNotEmpty() || gradeFactorOverrides.isNotEmpty()) {
-                                            Row(
-                                                Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(
-                                                    "试算调整：已排除 ${excludedGradeKeys.size} 门 · 手动改系数 ${gradeFactorOverrides.size} 门",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = iris.iris,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                                LiquidChip(
-                                                    text = "重置试算",
-                                                    selected = false,
-                                                    onClick = {
-                                                        excludedGradeKeys = emptySet()
-                                                        gradeFactorOverrides = emptyMap()
-                                                    },
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                items(displayedRealGrades, key = { "hub_g:${gradeTrialKey(it)}" }) { grade ->
-                                    val key = gradeTrialKey(grade)
-                                    val excluded = key in excludedGradeKeys
-                                    val activeFactor = gradeFactorOverrides[key] ?: courseFactor(grade.category)
-                                    val attributes = listOfNotNull(
-                                        grade.semester.takeIf(String::isNotBlank),
-                                        "${metric(grade.credits)} 学分",
-                                        gradePoint(grade)?.let { "绩点 ${metric(it)}" },
-                                        factorLabel(activeFactor),
-                                        grade.category.takeIf(String::isNotBlank),
-                                        "重修".takeIf { grade.isRetake },
-                                    )
-                                    GradeTrialCard(
-                                        title = grade.courseName,
-                                        trailing = grade.scoreText.ifBlank { "未公布" },
-                                        detail = attributes.joinToString(" · "),
-                                        excluded = excluded,
-                                        factor = activeFactor,
-                                        onToggleExclude = {
-                                            excludedGradeKeys = if (excluded) excludedGradeKeys - key else excludedGradeKeys + key
-                                        },
-                                        onToggleFactor = {
-                                            val next = if (activeFactor == 1.0) 1.2 else 1.0
-                                            val defaultFactor = courseFactor(grade.category)
-                                            gradeFactorOverrides = if (next == defaultFactor) gradeFactorOverrides - key else gradeFactorOverrides + (key to next)
-                                        },
-                                    )
-                                }
-                            }
-                        } else {
-                            val rows = forecast.rows
-                            item(key = "hub_forecast_summary") {
-                                ForecastSummary(allRealGrades, rows, forecast.draft.target, forecast::setTarget)
-                            }
-                            item(key = "hub_forecast_add") {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text("勾选课程，修改学分与预计分数", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = iris.body)
-                                    LiquidButton("＋ 手动加课", forecast::addCourse, primary = false, height = 36.dp)
-                                }
-                            }
-                            if (rows.isEmpty()) {
-                                item(key = "hub_forecast_empty") {
-                                    WinterPanel {
-                                        Text("同步本学期课表后将自动带入待考课程，或点击右上角手动添加。", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = iris.grey)
-                                    }
-                                }
-                            }
-                            items(rows, key = { "hub_fc:${it.id}" }) { row ->
-                                ForecastCourseCard(row, forecast::update, forecast::remove)
-                            }
-                        }
-                    } else {
-                        item(key = "school_grades_login") {
-                            WinterPanel {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("登录教务同步真实成绩与 GPA", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = iris.ink)
-                                    Text("登录后直接在此查看河科大加权 GPA（必修×1.2 / 公选×1.0）、期末推算与 12 学分公选课毕业核查。", style = MaterialTheme.typography.bodySmall, color = iris.body)
-                                    LiquidButton(
-                                        text = "登录教务系统",
-                                        onClick = onLogin,
-                                        leadingIcon = Icons.Outlined.School,
-                                        height = 42.dp,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    gradesPanelItems(
+                        keyPrefix = "hub",
+                        grades = allRealGrades,
+                        enrolledCourses = campusData.courses.items,
+                        currentTerm = campusData.account?.semesterName.orEmpty(),
+                        loggedIn = schoolSignedIn || allRealGrades.isNotEmpty(),
+                        refreshing = gradesRefreshing,
+                        fetchedAtMillis = campusData.grades.fetchedAt,
+                        panelState = gradesPanelState,
+                        forecast = forecast,
+                        mode = gpaSubTab,
+                        showModeSwitch = true,
+                        onModeChange = { gpaSubTab = it },
+                        onLogin = onLogin,
+                        onRefresh = onRefreshGrades,
+                        onOpenElectives = onOpenElectives,
+                        onOpenElectivesForBucket = onOpenElectivesForBucket,
+                        roundElectedCourses = roundElectedCourses,
+                        coursesFetchedAtMillis = campusData.courses.fetchedAt,
+                    )
 
                     item(key = "local_gpa_toggle") {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("离线手动 GPA 试算（非官方成绩）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
-                            WinterFilterPill(
-                                label = if (manualGpaExpanded) "收起" else "展开试算",
-                                selected = manualGpaExpanded,
-                                onClick = { manualGpaExpanded = !manualGpaExpanded },
-                            )
+                        WinterPanel(onClick = { manualGpaExpanded = !manualGpaExpanded }) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "离线手动 GPA 试算",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = iris.ink,
+                                    )
+                                    Text(
+                                        text = "仅本机临时试算，不影响教务官方成绩",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = iris.grey,
+                                    )
+                                }
+                                WinterFilterPill(
+                                    label = if (manualGpaExpanded) "收起" else "展开试算",
+                                    selected = manualGpaExpanded,
+                                    onClick = { manualGpaExpanded = !manualGpaExpanded },
+                                )
+                            }
                         }
                     }
                     if (manualGpaExpanded) {

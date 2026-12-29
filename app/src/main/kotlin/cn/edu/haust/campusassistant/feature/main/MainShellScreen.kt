@@ -71,6 +71,8 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidFloatingTabBar
 import cn.edu.haust.campusassistant.core.designsystem.LocalAmbientHaze
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
 import cn.edu.haust.campusassistant.core.designsystem.LocalLiquidBackdrop
+import cn.edu.haust.campusassistant.core.designsystem.LocalNativeHaptics
+import cn.edu.haust.campusassistant.core.designsystem.rememberNativeHaptics
 import cn.edu.haust.campusassistant.core.designsystem.LocalTabSwitchPageIndex
 import cn.edu.haust.campusassistant.core.designsystem.LocalTabSwitchWave
 import cn.edu.haust.campusassistant.core.designsystem.SleepDownMotionSpecs
@@ -88,7 +90,9 @@ import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.campusassistant.data.termMonday
 import androidx.compose.ui.platform.LocalContext
 import cn.edu.haust.campusassistant.core.shortcuts.AlipayShortcuts
+import cn.edu.haust.campusassistant.core.shortcuts.AppShortcutsManager
 import cn.edu.haust.campusassistant.feature.academics.AcademicsScreen
+import cn.edu.haust.campusassistant.feature.academics.PublicElectiveBucketId
 import cn.edu.haust.campusassistant.feature.assistant.FloatingKxmCatOverlay
 import cn.edu.haust.campusassistant.feature.assistant.LocalAssistantScreen
 import cn.edu.haust.campusassistant.feature.auth.LocalManualSchoolLogin
@@ -100,6 +104,7 @@ import cn.edu.haust.campusassistant.feature.classrooms.ClassroomsScreen
 import cn.edu.haust.campusassistant.feature.diagnostics.Phase0DiagnosticsScreen
 import cn.edu.haust.campusassistant.feature.electricity.ElectricityScreen
 import cn.edu.haust.campusassistant.feature.electives.CourseSelectionScreen
+import cn.edu.haust.campusassistant.feature.evaluation.EvaluationRouteScreen
 import cn.edu.haust.campusassistant.feature.fitness.FitnessScreen
 import cn.edu.haust.campusassistant.feature.food.FoodPickerScreen
 import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
@@ -126,6 +131,40 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+internal enum class ShellRouteTarget {
+    HOME,
+    STUDY,
+    RESOURCES,
+    CHARGERS,
+    PROFILE,
+    NOTICES,
+    SCHEDULE,
+    MENTORS,
+    EXAMS,
+    GRADES,
+    ELECTIVES,
+    EVALUATION,
+}
+
+internal fun resolveShellRoute(rawRoute: String?): ShellRouteTarget? {
+    val clean = rawRoute?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val key = clean.substringBefore('/').substringBefore('?').lowercase(java.util.Locale.ROOT)
+    return when (key) {
+        "notices", "notice" -> ShellRouteTarget.NOTICES
+        "schedule", "courses" -> ShellRouteTarget.SCHEDULE
+        "mentors", "mentor" -> ShellRouteTarget.MENTORS
+        "exams", "exam" -> ShellRouteTarget.EXAMS
+        "grades", "academics" -> ShellRouteTarget.GRADES
+        "electives", "course_selection" -> ShellRouteTarget.ELECTIVES
+        "evaluation", "evaluate" -> ShellRouteTarget.EVALUATION
+        "chaoxing", "dashboard", "study" -> ShellRouteTarget.STUDY
+        "resources" -> ShellRouteTarget.RESOURCES
+        "chargers" -> ShellRouteTarget.CHARGERS
+        "profile", "settings" -> ShellRouteTarget.PROFILE
+        else -> ShellRouteTarget.HOME
+    }
+}
 
 @Composable
 fun MainShellScreen(
@@ -164,6 +203,9 @@ fun MainShellScreen(
             null -> null
         }
         if (event != null) AnonymousDauTracker.trackEvent(dauContext, event)
+        if (tabs.getOrNull(pager.currentPage) == AppTab.CHARGERS) {
+            AppShortcutsManager.reportUsed(dauContext, AppShortcutsManager.ROUTE_CHARGERS)
+        }
     }
     var profileDetailOpen by remember { mutableStateOf(false) }
     val profileDetailVisible = profileDetailOpen && pager.currentPage == AppTab.PROFILE.ordinal
@@ -196,6 +238,8 @@ fun MainShellScreen(
     var showMentors by rememberSaveable { mutableStateOf(false) }
     var showAssistant by rememberSaveable { mutableStateOf(false) }
     var showElectives by rememberSaveable { mutableStateOf(false) }
+    var showEvaluation by rememberSaveable { mutableStateOf(false) }
+    var electiveInitialBucket by rememberSaveable { mutableStateOf<String?>(null) }
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var showAutoNewYearSplash by rememberSaveable { mutableStateOf(false) }
     val appContext = LocalContext.current
@@ -230,44 +274,61 @@ fun MainShellScreen(
     val busy = activity.starting || activity.changingAccount
     val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 82.dp
 
+    fun closeAllSubpages() {
+        showMap = false
+        showClassrooms = false
+        showNotices = false
+        showElectricity = false
+        showSchedule = false
+        showAcademics = false
+        showFitness = false
+        showFood = false
+        showParcels = false
+        showMentors = false
+        showAssistant = false
+        showElectives = false
+        showEvaluation = false
+        showGuide = false
+        showDiagnostics = false
+    }
+
     LaunchedEffect(route) {
-        val destination = route ?: return@LaunchedEffect
-        val key = destination.substringBefore('/').substringBefore('?')
-        if (key == "notices" || key == "notice") {
-            showNotices = true
-            viewModel.consumeRoute()
-            return@LaunchedEffect
+        val target = resolveShellRoute(route) ?: return@LaunchedEffect
+        closeAllSubpages()
+        when (target) {
+            ShellRouteTarget.NOTICES -> showNotices = true
+            ShellRouteTarget.SCHEDULE -> {
+                showSchedule = true
+                AppShortcutsManager.reportUsed(appContext, AppShortcutsManager.ROUTE_SCHEDULE)
+            }
+            ShellRouteTarget.MENTORS -> {
+                requestedResourcesTab = ResourcesHubTab.MENTORS
+                pager.scrollToPage(AppTab.RESOURCES.ordinal)
+            }
+            ShellRouteTarget.EXAMS -> {
+                showExams = true
+                showAcademics = true
+            }
+            ShellRouteTarget.GRADES -> {
+                showExams = false
+                showAcademics = true
+                AppShortcutsManager.reportUsed(appContext, AppShortcutsManager.ROUTE_GRADES)
+            }
+            ShellRouteTarget.ELECTIVES -> {
+                electiveInitialBucket = null
+                showElectives = true
+                AppShortcutsManager.reportUsed(appContext, AppShortcutsManager.ROUTE_ELECTIVES)
+            }
+            ShellRouteTarget.EVALUATION -> showEvaluation = true
+            ShellRouteTarget.STUDY -> pager.scrollToPage(AppTab.STUDY.ordinal)
+            ShellRouteTarget.RESOURCES -> pager.scrollToPage(AppTab.RESOURCES.ordinal)
+            ShellRouteTarget.CHARGERS -> {
+                pager.scrollToPage(AppTab.CHARGERS.ordinal)
+                AppShortcutsManager.reportUsed(appContext, AppShortcutsManager.ROUTE_CHARGERS)
+            }
+            ShellRouteTarget.PROFILE -> pager.scrollToPage(AppTab.PROFILE.ordinal)
+            ShellRouteTarget.HOME -> pager.scrollToPage(AppTab.HOME.ordinal)
         }
-        if (key == "schedule" || key == "courses") {
-            showSchedule = true
-            viewModel.consumeRoute()
-            return@LaunchedEffect
-        }
-        if (key == "mentors" || key == "mentor") {
-            requestedResourcesTab = ResourcesHubTab.MENTORS
-            pager.scrollToPage(AppTab.RESOURCES.ordinal)
-            viewModel.consumeRoute()
-            return@LaunchedEffect
-        }
-        if (key == "exams" || key == "exam" || key == "grades" || key == "academics") {
-            showExams = key == "exams" || key == "exam"
-            showAcademics = true
-            viewModel.consumeRoute()
-            return@LaunchedEffect
-        }
-        if (key == "electives" || key == "course_selection") {
-            showElectives = true
-            viewModel.consumeRoute()
-            return@LaunchedEffect
-        }
-        val tab = when (key) {
-            "chaoxing", "dashboard", "study" -> AppTab.STUDY
-            "resources" -> AppTab.RESOURCES
-            "chargers" -> AppTab.CHARGERS
-            "profile", "settings" -> AppTab.PROFILE
-            else -> AppTab.HOME
-        }
-        pager.scrollToPage(tab.ordinal)
         viewModel.consumeRoute()
     }
     LaunchedEffect(activity.message) {
@@ -307,7 +368,7 @@ fun MainShellScreen(
     var drawingReveal by remember(showOnboarding) { mutableStateOf(false) }
     val anySubpageOpen = showMap || showClassrooms || showNotices || showElectricity ||
         showSchedule || showAcademics || showFitness || showFood || showParcels || showMentors ||
-        showAssistant || showElectives || showGuide || showDiagnostics
+        showAssistant || showElectives || showEvaluation || showGuide || showDiagnostics
     val homeTabActive = pager.currentPage == AppTab.HOME.ordinal
     LaunchedEffect(homeTabActive, anySubpageOpen, showOnboarding) {
         onForceLightStatusBarChange(homeTabActive && !anySubpageOpen && !showOnboarding)
@@ -347,7 +408,9 @@ fun MainShellScreen(
         label = "Shell depth dim",
     )
     val rootGround = if (LocalIsDarkTheme.current) Color.Black else IrisKeepsake.palette.ground
+    val shellHaptics = rememberNativeHaptics()
 
+    CompositionLocalProvider(LocalNativeHaptics provides shellHaptics) {
     Box(Modifier.fillMaxSize().background(rootGround)) {
         // 主容器随二级页弹出同步 SleepDown 视差退让 + 景深微缩 + 柔暗遮罩
         Box(
@@ -484,7 +547,8 @@ fun MainShellScreen(
                             }
                         },
                         onOpenElectricity = { showElectricity = true },
-                        onOpenElectives = { showElectives = true },
+                        onOpenElectives = { electiveInitialBucket = null; showElectives = true },
+                        onOpenEvaluation = { showEvaluation = true },
                         onOpenGuide = { showGuide = true },
                         onLocateCampusBuilding = { campus, building ->
                             mapCampusHint = campus.shortLabel
@@ -515,7 +579,14 @@ fun MainShellScreen(
                             showExams = false
                             showAcademics = true
                         },
-                        onOpenElectives = { showElectives = true },
+                        onOpenElectives = {
+                            electiveInitialBucket = null
+                            showElectives = true
+                        },
+                        onOpenElectivesForBucket = { bucket ->
+                            electiveInitialBucket = bucket?.name
+                            showElectives = true
+                        },
                         onOpenAssistant = { showAssistant = true },
                     )
                     AppTab.CHARGERS -> ChargersScreen(
@@ -763,7 +834,14 @@ fun MainShellScreen(
                     onLogin = viewModel::openLogin,
                     onRefresh = viewModel::refresh,
                     onBack = { showAcademics = false },
-                    onOpenElectives = { showElectives = true },
+                    onOpenElectives = {
+                        electiveInitialBucket = null
+                        showElectives = true
+                    },
+                    onOpenElectivesForBucket = { bucket ->
+                        electiveInitialBucket = bucket?.name
+                        showElectives = true
+                    },
                     onLocateRoom = { room ->
                         mapCampusHint = CampusDirectory.inferCampusForRoom(room, fallback = selectedCampus).shortLabel
                         mapBuildingHint = room
@@ -841,8 +919,31 @@ fun MainShellScreen(
                 CourseSelectionScreen(
                     data = data,
                     bottomPadding = 24.dp,
+                    initialBucket = electiveInitialBucket?.let { name ->
+                        runCatching { PublicElectiveBucketId.valueOf(name) }.getOrNull()
+                    },
                     onLogin = viewModel::openLogin,
+                    onOpenEvaluation = {
+                        showElectives = false
+                        showEvaluation = true
+                    },
+                    onRefreshGrades = viewModel::refresh,
+                    onRefreshCourses = viewModel::refresh,
                     onBack = { showElectives = false },
+                )
+            }
+        }
+        FluidSubpageOverlay(visible = showEvaluation, onDismiss = { showEvaluation = false }) {
+            AmbientGlassBackground {
+                EvaluationRouteScreen(
+                    loggedIn = signedIn,
+                    bottomPadding = 24.dp,
+                    onBack = { showEvaluation = false },
+                    onLogin = viewModel::openLogin,
+                    onOpenElectives = {
+                        showEvaluation = false
+                        showElectives = true
+                    },
                 )
             }
         }
@@ -879,6 +980,7 @@ fun MainShellScreen(
                 },
             )
         }
+    }
     }
 
     if (update.promptVisible && !showOnboarding && !showAutoNewYearSplash && !login.visible && webAuth == null) {

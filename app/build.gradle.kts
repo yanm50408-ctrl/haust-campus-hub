@@ -50,6 +50,7 @@ android {
             isTestPreviewBuild -> "cn.luoyangcampus.hekehui.uipreview"
             else -> "cn.edu.haust.campusassistant"
         }
+        resValue("string", "shortcut_target_package", requireNotNull(applicationId))
         minSdk = 26
         targetSdk = 36
         versionCode = customVersionCode ?: when {

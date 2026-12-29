@@ -29,6 +29,8 @@ import cn.edu.haust.campusassistant.feature.chargers.ChargersContent
 import cn.edu.haust.campusassistant.feature.chargers.ChargersUiState
 import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
 import cn.edu.haust.campusassistant.feature.home.resolveHomeNextAgenda
+import cn.edu.haust.campusassistant.feature.academics.GradesPanelState
+import cn.edu.haust.campusassistant.feature.academics.computeGradesPanelSummary
 import cn.edu.haust.campusassistant.feature.profile.LocalProfileServices
 import cn.edu.haust.campusassistant.feature.profile.ProfileScreen
 import cn.edu.haust.campusassistant.feature.profile.ProfileServices
@@ -78,6 +80,7 @@ class WinterUiSmokeTest {
 
     @Test
     fun tab0_winterHomeDashboard_rendersDarkAndLightWithoutCrash() {
+        var evaluationOpened = false
         composeRule.setContent {
             KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
@@ -113,6 +116,7 @@ class WinterUiSmokeTest {
                         onOpenPanda = {},
                         onOpenElectricity = {},
                         onOpenElectives = {},
+                        onOpenEvaluation = { evaluationOpened = true },
                         onOpenGuide = {},
                     )
                 }
@@ -120,6 +124,9 @@ class WinterUiSmokeTest {
         }
         composeRule.onNodeWithText("河南科技大学").assertIsDisplayed()
         composeRule.onNodeWithText("常用工具").assertIsDisplayed()
+        composeRule.onNodeWithText("全部").performClick()
+        composeRule.onNodeWithText("期末评教").performClick()
+        composeRule.runOnIdle { assertTrue(evaluationOpened) }
     }
 
     @Test
@@ -292,6 +299,21 @@ class WinterUiSmokeTest {
     }
 
     @Test
+    fun coursesWithSameTitleAndScoreHaveIndependentTrialFactors() {
+        val one = GradeItem(
+            semester = "2026-2027-1", courseCode = "MATH101", courseName = "高等数学",
+            category = "必修课", credits = 4.0, scoreText = "90", numericScore = 90.0,
+            gpa = 4.0, passed = true,
+        )
+        val two = one.copy(courseCode = "MATH102")
+        val trial = GradesPanelState()
+        trial.toggleFactor(one)
+        val result = computeGradesPanelSummary(listOf(one, two), trial.factorOverrides)
+        assertEquals(4.4, result.haustGpa, 0.001)
+        assertEquals(4.0, result.gpa5, 0.001)
+    }
+
+    @Test
     fun tab2_resourcesHub_gpaHasNoFixedFourPointDenominator_andNoticesRefreshTargetsNotices() {
         var resourcesRefreshed = false
         var noticesRefreshed = false
@@ -329,7 +351,7 @@ class WinterUiSmokeTest {
             }
         }
         composeRule.onAllNodesWithText("4.80")[0].assertIsDisplayed()
-        composeRule.onNodeWithText("加权 GPA").assertIsDisplayed()
+        composeRule.onNodeWithText("河科大平均学分绩点", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("/ 4.00").assertDoesNotExist()
 
         // Switch to 校园消息 and tap top-bar refresh -> must trigger notices refresh, NOT resources refresh

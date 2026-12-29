@@ -292,6 +292,7 @@ class CampusDifferentiationTest {
                         onOpenPanda = {},
                         onOpenElectricity = {},
                         onOpenElectives = {},
+                        onOpenEvaluation = {},
                         onOpenGuide = {},
                         onLocateCampusBuilding = { c, b -> located = c to b },
                     )
@@ -342,6 +343,7 @@ class CampusDifferentiationTest {
                         onOpenPanda = {},
                         onOpenElectricity = {},
                         onOpenElectives = {},
+                        onOpenEvaluation = {},
                         onOpenGuide = {},
                         onLocateCampusBuilding = { c, b -> located = c to b },
                     )
