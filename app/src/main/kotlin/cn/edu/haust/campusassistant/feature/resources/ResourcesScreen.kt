@@ -148,6 +148,7 @@ import cn.edu.haust.campusassistant.feature.academics.historicalGpa
 import cn.edu.haust.campusassistant.feature.academics.metric
 import cn.edu.haust.campusassistant.feature.academics.rememberForecastDraft
 import cn.edu.haust.campusassistant.feature.notices.NoticesEmbeddedContent
+import cn.edu.haust.campusassistant.feature.notices.NoticesViewModel
 import cn.edu.haust.campusassistant.feature.profile.ContributorSupportHeaderPill
 import cn.edu.haust.campusassistant.feature.profile.SponsorRecipient
 import cn.edu.haust.scraper.campusmap.MapCampusId
@@ -185,6 +186,7 @@ fun ResourcesScreen(
     bottomPadding: Dp = 96.dp,
     modifier: Modifier = Modifier,
     viewModel: ResourcesViewModel = hiltViewModel(),
+    noticesViewModel: NoticesViewModel = hiltViewModel(),
     campusData: CampusSnapshot = CampusSnapshot(),
     selectedCampus: MapCampusId = MapCampusId.XIYUAN,
     onToggleCampus: () -> Unit = {},
@@ -193,6 +195,7 @@ fun ResourcesScreen(
     noticeUnreadCount: Int = 0,
     onNoticeUnreadCountChange: (Int) -> Unit = {},
     schoolSignedIn: Boolean = false,
+    gradesRefreshing: Boolean = false,
     onLogin: () -> Unit = {},
     onRefreshGrades: () -> Unit = {},
     onOpenGrades: () -> Unit = {},
@@ -200,6 +203,7 @@ fun ResourcesScreen(
     onOpenAssistant: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val noticesState by noticesViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -213,13 +217,17 @@ fun ResourcesScreen(
         requestedTab = requestedTab,
         onRequestedTabConsumed = onRequestedTabConsumed,
         noticeUnreadCount = noticeUnreadCount,
+        noticesLoading = noticesState.loading,
+        gradesRefreshing = gradesRefreshing,
         noticesContent = { pad ->
             NoticesEmbeddedContent(
                 bottomPadding = pad,
                 onUnreadCountChange = onNoticeUnreadCountChange,
+                viewModel = noticesViewModel,
             )
         },
         onRefresh = { viewModel.refresh(force = true) },
+        onRefreshNotices = noticesViewModel::refresh,
         onToggleFavorite = viewModel::toggleFavorite,
         onSubmitUgc = viewModel::submitUgc,
         onEditUgc = viewModel::editUgc,
@@ -260,8 +268,11 @@ fun ResourcesContent(
     requestedTab: ResourcesHubTab? = null,
     onRequestedTabConsumed: () -> Unit = {},
     noticeUnreadCount: Int = 0,
+    noticesLoading: Boolean = false,
+    gradesRefreshing: Boolean = false,
     noticesContent: (@Composable (Dp) -> Unit)? = null,
     onRefresh: () -> Unit = {},
+    onRefreshNotices: () -> Unit = {},
     onToggleFavorite: (String) -> Unit = {},
     onAddGpaCourse: (String, Double, Double) -> Unit = { _, _, _ -> },
     onRemoveGpaCourse: (String) -> Unit = {},
@@ -383,6 +394,18 @@ fun ResourcesContent(
         historicalGpa(includedRealGrades, gradeFactorOverrides)
     }
 
+    val activeRefreshBusy = when (hubTab) {
+        ResourcesHubTab.NOTICES -> noticesLoading
+        ResourcesHubTab.GPA -> gradesRefreshing
+        ResourcesHubTab.RESOURCES, ResourcesHubTab.AI -> state.syncing
+    }
+    val activeRefreshDesc = when (hubTab) {
+        ResourcesHubTab.NOTICES -> "刷新校园消息"
+        ResourcesHubTab.GPA -> "刷新教务成绩"
+        ResourcesHubTab.AI -> "刷新 AI 资讯"
+        ResourcesHubTab.RESOURCES -> "刷新资料库"
+    }
+
     Column(modifier = modifier.fillMaxSize().background(iris.ground)) {
         WinterPageHeader(
             title = "资料&信息",
@@ -401,9 +424,17 @@ fun ResourcesContent(
                 )
                 WinterCircleIconButton(
                     icon = Icons.Outlined.Refresh,
-                    contentDescription = "刷新资料库",
-                    active = state.syncing,
-                    onClick = { if (!state.syncing) onRefresh() },
+                    contentDescription = activeRefreshDesc,
+                    active = activeRefreshBusy,
+                    onClick = {
+                        if (!activeRefreshBusy) {
+                            when (hubTab) {
+                                ResourcesHubTab.NOTICES -> onRefreshNotices()
+                                ResourcesHubTab.GPA -> onRefreshGrades()
+                                ResourcesHubTab.RESOURCES, ResourcesHubTab.AI -> onRefresh()
+                            }
+                        }
+                    },
                 )
             },
         )
@@ -705,10 +736,10 @@ fun ResourcesContent(
                         if (schoolSignedIn && allRealGrades.isNotEmpty()) {
                             WinterCatHeroBanner(
                                 scene = WinterCatScene.STUDY,
-                                eyebrow = "河科大加权绩点",
+                                eyebrow = "河科大加权绩点（必修×1.2 / 公选×1.0）",
                                 eyebrowIcon = Icons.Outlined.School,
                                 bigValue = metric(realGpaResult.gpa),
-                                bigUnit = "/ 4.00",
+                                bigUnit = "加权 GPA",
                                 subtitle = "${includedRealGrades.size} 门课程 · ${metric(includedRealGrades.sumOf(GradeItem::credits))} 学分 · 完整考表",
                                 onClick = onOpenGrades,
                             )

@@ -617,15 +617,68 @@ fun ChaoxingContent(
                             onClick = { onOpenUrl(activeHero.url, activeHero.title) },
                         )
                     } else {
-                        WinterCatHeroBanner(
-                            scene = WinterCatScene.STUDY,
-                            eyebrow = "学习通待办",
-                            eyebrowIcon = Icons.Outlined.Timer,
-                            bigValue = "0",
-                            bigUnit = "项",
-                            subtitle = "本周待办已全部完成 · 点击刷新检查新任务",
-                            onClick = { if (!isRefreshing) onRefresh(section, todoFilter) },
-                        )
+                        val dashFetchedAt = dash?.fetchedAtEpochMs ?: 0L
+                        val cacheStale = dashFetchedAt <= 0L || (nowMs - dashFetchedAt > 30L * MINUTE_MS)
+                        val hasAnyCourseOrTaskRecord = works.isNotEmpty() || exams.isNotEmpty() || courses.isNotEmpty()
+                        when {
+                            isRefreshing -> WinterCatHeroBanner(
+                                scene = WinterCatScene.STUDY,
+                                eyebrow = "学习通待办",
+                                eyebrowIcon = Icons.Outlined.Timer,
+                                headline = "正在同步学习通待办",
+                                subtitle = "正在从学习通拉取最新作业与考试列表…",
+                                onClick = null,
+                            )
+                            state.authExpired -> WinterCatHeroBanner(
+                                scene = WinterCatScene.STUDY,
+                                eyebrow = "学习通会话已过期",
+                                eyebrowIcon = Icons.Outlined.Timer,
+                                headline = "请重新登录学习通",
+                                subtitle = "当前仅保留历史缓存，无法确认最新待办状态",
+                                onClick = onLogin,
+                            )
+                            state.error != null -> WinterCatHeroBanner(
+                                scene = WinterCatScene.STUDY,
+                                eyebrow = "学习通同步失败",
+                                eyebrowIcon = Icons.Outlined.Timer,
+                                headline = "暂未获取最新待办",
+                                subtitle = "${state.error} · 点击重试同步",
+                                onClick = { onRefresh(section, todoFilter) },
+                            )
+                            settings.examSafeMode -> WinterCatHeroBanner(
+                                scene = WinterCatScene.STUDY,
+                                eyebrow = "考试安全模式",
+                                eyebrowIcon = Icons.Outlined.Timer,
+                                headline = "已暂停学习通同步",
+                                subtitle = "当前不拉取远端待办，考试结束后可恢复",
+                                onClick = { settingsOpen = true },
+                            )
+                            cacheStale -> WinterCatHeroBanner(
+                                scene = WinterCatScene.STUDY,
+                                eyebrow = "学习通缓存待核对",
+                                eyebrowIcon = Icons.Outlined.Timer,
+                                headline = "当前显示较早缓存",
+                                subtitle = "点击刷新拉取最新作业、考试与活动状态",
+                                onClick = { onRefresh(section, todoFilter) },
+                            )
+                            !hasAnyCourseOrTaskRecord -> WinterCatHeroBanner(
+                                scene = WinterCatScene.STUDY,
+                                eyebrow = "学习通待办",
+                                eyebrowIcon = Icons.Outlined.Timer,
+                                headline = "暂无待办记录",
+                                subtitle = "未检索到作业或考试任务 · 点击刷新重新确认",
+                                onClick = { onRefresh(section, todoFilter) },
+                            )
+                            else -> WinterCatHeroBanner(
+                                scene = WinterCatScene.STUDY,
+                                eyebrow = "学习通待办",
+                                eyebrowIcon = Icons.Outlined.Timer,
+                                bigValue = "0",
+                                bigUnit = "项",
+                                subtitle = "当前待办已全部完成 · 点击刷新检查新任务",
+                                onClick = { onRefresh(section, todoFilter) },
+                            )
+                        }
                     }
                 }
             }

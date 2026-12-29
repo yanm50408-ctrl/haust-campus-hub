@@ -143,6 +143,15 @@ private val noticeChannels = listOf("全部", "教务处", "全校", "新闻", "
 private const val studentOnlyKey = "haust-notices-student-only"
 private const val readNoticesKey = "haust-kxm-read-v1"
 
+internal fun computeNoticeUnreadCount(context: Context, notices: List<NoticeListItem>): Int {
+    if (notices.isEmpty()) return 0
+    val prefs = context.applicationContext.getSharedPreferences("haust_notice_display", Context.MODE_PRIVATE)
+    val studentOnly = prefs.getBoolean(studentOnlyKey, true)
+    val readKeys = prefs.getStringSet(readNoticesKey, null).orEmpty()
+    val available = if (studentOnly) notices.filter(NoticeListItem::isStudentRelevant) else notices
+    return available.count { it.key !in readKeys }
+}
+
 @Composable
 fun NoticesEmbeddedContent(
     bottomPadding: Dp,

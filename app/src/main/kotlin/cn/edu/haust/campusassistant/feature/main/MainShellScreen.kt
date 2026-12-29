@@ -100,6 +100,8 @@ import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
 import cn.edu.haust.campusassistant.feature.map.CampusMapScreen
 import cn.edu.haust.campusassistant.feature.mentors.MentorsScreen
 import cn.edu.haust.campusassistant.feature.notices.NoticesScreen
+import cn.edu.haust.campusassistant.feature.notices.NoticesViewModel
+import cn.edu.haust.campusassistant.feature.notices.computeNoticeUnreadCount
 import cn.edu.haust.campusassistant.feature.parcels.ParcelsScreen
 import cn.edu.haust.campusassistant.feature.profile.InAppWebGuidePage
 import cn.edu.haust.campusassistant.feature.profile.LocalProfileServices
@@ -140,6 +142,8 @@ fun MainShellScreen(
     val hideFromRecents by viewModel.hideFromRecents.collectAsStateWithLifecycle()
     val route by viewModel.pendingRoute.collectAsStateWithLifecycle()
     val studyViewModel: ChaoxingViewModel = hiltViewModel()
+    val noticesViewModel: NoticesViewModel = hiltViewModel()
+    val noticesState by noticesViewModel.state.collectAsStateWithLifecycle()
     val tabs = AppTab.entries
     val pager = rememberPagerState { tabs.size }
     val dauContext = LocalContext.current
@@ -187,9 +191,12 @@ fun MainShellScreen(
     var showElectives by rememberSaveable { mutableStateOf(false) }
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var showAutoNewYearSplash by rememberSaveable { mutableStateOf(false) }
-    var noticeUnreadCount by rememberSaveable { mutableIntStateOf(0) }
+    var noticeReadRevision by remember { mutableIntStateOf(0) }
     var requestedResourcesTab by remember { mutableStateOf<ResourcesHubTab?>(null) }
     val appContext = LocalContext.current
+    val noticeUnreadCount = remember(noticesState.notices, noticeReadRevision) {
+        computeNoticeUnreadCount(appContext, noticesState.notices)
+    }
     var mapCampusHint by rememberSaveable { mutableStateOf<String?>(null) }
     var mapBuildingHint by rememberSaveable { mutableStateOf<String?>(null) }
     var classroomCampusHint by rememberSaveable { mutableStateOf<String?>(null) }
@@ -459,14 +466,16 @@ fun MainShellScreen(
                     )
                     AppTab.RESOURCES -> ResourcesScreen(
                         bottomPadding = bottomPadding,
+                        noticesViewModel = noticesViewModel,
                         campusData = data,
                         selectedCampus = selectedCampus,
                         onToggleCampus = viewModel::toggleSelectedCampus,
                         requestedTab = requestedResourcesTab,
                         onRequestedTabConsumed = { requestedResourcesTab = null },
                         noticeUnreadCount = noticeUnreadCount,
-                        onNoticeUnreadCountChange = { noticeUnreadCount = it },
+                        onNoticeUnreadCountChange = { noticeReadRevision += 1 },
                         schoolSignedIn = data.username.isNotBlank() && !data.authExpired,
+                        gradesRefreshing = activity.refreshing,
                         onLogin = viewModel::openLogin,
                         onRefreshGrades = viewModel::refresh,
                         onOpenGrades = {

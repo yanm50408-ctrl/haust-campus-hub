@@ -112,9 +112,13 @@ import cn.edu.haust.campusassistant.feature.profile.TermReportDrawer
 import cn.edu.haust.campusassistant.feature.schedule.cleanCourseName
 import cn.edu.haust.scraper.campusmap.MapCampusId
 import cn.edu.haust.scraper.eams.LiveSessionBuilder
+import cn.edu.haust.scraper.eams.ScheduledLiveSlot
+import cn.edu.haust.scraper.model.DataTrustLevel
 import com.itos.coui.shape.CouiShape
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -127,13 +131,158 @@ private data class HomeToolItem(
     val onClick: () -> Unit,
 )
 
-private data class HomeNextAgenda(
+internal data class HomeNextAgenda(
     val badgeText: String,
     val badgeColor: Color,
     val title: String,
     val subtitle: String,
     val onClick: () -> Unit,
 )
+
+private fun formatFutureSlotLabel(slotStartMs: Long, today: LocalDate, timeText: String): String {
+    val slotDate = Instant.ofEpochMilli(slotStartMs).atZone(CampusZone).toLocalDate()
+    val days = ChronoUnit.DAYS.between(today, slotDate).toInt()
+    val startClock = timeText.substringBefore("–").trim()
+    val dayPrefix = when (days) {
+        0 -> "今日"
+        1 -> "明日"
+        2 -> "后日"
+        else -> when (slotDate.dayOfWeek.value) {
+            1 -> "周一"; 2 -> "周二"; 3 -> "周三"; 4 -> "周四"
+            5 -> "周五"; 6 -> "周六"; else -> "周日"
+        }
+    }
+    return if (startClock.isNotBlank()) "下节课 · $dayPrefix $startClock" else "下节课 · $dayPrefix"
+}
+
+internal fun resolveHomeNextAgenda(
+    data: CampusSnapshot,
+    chaoxingSummary: ChaoxingSummary,
+    today: LocalDate,
+    termStart: LocalDate?,
+    now: Long,
+    examSprint: Boolean,
+    busy: Boolean,
+    refreshing: Boolean,
+    todayClassesCount: Int,
+    todayNextSlot: ScheduledLiveSlot?,
+    upcomingFutureSlot: ScheduledLiveSlot?,
+    nextExam: cn.edu.haust.campusassistant.feature.academics.ExamOccurrence?,
+    colors: cn.edu.haust.campusassistant.core.designsystem.WinterSemanticColors,
+    onLogin: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenSchedule: () -> Unit,
+    onOpenExams: () -> Unit,
+    onOpenChaoxingTab: () -> Unit,
+): HomeNextAgenda {
+    val signedIn = data.username.isNotBlank() && !data.authExpired
+    val courseTrust = data.courses.trust
+    val coursesTrusted = courseTrust == DataTrustLevel.TRUSTED_LIVE || courseTrust == DataTrustLevel.TRUSTED_EMPTY
+    val coursesSyncFailed = courseTrust == DataTrustLevel.NETWORK_OR_PARSE_ERROR
+    val coursesPending = courseTrust == null && (busy || refreshing)
+
+    return when {
+        examSprint && nextExam != null -> HomeNextAgenda(
+            badgeText = "期末突击 · ${nextExam.countdown(now)}",
+            badgeColor = colors.coral,
+            title = nextExam.exam.courseName,
+            subtitle = nextExam.context.ifBlank { "查看完整考试时间与考场座位" },
+            onClick = onOpenExams,
+        )
+        todayNextSlot != null -> {
+            val ongoing = todayNextSlot.startAtMs <= now
+            HomeNextAgenda(
+                badgeText = if (ongoing) "正在上课" else "今日下节 · ${todayNextSlot.timeText.substringBefore("–")}",
+                badgeColor = if (ongoing) colors.mint else colors.blue,
+                title = cleanCourseName(todayNextSlot.name),
+                subtitle = listOfNotNull(
+                    todayNextSlot.room.takeIf(String::isNotBlank),
+                    todayNextSlot.timeText.takeIf(String::isNotBlank),
+                ).joinToString(" · ").ifBlank { "点击查看完整周课表" },
+                onClick = onOpenSchedule,
+            )
+        }
+        chaoxingSummary.loggedIn && chaoxingSummary.urgentCount > 0 -> HomeNextAgenda(
+            badgeText = "紧急待办 · ${chaoxingSummary.urgentCount} 项",
+            badgeColor = colors.coral,
+            title = chaoxingSummary.nextTitle?.takeIf(String::isNotBlank) ?: "你有 ${chaoxingSummary.urgentCount} 项 24h 内截止待办",
+            subtitle = listOfNotNull(
+                chaoxingSummary.nextCourse?.takeIf(String::isNotBlank),
+                "共 ${chaoxingSummary.todoCount} 项未完成待办",
+            ).joinToString(" · "),
+            onClick = onOpenChaoxingTab,
+        )
+        upcomingFutureSlot != null -> HomeNextAgenda(
+            badgeText = formatFutureSlotLabel(upcomingFutureSlot.startAtMs, today, upcomingFutureSlot.timeText),
+            badgeColor = colors.blue,
+            title = cleanCourseName(upcomingFutureSlot.name),
+            subtitle = listOfNotNull(
+                upcomingFutureSlot.room.takeIf(String::isNotBlank),
+                upcomingFutureSlot.timeText.takeIf(String::isNotBlank),
+            ).joinToString(" · ").ifBlank { "点击查看完整周课表" },
+            onClick = onOpenSchedule,
+        )
+        chaoxingSummary.loggedIn && chaoxingSummary.todoCount > 0 -> HomeNextAgenda(
+            badgeText = "学习通待办 · ${chaoxingSummary.todoCount} 项",
+            badgeColor = colors.blue,
+            title = chaoxingSummary.nextTitle?.takeIf(String::isNotBlank) ?: "你有 ${chaoxingSummary.todoCount} 项未完成任务",
+            subtitle = listOfNotNull(
+                chaoxingSummary.nextCourse?.takeIf(String::isNotBlank),
+                "点击查看学习通待办清单",
+            ).joinToString(" · "),
+            onClick = onOpenChaoxingTab,
+        )
+        nextExam != null -> HomeNextAgenda(
+            badgeText = "距离开考 · ${nextExam.countdown(now)}",
+            badgeColor = colors.lilac,
+            title = nextExam.exam.courseName,
+            subtitle = nextExam.context.ifBlank { "查看考试安排与复习资料" },
+            onClick = onOpenExams,
+        )
+        !signedIn -> HomeNextAgenda(
+            badgeText = if (data.authExpired) "教务登录已过期" else "未登录教务",
+            badgeColor = colors.blue,
+            title = if (data.authExpired) "点击重新验证教务会话" else "登录河科大教务账号",
+            subtitle = "同步个人课表、空教室、考试安排与真实加权绩点",
+            onClick = onLogin,
+        )
+        coursesSyncFailed -> HomeNextAgenda(
+            badgeText = "课表同步失败",
+            badgeColor = colors.amber,
+            title = "未能获取最新教务课表",
+            subtitle = data.courses.message?.takeIf(String::isNotBlank) ?: "网络或教务波动，点击重试同步",
+            onClick = onRefresh,
+        )
+        coursesPending -> HomeNextAgenda(
+            badgeText = "正在同步课表",
+            badgeColor = colors.blue,
+            title = "正在读取教务课表与考试",
+            subtitle = "同步完成后自动展示今日课程与倒计时",
+            onClick = onRefresh,
+        )
+        termStart == null -> HomeNextAgenda(
+            badgeText = "缺少开学日期",
+            badgeColor = colors.amber,
+            title = "暂无法推算今日教学周",
+            subtitle = "打开课表查看全部课程，或刷新教务同步当前学期",
+            onClick = onOpenSchedule,
+        )
+        !coursesTrusted -> HomeNextAgenda(
+            badgeText = if (courseTrust == DataTrustLevel.STALE_CACHE) "离线缓存" else "等待教务同步",
+            badgeColor = colors.amber,
+            title = if (courseTrust == DataTrustLevel.STALE_CACHE) "当前显示上次同步的课表缓存" else "尚未完成课表同步",
+            subtitle = "点击刷新拉取最新课表与考试安排",
+            onClick = onRefresh,
+        )
+        else -> HomeNextAgenda(
+            badgeText = "今日日程已清零",
+            badgeColor = colors.mint,
+            title = if (todayClassesCount == 0) "今天没有课程安排" else "今日 $todayClassesCount 节课程已结束",
+            subtitle = "点击查看本周完整课表或规划复习进度",
+            onClick = onOpenSchedule,
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -217,63 +366,53 @@ fun WinterHomeDashboardScreen(
         slots.firstOrNull { it.startAtMs <= now && now < it.endAtMs }
             ?: slots.firstOrNull { it.startAtMs > now }
     }
+    val todayNextSlot = remember(slots, now, today) {
+        slots.firstOrNull { slot ->
+            val slotDate = Instant.ofEpochMilli(slot.startAtMs).atZone(CampusZone).toLocalDate()
+            slotDate == today && slot.endAtMs > now
+        }
+    }
+    val upcomingFutureSlot = remember(nextSlot, todayNextSlot) {
+        if (todayNextSlot != null) null else nextSlot
+    }
     val exams = remember(data.exams.items) { examOccurrences(data.exams.items) }
     val nextExam = remember(exams, now) { exams.firstOrNull { it.isUpcoming(now) } }
 
-    val nextAgenda = remember(examSprint, nextExam, nextSlot, chaoxingSummary, signedIn, todayClasses, now, colors) {
-        when {
-            examSprint && nextExam != null -> HomeNextAgenda(
-                badgeText = "期末突击 · ${nextExam.countdown(now)}",
-                badgeColor = colors.coral,
-                title = nextExam.exam.courseName,
-                subtitle = nextExam.context.ifBlank { "查看完整考试时间与考场座位" },
-                onClick = onOpenExams,
-            )
-            nextSlot != null -> {
-                val ongoing = nextSlot.startAtMs <= now
-                HomeNextAgenda(
-                    badgeText = if (ongoing) "正在上课" else "下节课 · ${nextSlot.timeText.substringBefore("–")}",
-                    badgeColor = if (ongoing) colors.mint else colors.blue,
-                    title = cleanCourseName(nextSlot.name),
-                    subtitle = listOfNotNull(
-                        nextSlot.room.takeIf(String::isNotBlank),
-                        nextSlot.timeText.takeIf(String::isNotBlank),
-                    ).joinToString(" · ").ifBlank { "点击查看完整周课表" },
-                    onClick = onOpenSchedule,
-                )
-            }
-            chaoxingSummary.loggedIn && chaoxingSummary.todoCount > 0 -> HomeNextAgenda(
-                badgeText = if (chaoxingSummary.urgentCount > 0) "紧急待办 · ${chaoxingSummary.urgentCount} 项" else "学习通待办",
-                badgeColor = if (chaoxingSummary.urgentCount > 0) colors.coral else colors.blue,
-                title = chaoxingSummary.nextTitle?.takeIf(String::isNotBlank) ?: "你有 ${chaoxingSummary.todoCount} 项未完成任务",
-                subtitle = listOfNotNull(
-                    chaoxingSummary.nextCourse?.takeIf(String::isNotBlank),
-                    "共 ${chaoxingSummary.todoCount} 项待办",
-                ).joinToString(" · "),
-                onClick = onOpenChaoxingTab,
-            )
-            nextExam != null -> HomeNextAgenda(
-                badgeText = "距离开考 · ${nextExam.countdown(now)}",
-                badgeColor = colors.lilac,
-                title = nextExam.exam.courseName,
-                subtitle = nextExam.context.ifBlank { "查看考试安排与复习资料" },
-                onClick = onOpenExams,
-            )
-            !signedIn -> HomeNextAgenda(
-                badgeText = if (data.authExpired) "教务登录已过期" else "未登录教务",
-                badgeColor = colors.blue,
-                title = if (data.authExpired) "点击重新验证教务会话" else "登录河科大教务账号",
-                subtitle = "同步个人课表、空教室、考试安排与真实加权绩点",
-                onClick = onLogin,
-            )
-            else -> HomeNextAgenda(
-                badgeText = "今日日程已清零",
-                badgeColor = colors.mint,
-                title = if (todayClasses.isEmpty()) "今天没有课程安排" else "今日 ${todayClasses.size} 节课程已结束",
-                subtitle = "点击查看本周完整课表或规划复习进度",
-                onClick = onOpenSchedule,
-            )
-        }
+    val nextAgenda = remember(
+        data,
+        chaoxingSummary,
+        today,
+        termStart,
+        now,
+        examSprint,
+        busy,
+        refreshing,
+        todayClasses.size,
+        todayNextSlot,
+        upcomingFutureSlot,
+        nextExam,
+        colors,
+    ) {
+        resolveHomeNextAgenda(
+            data = data,
+            chaoxingSummary = chaoxingSummary,
+            today = today,
+            termStart = termStart,
+            now = now,
+            examSprint = examSprint,
+            busy = busy,
+            refreshing = refreshing,
+            todayClassesCount = todayClasses.size,
+            todayNextSlot = todayNextSlot,
+            upcomingFutureSlot = upcomingFutureSlot,
+            nextExam = nextExam,
+            colors = colors,
+            onLogin = onLogin,
+            onRefresh = onRefresh,
+            onOpenSchedule = onOpenSchedule,
+            onOpenExams = onOpenExams,
+            onOpenChaoxingTab = onOpenChaoxingTab,
+        )
     }
 
     val coreTools = remember(colors) {

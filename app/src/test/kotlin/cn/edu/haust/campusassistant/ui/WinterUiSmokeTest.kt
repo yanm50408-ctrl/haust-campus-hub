@@ -7,20 +7,28 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.edu.haust.campusassistant.core.database.AppSettings
 import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.KeXiaoMiaoTheme
+import cn.edu.haust.campusassistant.core.designsystem.WinterSemanticColors
+import cn.edu.haust.campusassistant.data.CampusData
 import cn.edu.haust.campusassistant.data.CampusSnapshot
+import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.campusassistant.data.ChaoxingSummary
+import cn.edu.haust.campusassistant.data.ChargerSnapshot
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingContent
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingUiState
 import cn.edu.haust.campusassistant.feature.chargers.ChargersContent
 import cn.edu.haust.campusassistant.feature.chargers.ChargersUiState
 import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
+import cn.edu.haust.campusassistant.feature.home.resolveHomeNextAgenda
 import cn.edu.haust.campusassistant.feature.profile.LocalProfileServices
 import cn.edu.haust.campusassistant.feature.profile.ProfileScreen
 import cn.edu.haust.campusassistant.feature.profile.ProfileServices
@@ -28,7 +36,17 @@ import cn.edu.haust.campusassistant.feature.resources.ResourcesContent
 import cn.edu.haust.campusassistant.feature.resources.ResourcesHubTab
 import cn.edu.haust.campusassistant.feature.resources.ResourcesUiState
 import cn.edu.haust.scraper.campusmap.MapCampusId
+import cn.edu.haust.scraper.chaoxing.ChaoxingDashboard
+import cn.edu.haust.scraper.chaoxing.ChaoxingWork
+import cn.edu.haust.scraper.chargers.ChargerSiteRow
+import cn.edu.haust.scraper.eams.GradeItem
+import cn.edu.haust.scraper.eams.ScheduledLiveSlot
+import cn.edu.haust.scraper.model.DataTrustLevel
+import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +60,21 @@ class WinterUiSmokeTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private val testColors = WinterSemanticColors(
+        blue = Color(0xFF8CAEFF),
+        mint = Color(0xFF66DAC0),
+        coral = Color(0xFFFF918B),
+        lilac = Color(0xFFB9A3FF),
+        amber = Color(0xFFFFC478),
+        violet = Color(0xFFAC96FF),
+        sky = Color(0xFF78C8FB),
+        pink = Color(0xFFFC99C1),
+        well = Color(0xFF1C2539),
+        soft = Color(0xFF253047),
+        dim = Color(0xFF8090AE),
+        unreadDot = Color(0xFFFF9477),
+    )
 
     @Test
     fun tab0_winterHomeDashboard_rendersDarkAndLightWithoutCrash() {
@@ -90,41 +123,281 @@ class WinterUiSmokeTest {
     }
 
     @Test
-    fun tab1_chaoxing_rendersWithoutCrash() {
-        composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
-                ChaoxingContent(state = ChaoxingUiState(), bottomPadding = 96.dp)
-            }
-        }
-        composeRule.onNodeWithText("学习通").assertIsDisplayed()
+    fun homeAgenda_respectsSyncFailureMissingTermAndUrgentTodoPriority() {
+        val today = LocalDate.of(2026, 12, 29)
+        val now = today.atTime(10, 0).atZone(CampusZone).toInstant().toEpochMilli()
+        val tomorrowStart = today.plusDays(1).atTime(8, 0).atZone(CampusZone).toInstant().toEpochMilli()
+        val tomorrowSlot = ScheduledLiveSlot(
+            name = "高等数学",
+            room = "公教2-101",
+            timeText = "08:00–09:40",
+            remindAtMs = tomorrowStart - 15 * 60_000L,
+            startAtMs = tomorrowStart,
+            endAtMs = tomorrowStart + 100 * 60_000L,
+            muteKey = "slot-tomorrow",
+            segments = listOf(tomorrowStart to (tomorrowStart + 100 * 60_000L)),
+        )
+
+        // 1. Course sync failed must NOT say "今日日程已清零"
+        val failedAgenda = resolveHomeNextAgenda(
+            data = CampusSnapshot(
+                username = "231401010101",
+                courses = CampusData(trust = DataTrustLevel.NETWORK_OR_PARSE_ERROR, message = "教务超时"),
+            ),
+            chaoxingSummary = ChaoxingSummary(),
+            today = today,
+            termStart = LocalDate.of(2026, 8, 31),
+            now = now,
+            examSprint = false,
+            busy = false,
+            refreshing = false,
+            todayClassesCount = 0,
+            todayNextSlot = null,
+            upcomingFutureSlot = null,
+            nextExam = null,
+            colors = testColors,
+            onLogin = {}, onRefresh = {}, onOpenSchedule = {}, onOpenExams = {}, onOpenChaoxingTab = {},
+        )
+        assertEquals("课表同步失败", failedAgenda.badgeText)
+
+        // 2. Missing termStart must NOT say "今日日程已清零"
+        val missingTermAgenda = resolveHomeNextAgenda(
+            data = CampusSnapshot(
+                username = "231401010101",
+                courses = CampusData(trust = DataTrustLevel.TRUSTED_LIVE),
+            ),
+            chaoxingSummary = ChaoxingSummary(),
+            today = today,
+            termStart = null,
+            now = now,
+            examSprint = false,
+            busy = false,
+            refreshing = false,
+            todayClassesCount = 0,
+            todayNextSlot = null,
+            upcomingFutureSlot = null,
+            nextExam = null,
+            colors = testColors,
+            onLogin = {}, onRefresh = {}, onOpenSchedule = {}, onOpenExams = {}, onOpenChaoxingTab = {},
+        )
+        assertEquals("缺少开学日期", missingTermAgenda.badgeText)
+
+        // 3. Urgent Chaoxing todo beats tomorrow's future class
+        val urgentBeatsTomorrow = resolveHomeNextAgenda(
+            data = CampusSnapshot(
+                username = "231401010101",
+                courses = CampusData(trust = DataTrustLevel.TRUSTED_LIVE),
+            ),
+            chaoxingSummary = ChaoxingSummary(
+                loggedIn = true,
+                todoCount = 2,
+                urgentCount = 1,
+                nextTitle = "实验报告提交",
+                nextCourse = "操作系统",
+            ),
+            today = today,
+            termStart = LocalDate.of(2026, 8, 31),
+            now = now,
+            examSprint = false,
+            busy = false,
+            refreshing = false,
+            todayClassesCount = 0,
+            todayNextSlot = null,
+            upcomingFutureSlot = tomorrowSlot,
+            nextExam = null,
+            colors = testColors,
+            onLogin = {}, onRefresh = {}, onOpenSchedule = {}, onOpenExams = {}, onOpenChaoxingTab = {},
+        )
+        assertTrue(urgentBeatsTomorrow.badgeText.startsWith("紧急待办"))
+        assertEquals("实验报告提交", urgentBeatsTomorrow.title)
+
+        // 4. Future slot without urgent todo clearly labels "明日"
+        val futureClassAgenda = resolveHomeNextAgenda(
+            data = CampusSnapshot(
+                username = "231401010101",
+                courses = CampusData(trust = DataTrustLevel.TRUSTED_LIVE),
+            ),
+            chaoxingSummary = ChaoxingSummary(),
+            today = today,
+            termStart = LocalDate.of(2026, 8, 31),
+            now = now,
+            examSprint = false,
+            busy = false,
+            refreshing = false,
+            todayClassesCount = 0,
+            todayNextSlot = null,
+            upcomingFutureSlot = tomorrowSlot,
+            nextExam = null,
+            colors = testColors,
+            onLogin = {}, onRefresh = {}, onOpenSchedule = {}, onOpenExams = {}, onOpenChaoxingTab = {},
+        )
+        assertTrue(futureClassAgenda.badgeText.contains("明日"))
     }
 
     @Test
-    fun tab2_resourcesHub_allSubtabsRenderWithoutCrash() {
+    fun tab1_chaoxing_distinguishesSyncingErrorStaleAndDoneStates() {
+        val nowMs = 1_800_000_000_000L
+        // Syncing with empty cache must not claim "全部完成"
         composeRule.setContent {
             KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
-                ResourcesContent(
-                    state = ResourcesUiState(),
-                    initialTab = ResourcesHubTab.RESOURCES,
+                ChaoxingContent(
+                    state = ChaoxingUiState(
+                        loading = true,
+                        dashboard = ChaoxingDashboard(
+                            works = emptyList(),
+                            exams = emptyList(),
+                            fetchedAtEpochMs = nowMs,
+                        ),
+                    ),
+                    nowMs = nowMs,
                     bottomPadding = 96.dp,
                 )
             }
         }
-        composeRule.onNodeWithText("资料&信息").assertIsDisplayed()
-        composeRule.onNodeWithText("资料库").assertIsDisplayed()
-        composeRule.onNodeWithText("校园消息").assertIsDisplayed()
-        composeRule.onNodeWithText("AI 资讯").assertIsDisplayed()
-        composeRule.onNodeWithText("成绩绩点").assertIsDisplayed()
+        composeRule.onNodeWithText("正在同步学习通待办").assertIsDisplayed()
     }
 
     @Test
-    fun tab3_chargers_rendersWithoutCrash() {
+    fun tab1_chaoxing_showsDoneOnlyWhenTrustedFreshWithRecords() {
+        val nowMs = 1_800_000_000_000L
         composeRule.setContent {
             KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
-                ChargersContent(state = ChargersUiState(), bottomPadding = 96.dp)
+                ChaoxingContent(
+                    state = ChaoxingUiState(
+                        loading = false,
+                        dashboard = ChaoxingDashboard(
+                            works = listOf(
+                                ChaoxingWork(
+                                    workId = "w1",
+                                    courseId = "c1",
+                                    clazzId = "cl1",
+                                    title = "第一次作业",
+                                    course = "大学物理",
+                                    leftTime = "",
+                                    status = "已提交",
+                                    uncommitted = false,
+                                    url = "https://mooc1.chaoxing.com/work",
+                                ),
+                            ),
+                            exams = emptyList(),
+                            fetchedAtEpochMs = nowMs - 10_000L,
+                        ),
+                    ),
+                    nowMs = nowMs,
+                    bottomPadding = 96.dp,
+                )
             }
         }
-        composeRule.onNodeWithText("充电桩").assertIsDisplayed()
+        composeRule.onNodeWithText("当前待办已全部完成 · 点击刷新检查新任务").assertIsDisplayed()
+    }
+
+    @Test
+    fun tab2_resourcesHub_gpaHasNoFixedFourPointDenominator_andNoticesRefreshTargetsNotices() {
+        var resourcesRefreshed = false
+        var noticesRefreshed = false
+        val gradesSnapshot = CampusSnapshot(
+            username = "231401010101",
+            grades = CampusData(
+                items = listOf(
+                    GradeItem(
+                        semester = "2026-2027-1",
+                        courseCode = "MATH101",
+                        courseName = "高等数学",
+                        category = "必修课",
+                        credits = 4.0,
+                        scoreText = "90",
+                        numericScore = 90.0,
+                        gpa = 4.0,
+                        passed = true,
+                    ),
+                ),
+                trust = DataTrustLevel.TRUSTED_LIVE,
+            ),
+        )
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+                ResourcesContent(
+                    state = ResourcesUiState(),
+                    initialTab = ResourcesHubTab.GPA,
+                    campusData = gradesSnapshot,
+                    schoolSignedIn = true,
+                    noticesContent = { _ -> },
+                    onRefresh = { resourcesRefreshed = true },
+                    onRefreshNotices = { noticesRefreshed = true },
+                    bottomPadding = 96.dp,
+                )
+            }
+        }
+        composeRule.onAllNodesWithText("4.80")[0].assertIsDisplayed()
+        composeRule.onNodeWithText("加权 GPA").assertIsDisplayed()
+        composeRule.onNodeWithText("/ 4.00").assertDoesNotExist()
+
+        // Switch to 校园消息 and tap top-bar refresh -> must trigger notices refresh, NOT resources refresh
+        composeRule.onNodeWithText("校园消息").performClick()
+        composeRule.onNodeWithContentDescription("刷新校园消息").performClick()
+        assertTrue(noticesRefreshed)
+        assertFalse(resourcesRefreshed)
+    }
+
+    @Test
+    fun tab3_chargers_distinguishesZeroPortOfflineFromFull() {
+        val rows = listOf(
+            ChargerSiteRow(
+                key = "offline-1",
+                provider = "zzsx",
+                providerName = "中泽",
+                name = "西苑测试离线站",
+                rawName = "西苑测试离线站",
+                areaId = "xiyuan",
+                zoneLabel = "西苑",
+                deviceCount = 1,
+                totalPorts = 0,
+                freePorts = 0,
+                chargingPorts = 0,
+                maxElapsedMinutes = null,
+                distanceMeters = 120,
+                lat = 34.6612,
+                lng = 112.3688,
+                full = false,
+            ),
+            ChargerSiteRow(
+                key = "full-1",
+                provider = "zzsx",
+                providerName = "中泽",
+                name = "西苑测试满载站",
+                rawName = "西苑测试满载站",
+                areaId = "xiyuan",
+                zoneLabel = "西苑",
+                deviceCount = 1,
+                totalPorts = 10,
+                freePorts = 0,
+                chargingPorts = 10,
+                maxElapsedMinutes = 90,
+                distanceMeters = 200,
+                lat = 34.6615,
+                lng = 112.3690,
+                full = true,
+            ),
+        )
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+                ChargersContent(
+                    state = ChargersUiState(
+                        snapshot = ChargerSnapshot(
+                            rows = rows,
+                            totalStations = 2,
+                            totalDevices = 2,
+                            totalPorts = 10,
+                            freePorts = 0,
+                            chargingPorts = 10,
+                        ),
+                    ),
+                    bottomPadding = 96.dp,
+                )
+            }
+        }
+        composeRule.onNodeWithText("暂无端口").assertIsDisplayed()
+        composeRule.onNodeWithText("已满").assertIsDisplayed()
     }
 
     @Test

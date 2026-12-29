@@ -650,14 +650,17 @@ private fun StationCard(
 ) {
     val iris = IrisKeepsake.palette
     val colors = rememberWinterColors()
-    val freeRatio = if (row.totalPorts > 0) row.freePorts.toFloat() / row.totalPorts else 0f
+    val hasPorts = row.totalPorts > 0
+    val freeRatio = if (hasPorts) row.freePorts.toFloat() / row.totalPorts else 0f
     val statusColor = when {
-        row.totalPorts <= 0 || row.freePorts <= 0 -> colors.coral
+        !hasPorts -> iris.grey
+        row.freePorts <= 0 -> colors.coral
         freeRatio < 0.25f -> colors.amber
         else -> colors.mint
     }
     val statusLabel = when {
-        row.totalPorts <= 0 || row.freePorts <= 0 -> "已满"
+        !hasPorts -> "暂无端口"
+        row.freePorts <= 0 -> "已满"
         freeRatio < 0.25f -> "紧张"
         else -> "充足"
     }
@@ -728,7 +731,7 @@ private fun StationCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = row.freePorts.toString(),
+                            text = if (hasPorts) row.freePorts.toString() else "—",
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
@@ -737,7 +740,7 @@ private fun StationCard(
                             color = statusColor,
                         )
                         Text(
-                            text = "空闲 / ${row.totalPorts} 接口 · 充电中 ${row.chargingPorts}",
+                            text = if (hasPorts) "空闲 / ${row.totalPorts} 接口 · 充电中 ${row.chargingPorts}" else "离线或暂无端口数据",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 12.5.sp,
                                 fontFeatureSettings = "tnum",

@@ -1,9 +1,13 @@
 package cn.edu.haust.campusassistant.feature.map
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +20,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +39,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.core.content.ContextCompat
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -387,6 +396,23 @@ fun Campus3DMapView(
     }
 }
 
+private enum class MapQuickCategory(val label: String) {
+    EXPRESS("快递"),
+    BATH("澡堂"),
+    CHARGER("充电桩"),
+}
+
+private fun readMapLastKnownLocation(context: Context): Location? {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+    val providers = runCatching { lm.getProviders(true) }.getOrDefault(emptyList())
+    var best: Location? = null
+    for (p in providers) {
+        val loc = runCatching { lm.getLastKnownLocation(p) }.getOrNull() ?: continue
+        if (best == null || loc.accuracy < best.accuracy) best = loc
+    }
+    return best
+}
+
 @Composable
 fun CampusMapScreen(
     repository: CampusMapRepository,
@@ -407,9 +433,90 @@ fun CampusMapScreen(
     var loaded by remember { mutableStateOf<LoadedCampusGeoData?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedPoi by remember { mutableStateOf<CampusBuildingPoi?>(null) }
+    var quickCategory by rememberSaveable { mutableStateOf<MapQuickCategory?>(null) }
     var cameraMode by rememberSaveable { mutableStateOf(MapCameraMode.TILT_3D) }
     var resetSequence by remember { mutableIntStateOf(0) }
+    var focusCoord by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var focusCoordSeq by remember { mutableIntStateOf(0) }
     var initialBuildingPending by remember(initialBuildingHint) { mutableStateOf(!initialBuildingHint.isNullOrBlank()) }
+
+    fun applyDeviceLocation() {
+        val loc = readMapLastKnownLocation(context)
+        if (loc == null) {
+            Toast.makeText(context, "未获取到定位，已复位校园全景", Toast.LENGTH_SHORT).show()
+            selectedPoi = null
+            quickCategory = null
+            resetSequence++
+            return
+        }
+        val lat = loc.latitude
+        val lng = loc.longitude
+        val detected = when {
+            lng in 112.398..112.435 && lat in 34.590..34.620 -> MapCampusId.KAIYUAN
+            lng in 112.355..112.380 && lat in 34.652..34.675 -> MapCampusId.XIYUAN
+            else -> null
+        }
+        if (detected != null) {
+            if (detected != campusId) campusId = detected
+            selectedPoi = null
+            quickCategory = null
+            focusCoord = lat to lng
+            focusCoordSeq++
+        } else {
+            Toast.makeText(context, "当前不在河科大校区内，已复位校园全景", Toast.LENGTH_SHORT).show()
+            selectedPoi = null
+            quickCategory = null
+            resetSequence++
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        if (granted.values.any { it }) {
+            applyDeviceLocation()
+        } else {
+            Toast.makeText(context, "未授予定位权限，已复位校园全景", Toast.LENGTH_SHORT).show()
+            selectedPoi = null
+            quickCategory = null
+            resetSequence++
+        }
+    }
+
+    fun triggerLocateMe() {
+        val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (hasFine || hasCoarse) {
+            applyDeviceLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            )
+        }
+    }
+
+    val chargerAreaPois = remember(campusId) {
+        if (campusId == MapCampusId.KAIYUAN) {
+            listOf(
+                CampusBuildingPoi(id = "poi-chg-jiayuan", name = "嘉园充电桩区", category = "charger", height = 8.0, lng = 112.4104, lat = 34.6054, campusId = MapCampusId.KAIYUAN, desc = "嘉园各宿舍楼下电动自行车充电点", isPoi = true),
+                CampusBuildingPoi(id = "poi-chg-jingyuan", name = "菁园充电桩区", category = "charger", height = 8.0, lng = 112.4133, lat = 34.5974, campusId = MapCampusId.KAIYUAN, desc = "菁园各宿舍楼下电动自行车充电点", isPoi = true),
+                CampusBuildingPoi(id = "poi-chg-qianyuan", name = "乾园充电桩区", category = "charger", height = 8.0, lng = 112.4218, lat = 34.6024, campusId = MapCampusId.KAIYUAN, desc = "乾园宿舍楼周边电动自行车充电点", isPoi = true),
+            )
+        } else {
+            listOf(
+                CampusBuildingPoi(id = "poi-chg-xiyuan-dorm", name = "西苑宿舍充电区", category = "charger", height = 8.0, lng = 112.3688, lat = 34.6612, campusId = MapCampusId.XIYUAN, desc = "西苑学生宿舍周边电动自行车充电点", isPoi = true),
+            )
+        }
+    }
+    val quickPois = remember(loaded, quickCategory, campusId, chargerAreaPois) {
+        val pois = loaded?.pois.orEmpty().filter { it.campusId == campusId }
+        when (quickCategory) {
+            MapQuickCategory.EXPRESS -> pois.filter { it.category == "express" || it.name.contains("快递") || it.name.contains("菜鸟") }
+            MapQuickCategory.BATH -> pois.filter { it.category == "bath" || it.name.contains("浴") || it.name.contains("澡堂") }
+            MapQuickCategory.CHARGER -> chargerAreaPois
+            null -> emptyList()
+        }
+    }
 
     val searchMatches = remember(loaded, searchQuery, campusId) {
         val pois = loaded?.pois.orEmpty()
@@ -426,6 +533,8 @@ fun CampusMapScreen(
             viewBearing = cameraMode.bearing,
             resetSeq = resetSequence,
             focusPoi = selectedPoi,
+            focusCoord = focusCoord,
+            focusCoordSeq = focusCoordSeq,
             modifier = Modifier.fillMaxSize(),
             onLoaded = { data ->
                 loaded = data
@@ -434,8 +543,14 @@ fun CampusMapScreen(
                     selectedPoi = CampusMapCatalog.matchBuilding(initialBuildingHint, data.pois)
                 }
             },
-            onSelectPoi = { selectedPoi = it },
-            onTapEmpty = { selectedPoi = null },
+            onSelectPoi = {
+                selectedPoi = it
+                quickCategory = null
+            },
+            onTapEmpty = {
+                selectedPoi = null
+                quickCategory = null
+            },
         )
 
         CompositionLocalProvider(LocalLiquidBackdrop provides null) {
@@ -509,11 +624,50 @@ fun CampusMapScreen(
                 }, size = 42.dp, contentDescription = "当前 ${cameraMode.label}，切换地图视角") {
                     Text(cameraMode.label, Modifier.align(Alignment.Center), style = MaterialTheme.typography.labelMedium)
                 }
+                LiquidCircleButton(onClick = { triggerLocateMe() }, size = 42.dp, contentDescription = "定位我的位置") {
+                    Icon(Icons.Outlined.MyLocation, null, Modifier.align(Alignment.Center).size(19.dp), tint = iris.ink)
+                }
                 LiquidCircleButton(onClick = {
                     selectedPoi = null
+                    quickCategory = null
                     resetSequence++
-                }, size = 42.dp, contentDescription = "回到校区中心") {
-                    Icon(Icons.Outlined.MyLocation, null, Modifier.align(Alignment.Center).size(19.dp), tint = iris.ink)
+                }, size = 42.dp, contentDescription = "回到校区全景") {
+                    Icon(Icons.Outlined.CenterFocusStrong, null, Modifier.align(Alignment.Center).size(19.dp), tint = iris.ink)
+                }
+            }
+
+            if (selectedPoi == null) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 14.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (quickPois.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(quickPois, key = { it.id }) { poi ->
+                                LiquidChip(
+                                    text = poi.name,
+                                    selected = false,
+                                    onClick = {
+                                        selectedPoi = poi
+                                        quickCategory = null
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MapQuickCategory.entries.forEach { cat ->
+                            LiquidChip(
+                                text = cat.label,
+                                selected = quickCategory == cat,
+                                onClick = { quickCategory = if (quickCategory == cat) null else cat },
+                            )
+                        }
+                    }
                 }
             }
 
