@@ -1,41 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T13:05:54Z",
+  "updatedAt": "2026-12-29T13:33:23Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 106,
-    "versionName": "1.0.6",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+    "versionCode": 107,
+    "versionName": "1.0.7",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk"
     ],
-    "size": 22909933,
-    "sizeBytes": 22909933,
-    "sha256": "8673f0c4429114f089af83305e2129329ea6d2a56d3ad57997ab02ddadf2cf00",
-    "publishedAt": "2026-12-29T13:05:54Z",
-    "notes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。",
-    "releaseNotes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。"
+    "size": 22909977,
+    "sizeBytes": 22909977,
+    "sha256": "907b7939cb47000847602b6f397d2c645b57ffe05264d9092442b9577a4aa3fd",
+    "publishedAt": "2026-12-29T13:33:23Z",
+    "notes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。",
+    "releaseNotes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 106,
-    "versionName": "1.0.6",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+    "versionCode": 107,
+    "versionName": "1.0.7",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk"
     ],
-    "size": 22909933,
-    "sizeBytes": 22909933,
-    "sha256": "8673f0c4429114f089af83305e2129329ea6d2a56d3ad57997ab02ddadf2cf00",
-    "publishedAt": "2026-12-29T13:05:54Z",
-    "notes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。",
-    "releaseNotes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。"
+    "size": 22909977,
+    "sizeBytes": 22909977,
+    "sha256": "907b7939cb47000847602b6f397d2c645b57ffe05264d9092442b9577a4aa3fd",
+    "publishedAt": "2026-12-29T13:33:23Z",
+    "notes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。",
+    "releaseNotes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 107,
+      "versionName": "1.0.7",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk"
+      ],
+      "size": 22909977,
+      "sizeBytes": 22909977,
+      "sha256": "907b7939cb47000847602b6f397d2c645b57ffe05264d9092442b9577a4aa3fd",
+      "publishedAt": "2026-12-29T13:33:23Z",
+      "notes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。",
+      "releaseNotes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。"
+    },
     {
       "channel": "stable",
       "versionCode": 106,
