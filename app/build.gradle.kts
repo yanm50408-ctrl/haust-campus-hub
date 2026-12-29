@@ -54,13 +54,13 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = customVersionCode ?: when {
-            isHekehuiTestChannel -> 106
-            isTestPreviewBuild -> 106
+            isHekehuiTestChannel -> 107
+            isTestPreviewBuild -> 107
             else -> 100
         }
         versionName = customVersionName ?: when {
-            isHekehuiTestChannel -> "1.0.6"
-            isTestPreviewBuild -> "1.0.6"
+            isHekehuiTestChannel -> "1.0.7"
+            isTestPreviewBuild -> "1.0.7"
             else -> "1.0.0-beta.1"
         }
         manifestPlaceholders["appLabel"] = "@string/app_name"
