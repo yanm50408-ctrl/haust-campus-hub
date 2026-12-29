@@ -106,6 +106,7 @@ import cn.edu.haust.campusassistant.feature.electricity.ElectricityScreen
 import cn.edu.haust.campusassistant.feature.electives.CourseSelectionScreen
 import cn.edu.haust.campusassistant.feature.evaluation.EvaluationRouteScreen
 import cn.edu.haust.campusassistant.feature.fitness.FitnessScreen
+import cn.edu.haust.campusassistant.feature.focus.FocusModeScreen
 import cn.edu.haust.campusassistant.feature.food.FoodPickerScreen
 import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
 import cn.edu.haust.campusassistant.feature.map.CampusMapScreen
@@ -143,6 +144,7 @@ internal enum class ShellRouteTarget {
     GRADES,
     ELECTIVES,
     EVALUATION,
+    FOCUS,
 }
 
 internal fun resolveShellRoute(rawRoute: String?): ShellRouteTarget? {
@@ -156,6 +158,7 @@ internal fun resolveShellRoute(rawRoute: String?): ShellRouteTarget? {
         "grades", "academics" -> ShellRouteTarget.GRADES
         "electives", "course_selection" -> ShellRouteTarget.ELECTIVES
         "evaluation", "evaluate" -> ShellRouteTarget.EVALUATION
+        "focus", "pomodoro" -> ShellRouteTarget.FOCUS
         "chaoxing", "dashboard", "study" -> ShellRouteTarget.STUDY
         "resources" -> ShellRouteTarget.RESOURCES
         "chargers" -> ShellRouteTarget.CHARGERS
@@ -235,6 +238,7 @@ fun MainShellScreen(
     var assistantInitialTab by rememberSaveable { mutableIntStateOf(0) }
     var showElectives by rememberSaveable { mutableStateOf(false) }
     var showEvaluation by rememberSaveable { mutableStateOf(false) }
+    var showFocus by rememberSaveable { mutableStateOf(false) }
     var electiveInitialBucket by rememberSaveable { mutableStateOf<String?>(null) }
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var showAutoNewYearSplash by rememberSaveable { mutableStateOf(false) }
@@ -281,6 +285,7 @@ fun MainShellScreen(
         showAssistant = false
         showElectives = false
         showEvaluation = false
+        showFocus = false
         showGuide = false
         showDiagnostics = false
     }
@@ -316,6 +321,7 @@ fun MainShellScreen(
                 AppShortcutsManager.reportUsed(appContext, AppShortcutsManager.ROUTE_ELECTIVES)
             }
             ShellRouteTarget.EVALUATION -> showEvaluation = true
+            ShellRouteTarget.FOCUS -> showFocus = true
             ShellRouteTarget.STUDY -> pager.scrollToPage(AppTab.STUDY.ordinal)
             ShellRouteTarget.RESOURCES -> pager.scrollToPage(AppTab.RESOURCES.ordinal)
             ShellRouteTarget.CHARGERS -> {
@@ -364,7 +370,7 @@ fun MainShellScreen(
     var drawingReveal by remember(showOnboarding) { mutableStateOf(false) }
     val anySubpageOpen = showMap || showClassrooms || showElectricity ||
         showSchedule || showFitness || showFood || showParcels ||
-        showAssistant || showElectives || showEvaluation || showGuide || showDiagnostics
+        showAssistant || showElectives || showEvaluation || showFocus || showGuide || showDiagnostics
     val homeTabActive = pager.currentPage == AppTab.HOME.ordinal
     LaunchedEffect(homeTabActive, anySubpageOpen, showOnboarding) {
         onForceLightStatusBarChange(homeTabActive && !anySubpageOpen && !showOnboarding)
@@ -552,6 +558,7 @@ fun MainShellScreen(
                         onOpenElectricity = { showElectricity = true },
                         onOpenElectives = { electiveInitialBucket = null; showElectives = true },
                         onOpenEvaluation = { showEvaluation = true },
+                        onOpenFocus = { showFocus = true },
                         onOpenGuide = { showGuide = true },
                         onUpdatePinnedTools = viewModel::setHomePinnedToolIds,
                         onLocateCampusBuilding = { campus, building ->
@@ -928,6 +935,15 @@ fun MainShellScreen(
                         showEvaluation = false
                         showElectives = true
                     },
+                )
+            }
+        }
+        FluidSubpageOverlay(visible = showFocus, onDismiss = { showFocus = false }) {
+            AmbientGlassBackground {
+                FocusModeScreen(
+                    username = data.username,
+                    bottomPadding = 24.dp,
+                    onBack = { showFocus = false },
                 )
             }
         }

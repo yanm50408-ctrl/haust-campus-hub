@@ -34,6 +34,12 @@ import cn.edu.haust.campusassistant.feature.academics.GradesPanelState
 import cn.edu.haust.campusassistant.feature.academics.PublicElectiveEngine
 import cn.edu.haust.campusassistant.feature.academics.computeGradesPanelSummary
 import cn.edu.haust.campusassistant.feature.electives.CourseSelectionContent
+import cn.edu.haust.campusassistant.feature.electricity.ElectricityChartPoint
+import cn.edu.haust.campusassistant.feature.electricity.ElectricityKind
+import cn.edu.haust.campusassistant.feature.electricity.ElectricityTrendCard
+import cn.edu.haust.campusassistant.feature.electricity.ElectricityTrendSummary
+import cn.edu.haust.campusassistant.feature.electricity.ElectricityTrendUrgency
+import cn.edu.haust.campusassistant.feature.focus.FocusModeScreen
 import cn.edu.haust.campusassistant.feature.home.DEFAULT_HOME_TOOL_IDS
 import cn.edu.haust.campusassistant.feature.home.resolveHomePinnedToolIds
 import cn.edu.haust.campusassistant.feature.profile.LocalProfileServices
@@ -607,5 +613,54 @@ class WinterUiSmokeTest {
             assertTrue(retried)
             assertTrue(loginClicked)
         }
+    }
+
+    @Test
+    fun electricityTrendCard_rendersCurveAndPredictionWithoutCrash() {
+        val t0 = LocalDate.of(2026, 12, 24).atTime(10, 0).atZone(CampusZone).toInstant().toEpochMilli()
+        val trend = ElectricityTrendSummary(
+            unitLabel = "度",
+            currentValue = 16.5,
+            dailyUsage = 8.5,
+            daysRemaining = 1.9,
+            predictedRunOutDateLabel = "1月1日",
+            recent7dUsage = 59.5,
+            rechargeCount = 1,
+            sampleCount = 4,
+            urgency = ElectricityTrendUrgency.CRITICAL,
+            points = listOf(
+                ElectricityChartPoint(t0, 42.0),
+                ElectricityChartPoint(t0 + 86_400_000L, 33.5),
+                ElectricityChartPoint(t0 + 2 * 86_400_000L, 58.0, isRechargeJump = true),
+                ElectricityChartPoint(t0 + 5 * 86_400_000L, 16.5),
+            ),
+        )
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+                Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
+                    ElectricityTrendCard(kind = ElectricityKind.AIRCON, trend = trend)
+                }
+            }
+        }
+        composeRule.onNodeWithText("耗电曲线与断电预测").assertIsDisplayed()
+        composeRule.onNodeWithText("预计可用 1.9 天").assertIsDisplayed()
+        composeRule.onNodeWithText("1月1日").assertIsDisplayed()
+    }
+
+    @Test
+    fun focusModeScreen_rendersPomodoroAmbientNoiseAndStatsWithoutCrash() {
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+                FocusModeScreen(
+                    username = "231401010101",
+                    bottomPadding = 24.dp,
+                    onBack = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("自习专注").assertIsDisplayed()
+        composeRule.onNodeWithText("番茄专注").assertIsDisplayed()
+        composeRule.onNodeWithText("开始专注").assertIsDisplayed()
+        composeRule.onNodeWithText("冬夜细雨").assertIsDisplayed()
     }
 }

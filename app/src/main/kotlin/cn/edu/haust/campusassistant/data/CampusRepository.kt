@@ -40,11 +40,14 @@ import cn.edu.haust.campusassistant.core.push.jsonArray
 import cn.edu.haust.campusassistant.core.push.objects
 import cn.edu.haust.campusassistant.core.push.pushPreferences
 import cn.edu.haust.campusassistant.feature.academics.ExamDismissStore
+import cn.edu.haust.campusassistant.feature.academics.GradeRadarStore
 import cn.edu.haust.campusassistant.feature.academics.examOccurrences
+import cn.edu.haust.campusassistant.feature.electricity.ElectricityTrendStore
 import cn.edu.haust.campusassistant.feature.electives.EamsElectivesClient
 import cn.edu.haust.campusassistant.feature.electives.ElectiveSessionStore
 import cn.edu.haust.campusassistant.feature.evaluation.EamsEvaluationClient
 import cn.edu.haust.campusassistant.feature.evaluation.resetEvaluationMemoryState
+import cn.edu.haust.campusassistant.feature.focus.FocusSessionStore
 import cn.edu.haust.campusassistant.feature.parcels.ParcelLocalStore
 import cn.edu.haust.campusassistant.widget.CampusWidgetStore
 import cn.edu.haust.scraper.eams.CourseItem
@@ -374,6 +377,9 @@ class CampusRepository @Inject constructor(
             CampusSnapshot(username, account, courseData, gradeData, examData)
         }
         snapshot.value = refreshed
+        if (refreshed.grades.trust == DataTrustLevel.TRUSTED_LIVE) {
+            GradeRadarStore.onTrustedGradesSynced(appContext, username, refreshed.grades.items)
+        }
         if (refreshed.courses.trust in setOf(DataTrustLevel.TRUSTED_EMPTY, DataTrustLevel.TRUSTED_LIVE)) {
             syncPush(settings, refreshed.courses.items)
             CampusWidgetStore.syncFromCampus(appContext, refreshed, settings)
@@ -482,6 +488,7 @@ class CampusRepository @Inject constructor(
             }
             snapshot.value = snapshot.value.copy(courses = CampusData(), grades = CampusData(), exams = CampusData())
             preferences.clearElectricityBalanceCache()
+            ElectricityTrendStore.clearForLogout(appContext)
             ExamDismissStore.clearAll(appContext)
             CampusWidgetStore.clearForLogout(appContext)
             CourseAlarmScheduler.clearForLogout(appContext)
@@ -500,7 +507,10 @@ class CampusRepository @Inject constructor(
         interactiveRoute = null
         pendingSilentInteractive = null
         preferences.clearElectricityBalanceCache()
+        ElectricityTrendStore.clearForLogout(appContext)
         ExamDismissStore.clearAll(appContext)
+        GradeRadarStore.clearForLogout(appContext)
+        FocusSessionStore.clearForLogout(appContext)
         appContext.getSharedPreferences("home_drawer", Context.MODE_PRIVATE).edit().remove(
             cn.edu.haust.campusassistant.feature.home.EXAM_SPRINT_KEY,
         ).apply()

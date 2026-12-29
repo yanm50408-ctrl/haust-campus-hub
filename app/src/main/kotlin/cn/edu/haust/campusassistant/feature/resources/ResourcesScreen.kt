@@ -753,6 +753,7 @@ fun ResourcesContent(
                         onOpenElectivesForBucket = onOpenElectivesForBucket,
                         roundElectedCourses = roundElectedCourses,
                         coursesFetchedAtMillis = campusData.courses.fetchedAt,
+                        accountUsername = campusData.username,
                     )
                 }
             }

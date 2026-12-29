@@ -59,6 +59,7 @@ data class AppSettings(
     val autoCheckUpdates: Boolean = true,
     val includeBetaUpdates: Boolean = false,
     val homePinnedToolIds: List<String> = emptyList(),
+    val subscribedNoticeKeywords: Set<String> = emptySet(),
 )
 
 @Singleton
@@ -84,6 +85,7 @@ class AppPreferencesDataStore @Inject constructor(
     private val autoCheckUpdatesKey = booleanPreferencesKey("auto_check_updates")
     private val includeBetaUpdatesKey = booleanPreferencesKey("include_beta_updates")
     private val homePinnedToolIdsKey = stringPreferencesKey("home_pinned_tools_v1")
+    private val subscribedNoticeKeywordsKey = stringPreferencesKey("subscribed_notice_keywords_v1")
     private val defaults = AppSettings()
     private val routeModes = setOf("AUTO", "DIRECT", "WEBVPN")
     private val visualEffectModes = setOf("liquid", "glow", "low_power")
@@ -165,6 +167,12 @@ class AppPreferencesDataStore @Inject constructor(
                 ?.filter(String::isNotBlank)
                 ?.distinct()
                 ?: defaults.homePinnedToolIds,
+            subscribedNoticeKeywords = prefs[subscribedNoticeKeywordsKey]
+                ?.split('\u001F')
+                ?.map(String::trim)
+                ?.filter(String::isNotBlank)
+                ?.toSet()
+                ?: defaults.subscribedNoticeKeywords,
         )
     }
 
@@ -206,6 +214,14 @@ class AppPreferencesDataStore @Inject constructor(
         context.appSettingsDataStore.edit { prefs ->
             if (clean.isEmpty()) prefs.remove(homePinnedToolIdsKey)
             else prefs[homePinnedToolIdsKey] = clean.joinToString(",")
+        }
+    }
+
+    suspend fun setSubscribedNoticeKeywords(keywords: Set<String>) {
+        val clean = keywords.map { it.trim().replace("\u001F", "") }.filter(String::isNotBlank).distinct().take(12)
+        context.appSettingsDataStore.edit { prefs ->
+            if (clean.isEmpty()) prefs.remove(subscribedNoticeKeywordsKey)
+            else prefs[subscribedNoticeKeywordsKey] = clean.joinToString("\u001F")
         }
     }
 

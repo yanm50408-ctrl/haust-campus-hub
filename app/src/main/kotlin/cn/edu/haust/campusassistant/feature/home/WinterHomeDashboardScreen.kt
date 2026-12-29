@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.rounded.Add
@@ -153,6 +154,7 @@ internal val DEFAULT_HOME_TOOL_IDS = listOf(
 )
 
 private val ALL_HOME_TOOL_IDS = DEFAULT_HOME_TOOL_IDS + listOf(
+    "focus_mode",
     "map_3d",
     "exams",
     "course_alarm",
@@ -374,6 +376,7 @@ fun WinterHomeDashboardScreen(
     onOpenElectricity: () -> Unit,
     onOpenElectives: () -> Unit,
     onOpenEvaluation: () -> Unit = {},
+    onOpenFocus: () -> Unit = {},
     onOpenGuide: () -> Unit,
     onUpdatePinnedTools: ((List<String>) -> Unit)? = null,
     onLocateCampusBuilding: (campus: MapCampusId, building: String) -> Unit = { _, _ -> onOpenMap() },
@@ -497,6 +500,7 @@ fun WinterHomeDashboardScreen(
             HomeToolItem("assistant", "AI 对话", "科小喵离线与流式问答", Icons.Outlined.AutoAwesome, colors.violet, onOpenAssistant),
             HomeToolItem("parcels", "取件码", "本地加密粘贴识别取件码", Icons.Outlined.QrCode2, colors.sky, onOpenParcels),
             HomeToolItem("mentors", "导师查询", "21 学院 1,181 位导师信息", Icons.Outlined.PersonSearch, colors.pink, onOpenMentors),
+            HomeToolItem("focus_mode", "自习专注", "番茄钟、勿扰联动与合成白噪音", Icons.Outlined.Timer, colors.lilac, onOpenFocus),
             HomeToolItem("map_3d", "3D 校园导览", "西苑 / 开元双校区实景地图", Icons.Outlined.Map, colors.blue, onOpenMap),
             HomeToolItem("exams", "考试安排", "学习通与教务统一考试中心", Icons.AutoMirrored.Outlined.EventNote, colors.coral, onOpenExams),
             HomeToolItem("course_alarm", "课表闹钟", "早八防迟到真响铃闹钟", Icons.Outlined.AccessAlarm, colors.blue) { showCourseAlarm = true },

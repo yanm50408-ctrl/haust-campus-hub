@@ -21,14 +21,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -157,6 +161,7 @@ internal fun LazyListScope.gradesPanelItems(
     roundElectedCourses: List<RoundElectedCourseRef> = emptyList(),
     demoHint: Boolean = false,
     coursesFetchedAtMillis: Long? = fetchedAtMillis,
+    accountUsername: String = "",
 ) {
     val terms = grades.map(GradeItem::semester).filter(String::isNotBlank).distinct().sortedDescending()
     val activeTerm = panelState.selectedTerm?.takeIf { it in terms }
@@ -177,6 +182,16 @@ internal fun LazyListScope.gradesPanelItems(
 
     item(key = "${keyPrefix}_privacy") {
         GradesPrivacyBar(fetchedAtMillis = fetchedAtMillis)
+    }
+
+    if (loggedIn && accountUsername.isNotBlank() && !demoHint) {
+        item(key = "${keyPrefix}_grade_radar") {
+            GradeRadarCard(
+                username = accountUsername,
+                refreshing = refreshing,
+                onCheckNow = onRefresh,
+            )
+        }
     }
 
     if (showModeSwitch) {
@@ -861,6 +876,157 @@ private fun GradesEmptyStateCard(
                 height = 42.dp,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun GradeRadarCard(
+    username: String,
+    refreshing: Boolean,
+    onCheckNow: () -> Unit,
+) {
+    val context = LocalContext.current
+    val iris = IrisKeepsake.palette
+    var radarState by remember(username, refreshing) {
+        mutableStateOf(GradeRadarStore.readState(context, username))
+    }
+
+    IrisCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CouiShape(18.dp, 2.5f),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(iris.irisTint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.NotificationsActive,
+                        contentDescription = null,
+                        tint = iris.iris,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "出分雷达",
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = iris.ink,
+                    )
+                    Text(
+                        text = when {
+                            !radarState.enabled -> "已暂停 · 开启后每次同步自动比对新出分"
+                            radarState.baselineEstablished -> "守护中 · 发现新成绩将本地通知并置顶提示"
+                            else -> "首次同步后自动建立本机成绩基线"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+                        color = iris.grey,
+                        maxLines = 2,
+                    )
+                }
+                Switch(
+                    checked = radarState.enabled,
+                    onCheckedChange = { next ->
+                        GradeRadarStore.setEnabled(context, next)
+                        radarState = radarState.copy(enabled = next)
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = iris.iris,
+                    ),
+                )
+            }
+
+            if (radarState.pendingAlerts.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = iris.irisTint,
+                    border = BorderStroke(0.75.dp, iris.iris.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "发现 ${radarState.pendingAlerts.size} 门新出分科目",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = iris.iris,
+                            )
+                            Text(
+                                text = "我知道了",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.iris,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        GradeRadarStore.dismissAlerts(context)
+                                        radarState = radarState.copy(pendingAlerts = emptyList())
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                        radarState.pendingAlerts.take(5).forEach { alert ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = alert.courseName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = iris.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                )
+                                Text(
+                                    text = alert.scoreText,
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (alert.passed) iris.iris else Color(0xFFEF4444),
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    LiquidButton(
+                        text = if (refreshing) "检查中…" else "立即检测新成绩",
+                        onClick = onCheckNow,
+                        enabled = !refreshing,
+                        primary = false,
+                        height = 34.dp,
+                    )
+                }
+            }
         }
     }
 }

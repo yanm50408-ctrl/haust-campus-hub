@@ -111,6 +111,8 @@ import cn.edu.haust.campusassistant.feature.academics.examOccurrences
 import cn.edu.haust.campusassistant.feature.academics.historicalGpa
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingUiState
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingViewModel
+import cn.edu.haust.campusassistant.feature.focus.FocusSessionStore
+import cn.edu.haust.campusassistant.feature.focus.FocusSummary
 import cn.edu.haust.scraper.chaoxing.ChaoxingParser
 import cn.edu.haust.scraper.chaoxing.ChaoxingTodo
 import cn.edu.haust.scraper.chaoxing.ChaoxingTodoKind
@@ -182,8 +184,11 @@ fun LocalAssistantScreen(
     val studyTasks = remember(study.dashboard, study.settings.ignoredCourses, study.manualDone, now) {
         localStudyTasks(study, now)
     }
-    val pages = remember(data, term, exams, study, studyTasks, week) {
-        reportPages(data, term, exams, study, studyTasks, week)
+    val focusSummary = remember(context, data.username, today) {
+        FocusSessionStore.readSummary(context, data.username, today)
+    }
+    val pages = remember(data, term, exams, study, studyTasks, week, focusSummary) {
+        reportPages(data, term, exams, study, studyTasks, week, focusSummary)
     }
     val pagerState = rememberPagerState { pages.size }
 
@@ -921,6 +926,7 @@ private fun reportPages(
     study: ChaoxingUiState,
     tasks: StudyTasks?,
     week: Int?,
+    focus: FocusSummary = FocusSummary(),
 ): List<ReportPage> {
     val busiest = term.weekdayPeriods.busiestDay()
     val examData = data.exams.unavailable("考表")
@@ -986,6 +992,19 @@ private fun reportPages(
             detail = tasks?.let { "已交 ${it.submitted} 项 · 逾期未交作业 ${it.overdueWorks.size} 项" }
                 ?: study.studyNote().orEmpty(),
             footnote = if (tasks != null) study.studyNote() else null,
+        ),
+        ReportPage(
+            title = "自习专注足迹",
+            icon = Icons.Rounded.Star,
+            tone = ReportTone.AMBER,
+            value = if (focus.totalMinutes > 0) focus.totalMinutes.toString() else "0",
+            unit = "分钟",
+            detail = if (focus.sessionCount > 0) {
+                "今日 ${focus.todayMinutes} 分钟 · 共 ${focus.sessionCount} 次 · 连续 ${focus.streakDays} 天"
+            } else {
+                "可在首页「更多校园工具 → 自习专注」开启番茄钟与白噪音"
+            },
+            footnote = focus.favoriteTag?.let { "最常专注主题 · $it（纯本机统计）" } ?: "纯本机离线统计，退出登录自动清理",
         ),
     )
 }
