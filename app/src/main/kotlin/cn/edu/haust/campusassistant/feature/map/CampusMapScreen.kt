@@ -76,6 +76,7 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidExpandableSearchBar
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
 import cn.edu.haust.campusassistant.core.designsystem.LocalLiquidBackdrop
 import cn.edu.haust.campusassistant.core.designsystem.rememberOpticalBackdrop
+import cn.edu.haust.campusassistant.data.CampusDirectory
 import cn.edu.haust.scraper.campusmap.CampusBuildingPoi
 import cn.edu.haust.scraper.campusmap.CampusMapCatalog
 import cn.edu.haust.scraper.campusmap.MapCampusId
@@ -399,6 +400,7 @@ fun Campus3DMapView(
 private enum class MapQuickCategory(val label: String) {
     EXPRESS("快递"),
     BATH("澡堂"),
+    DINING("食堂"),
     CHARGER("充电桩"),
 }
 
@@ -418,6 +420,7 @@ fun CampusMapScreen(
     repository: CampusMapRepository,
     initialCampusHint: String? = null,
     initialBuildingHint: String? = null,
+    onSelectCampus: ((MapCampusId) -> Unit)? = null,
     onBack: () -> Unit,
     onOpenClassroomsForBuilding: (campus: String, building: String) -> Unit,
 ) {
@@ -426,9 +429,7 @@ fun CampusMapScreen(
     val mapBackdrop = rememberOpticalBackdrop()
     val ambientBackdrop = LocalLiquidBackdrop.current
     var campusId by rememberSaveable(initialCampusHint) {
-        mutableStateOf(
-            if (initialCampusHint?.contains("西苑") == true) MapCampusId.XIYUAN else MapCampusId.KAIYUAN,
-        )
+        mutableStateOf(CampusDirectory.parseCampusHint(initialCampusHint, fallback = MapCampusId.KAIYUAN))
     }
     var loaded by remember { mutableStateOf<LoadedCampusGeoData?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -457,7 +458,10 @@ fun CampusMapScreen(
             else -> null
         }
         if (detected != null) {
-            if (detected != campusId) campusId = detected
+            if (detected != campusId) {
+                campusId = detected
+                onSelectCampus?.invoke(detected)
+            }
             selectedPoi = null
             quickCategory = null
             focusCoord = lat to lng
@@ -513,7 +517,8 @@ fun CampusMapScreen(
         when (quickCategory) {
             MapQuickCategory.EXPRESS -> pois.filter { it.category == "express" || it.name.contains("快递") || it.name.contains("菜鸟") }
             MapQuickCategory.BATH -> pois.filter { it.category == "bath" || it.name.contains("浴") || it.name.contains("澡堂") }
-            MapQuickCategory.CHARGER -> chargerAreaPois
+            MapQuickCategory.DINING -> pois.filter { it.category == "dining" || it.name.contains("餐厅") || it.name.contains("食堂") || it.name.contains("小吃") }
+            MapQuickCategory.CHARGER -> (pois.filter { it.category == "charger" } + chargerAreaPois).distinctBy { it.id }
             null -> emptyList()
         }
     }
@@ -587,7 +592,9 @@ fun CampusMapScreen(
                             onClick = {
                                 if (campusId != item) {
                                     selectedPoi = null
+                                    quickCategory = null
                                     campusId = item
+                                    onSelectCampus?.invoke(item)
                                 }
                             },
                         )
@@ -597,7 +604,7 @@ fun CampusMapScreen(
                 LiquidExpandableSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    placeholder = "搜索教学楼、图书馆、食堂、浴池…",
+                    placeholder = CampusDirectory.profile(campusId).mapSearchPlaceholder,
                     modifier = Modifier.fillMaxWidth(),
                 )
 

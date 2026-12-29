@@ -41,9 +41,11 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.ElectricBolt
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -111,6 +113,7 @@ import cn.edu.haust.campusassistant.core.designsystem.WinterSearchBar
 import cn.edu.haust.campusassistant.core.designsystem.rememberOpticalBackdrop
 import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
 import cn.edu.haust.campusassistant.core.network.RouteMode
+import cn.edu.haust.campusassistant.data.CampusDirectory
 import cn.edu.haust.campusassistant.data.CampusSnapshot
 import cn.edu.haust.scraper.campusmap.MapCampusId
 import java.time.LocalTime
@@ -119,7 +122,7 @@ import com.itos.coui.shape.CouiShape
 import com.kyant.backdrop.backdrops.layerBackdrop
 
 enum class ProfileModal {
-    ACCOUNT, THEME, PUSH, NETWORK, ABOUT, COURSE_ALARM, DDL, TERM_REPORT, WIDGETS, CHARGER_DEVICE, SUPPORT, FEEDBACK, GUIDE, UPDATE,
+    ACCOUNT, THEME, CAMPUS, PUSH, NETWORK, ABOUT, COURSE_ALARM, DDL, TERM_REPORT, WIDGETS, CHARGER_DEVICE, SUPPORT, FEEDBACK, GUIDE, UPDATE,
 }
 
 private enum class ProfileGroup(val title: String) {
@@ -162,6 +165,9 @@ fun ProfileScreen(
     visualEffectMode: VisualEffectMode = VisualEffectMode.LIQUID_GLASS,
     accentPaletteMode: AccentPaletteMode = AccentPaletteMode.WINTER_NIGHT,
     selectedCampus: MapCampusId = MapCampusId.XIYUAN,
+    onSelectCampus: (MapCampusId) -> Unit = {},
+    floatingCatVisible: Boolean = true,
+    onToggleFloatingCat: (() -> Unit)? = null,
     onThemeModeChange: (String) -> Unit,
     onVisualEffectModeChange: (VisualEffectMode) -> Unit = {},
     onAccentPaletteModeChange: (AccentPaletteMode) -> Unit = {},
@@ -277,6 +283,25 @@ fun ProfileScreen(
                 keywords = "跟随系统 浅色模式 深色纯黑 液态玻璃 凝光流光 低功耗",
             ),
             ProfileRowModel(
+                ProfileGroup.PREFERENCES, "默认校区", Icons.Rounded.LocationCity, Color(0xFF10B981),
+                onClick = { open(ProfileModal.CAMPUS) },
+                value = if (selectedCampus == MapCampusId.XIYUAN) "西苑校区" else "开元校区",
+                keywords = "校区 西苑 开元 切换 南院 北院 嘉园 菁园 乾园",
+            ),
+            ProfileRowModel(
+                ProfileGroup.PREFERENCES, "悬浮 AI 小猫", Icons.Rounded.Pets, Color(0xFF8B5CF6),
+                onClick = {
+                    if (onToggleFloatingCat != null) {
+                        onToggleFloatingCat()
+                        context.profileToast(
+                            if (floatingCatVisible) "已隐藏悬浮科小喵" else "已唤出悬浮科小喵",
+                        )
+                    }
+                },
+                value = if (floatingCatVisible) "显示中" else "已隐藏",
+                keywords = "小猫 科小喵 AI 悬浮 精灵 气泡 助手",
+            ),
+            ProfileRowModel(
                 ProfileGroup.PREFERENCES, "推送与提醒", Icons.Rounded.Notifications, Color(0xFFEF4444),
                 onClick = { open(ProfileModal.PUSH) },
                 keywords = "通知 课程实况窗 课前提醒 勿扰",
@@ -341,7 +366,7 @@ fun ProfileScreen(
             else -> "晚上好"
         }
         val greetingName = studentName ?: "同学"
-        val bannerEyebrow = if (BuildConfig.IS_TEST_PREVIEW || BuildConfig.IS_HEKEHUI_TEST_CHANNEL) "科小喵 · 测试版 $versionTag" else "科小喵 · $versionTag"
+        val bannerEyebrow = "科小喵 · $versionTag"
         val bannerSub = buildString {
             append("河南科技大学 · ")
             append(campusLabel)
@@ -523,6 +548,70 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(accentPaletteMode.subtitle, style = MaterialTheme.typography.bodySmall, color = iris.grey)
+            }
+        }
+        ProfileModal.CAMPUS -> ProfileSheet(onDismiss = closeSheet) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "选择默认校区",
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                LiquidCircleButton(onClick = closeSheet, contentDescription = "关闭", size = 44.dp) {
+                    Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.align(Alignment.Center), tint = iris.ink)
+                }
+            }
+            Text(
+                "切换后将联动首页导览、3D 地图、空教室、充电桩、今天吃啥、取件码、电费选楼与校园消息。",
+                style = MaterialTheme.typography.bodySmall,
+                color = iris.grey,
+            )
+            listOf(MapCampusId.XIYUAN, MapCampusId.KAIYUAN).forEach { campusItem ->
+                val profile = CampusDirectory.profile(campusItem)
+                val active = campusItem == selectedCampus
+                val shape = CouiShape(18.dp, 2.5f)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .background(if (active) iris.irisTint else iris.card)
+                        .border(if (active) 1.2.dp else Dp.Hairline, if (active) iris.iris else iris.outline, shape)
+                        .clickable(role = Role.RadioButton) {
+                            onSelectCampus(campusItem)
+                            closeSheet()
+                        }
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "${profile.displayName} · ${profile.address}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (active) iris.iris else iris.ink,
+                        )
+                        if (active) {
+                            Text(
+                                text = "当前使用",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.iris,
+                            )
+                        }
+                    }
+                    Text("片区：${profile.zoneSummary}", style = MaterialTheme.typography.bodySmall, color = iris.body)
+                    Text("教学：${profile.teachingBuildingsSummary}", style = MaterialTheme.typography.bodySmall, color = iris.grey)
+                    Text("餐饮：${profile.diningSummary}", style = MaterialTheme.typography.bodySmall, color = iris.grey)
+                }
             }
         }
         ProfileModal.COURSE_ALARM -> CourseAlarmDrawer(onDismiss = closeSheet)

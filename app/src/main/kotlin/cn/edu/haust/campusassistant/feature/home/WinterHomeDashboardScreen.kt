@@ -102,6 +102,8 @@ import cn.edu.haust.campusassistant.core.designsystem.WinterSectionHeader
 import cn.edu.haust.campusassistant.core.designsystem.rememberWinterCampusBitmap
 import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
 import cn.edu.haust.campusassistant.core.designsystem.winterPressScale
+import cn.edu.haust.campusassistant.data.CampusDirectory
+import cn.edu.haust.campusassistant.data.CampusLifeShortcutAction
 import cn.edu.haust.campusassistant.data.CampusSnapshot
 import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.campusassistant.data.ChaoxingSummary
@@ -319,6 +321,7 @@ fun WinterHomeDashboardScreen(
     onOpenElectricity: () -> Unit,
     onOpenElectives: () -> Unit,
     onOpenGuide: () -> Unit,
+    onLocateCampusBuilding: (campus: MapCampusId, building: String) -> Unit = { _, _ -> onOpenMap() },
 ) {
     val context = LocalContext.current
     val iris = IrisKeepsake.palette
@@ -428,12 +431,13 @@ fun WinterHomeDashboardScreen(
         )
     }
 
-    val powerSummary = remember(settings.dormBalance, settings.airconBalance) {
+    val campusProfile = remember(selectedCampus) { CampusDirectory.profile(selectedCampus) }
+    val powerSummary = remember(settings.dormBalance, settings.airconBalance, campusProfile) {
         val parts = buildList {
             settings.dormBalance?.yuan?.let { add("照明 ¥${String.format(Locale.CHINA, "%.2f", it)}") }
             settings.airconBalance?.yuan?.let { add("空调 ¥${String.format(Locale.CHINA, "%.2f", it)}") }
         }
-        if (parts.isEmpty()) "查询宿舍照明与空调余额" else parts.joinToString(" · ")
+        if (parts.isEmpty()) "${campusProfile.displayName} · 查询宿舍照明与空调余额" else parts.joinToString(" · ")
     }
 
     val heroScrollOffset by remember {
@@ -548,7 +552,7 @@ fun WinterHomeDashboardScreen(
             }
         }
 
-        // 4. 校园生活 (U净 + 胖达生活 + 期末突击模式 + 宿舍电费 + 学期小报告)
+        // 4. 校园生活 (校区专属导览 + U净 + 胖达生活 + 期末突击模式 + 宿舍电费 + 学期小报告)
         item(key = "campus_life") {
             Column(
                 modifier = Modifier
@@ -557,7 +561,117 @@ fun WinterHomeDashboardScreen(
                     .padding(top = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                WinterSectionHeader(title = "校园生活")
+                WinterSectionHeader(
+                    title = "校园生活 · ${campusProfile.displayName}",
+                    actionLabel = "切换校区",
+                    onAction = onToggleCampus,
+                )
+
+                // Campus-Specific Guide & Quick Shortcuts Card
+                WinterPanel(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "${campusProfile.displayName} · ${campusProfile.address}",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                                    fontWeight = FontWeight.Bold,
+                                    color = iris.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = campusProfile.zoneSummary,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+                                    color = iris.grey,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = colors.blue.copy(alpha = 0.14f),
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button, onClick = onOpenMap),
+                            ) {
+                                Text(
+                                    text = "3D 导览",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.blue,
+                                )
+                            }
+                        }
+
+                        campusProfile.lifeShortcuts.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                pair.forEach { shortcut ->
+                                    Surface(
+                                        shape = RoundedCornerShape(13.dp),
+                                        color = if (dark) Color(0xFF1F2D49) else iris.ground,
+                                        border = BorderStroke(
+                                            0.6.dp,
+                                            if (dark) Color(0x22B9D3FF) else Color(0x14293C69),
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .clickable(role = Role.Button) {
+                                                when (shortcut.action) {
+                                                    CampusLifeShortcutAction.MAP_BUILDING -> {
+                                                        val building = shortcut.mapBuilding
+                                                        if (building != null) {
+                                                            onLocateCampusBuilding(selectedCampus, building)
+                                                        } else {
+                                                            onOpenMap()
+                                                        }
+                                                    }
+                                                    CampusLifeShortcutAction.FOOD -> onOpenFood()
+                                                    CampusLifeShortcutAction.PARCELS -> onOpenParcels()
+                                                    CampusLifeShortcutAction.ELECTRICITY -> onOpenElectricity()
+                                                }
+                                            },
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            Text(
+                                                text = shortcut.title,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = iris.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = shortcut.subtitle,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                                color = iris.grey,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 // 2-Column Life Cards: U净 & 胖达生活
                 Row(

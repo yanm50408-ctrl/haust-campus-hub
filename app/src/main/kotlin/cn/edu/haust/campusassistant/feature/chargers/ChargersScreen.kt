@@ -131,11 +131,11 @@ private enum class ChargerCampus(val label: String, val mapCampus: MapCampusId?)
     ALL("全校", null),
 }
 
-private val westCampusName = Regex("西苑|南院|北院")
+private val westCampusName = Regex("西苑|南院|北院|南苑|北苑")
 private val eastCampusName = Regex("开元|嘉园|菁园|乾园|乾元|德园|公教|博园|致远|农医|小北门|工科[1-6一二三四五六]|文科[1-6一二三四五六]")
 private val campusWhitespace = Regex("\\s+")
 
-private fun ChargerSiteRow.campus(): MapCampusId {
+internal fun classifyChargerCampus(rawName: String, name: String, lat: Double?): MapCampusId {
     val station = Normalizer.normalize(rawName.ifBlank { name }, Normalizer.Form.NFKC)
         .replace(campusWhitespace, "")
     return when {
@@ -145,6 +145,8 @@ private fun ChargerSiteRow.campus(): MapCampusId {
         else -> MapCampusId.KAIYUAN
     }
 }
+
+private fun ChargerSiteRow.campus(): MapCampusId = classifyChargerCampus(rawName, name, lat)
 
 @Composable
 fun ChargersScreen(
@@ -200,6 +202,7 @@ fun ChargersContent(
     state: ChargersUiState,
     bottomPadding: Dp = 96.dp,
     initialFilter: String = "all",
+    selectedCampus: MapCampusId? = null,
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit = {},
     onToggleFavorite: (String) -> Unit = {},
@@ -213,7 +216,7 @@ fun ChargersContent(
         bottomPadding = bottomPadding,
         initialFilter = initialFilter,
         modifier = modifier,
-        syncedCampus = null,
+        syncedCampus = selectedCampus,
         onSyncCampus = null,
         onRefresh = onRefresh,
         onToggleFavorite = onToggleFavorite,
@@ -256,10 +259,15 @@ private fun ChargersPage(
             },
         )
     }
+    var lastSyncedCampus by remember { mutableStateOf(syncedCampus) }
     LaunchedEffect(syncedCampus) {
-        if (syncedCampus != null && campus != ChargerCampus.ALL) {
+        if (syncedCampus != null && syncedCampus != lastSyncedCampus) {
+            lastSyncedCampus = syncedCampus
             val target = if (syncedCampus == MapCampusId.XIYUAN) ChargerCampus.XIYUAN else ChargerCampus.KAIYUAN
-            if (campus != target) campus = target
+            if (campus != target) {
+                campus = target
+                preferences.edit().putString("campus", target.name).apply()
+            }
         }
     }
     var query by rememberSaveable { mutableStateOf("") }
@@ -358,7 +366,7 @@ private fun ChargersPage(
                 }
                 WinterCatHeroBanner(
                     scene = WinterCatScene.CHARGE,
-                    eyebrow = "空闲接口",
+                    eyebrow = "${if (campus == ChargerCampus.ALL) "全校站点" else campus.label} · 空闲接口",
                     eyebrowIcon = Icons.Outlined.Bolt,
                     bigValue = freePorts.toString(),
                     bigUnit = "/ $totalPorts",
@@ -418,8 +426,15 @@ private fun ChargersPage(
                         modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        val availableProviders = remember(campusRows, filter) {
+                            if (campusRows.isEmpty()) ChargerCore.PROVIDER_ORDER
+                            else {
+                                val present = campusRows.mapTo(hashSetOf()) { it.provider }
+                                ChargerCore.PROVIDER_ORDER.filter { it in present || it == filter }
+                            }
+                        }
                         val options = listOf("all" to "全部", "free" to "有空闲", "fav" to "收藏") +
-                            ChargerCore.PROVIDER_ORDER.map { it to ChargerCore.providerLabel(it) }
+                            availableProviders.map { it to ChargerCore.providerLabel(it) }
                         options.forEach { (key, label) ->
                             WinterFilterPill(
                                 label = label,
@@ -494,7 +509,8 @@ private fun ChargersPage(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = if (filter == "fav") "暂无收藏充电站" else "暂无符合条件的充电站",
+                                text = if (filter == "fav") "当前${campus.label}暂无收藏充电站"
+                                else "当前${campus.label}暂无符合条件的充电站",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = iris.ink,
@@ -505,6 +521,17 @@ private fun ChargersPage(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = iris.grey,
                             )
+                            if (snap.rows.isNotEmpty() && campus != ChargerCampus.ALL && campusRows.isEmpty()) {
+                                LiquidButton(
+                                    text = "切换查看全校站点",
+                                    onClick = {
+                                        campus = ChargerCampus.ALL
+                                        preferences.edit().putString("campus", ChargerCampus.ALL.name).apply()
+                                    },
+                                    primary = false,
+                                    height = 38.dp,
+                                )
+                            }
                         }
                     }
                 }

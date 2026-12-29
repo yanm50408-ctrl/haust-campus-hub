@@ -57,7 +57,9 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
 import cn.edu.haust.campusassistant.core.designsystem.LocalIrisPalette
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
+import cn.edu.haust.campusassistant.data.CampusDirectory
 import cn.edu.haust.campusassistant.data.ElectricityRepository.RoomStep
+import cn.edu.haust.scraper.campusmap.MapCampusId
 import cn.edu.haust.scraper.electricity.DormOption
 import cn.edu.haust.scraper.model.ScrapeResult
 import com.itos.coui.shape.CouiShape
@@ -70,11 +72,13 @@ private val meterOrder = listOf(ElectricityKind.AIRCON, ElectricityKind.LIGHTING
 @Composable
 fun ElectricityScreen(
     modifier: Modifier = Modifier,
+    selectedCampus: MapCampusId = MapCampusId.XIYUAN,
     viewModel: ElectricityViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val iris = IrisKeepsake.palette
     val context = LocalContext.current
+    val campusProfile = remember(selectedCampus) { CampusDirectory.profile(selectedCampus) }
     var chosenMeter by rememberSaveable { mutableStateOf<ElectricityKind?>(null) }
     val kind = chosenMeter ?: if (state.cards[ElectricityKind.AIRCON]?.roomLabel == null &&
         state.cards[ElectricityKind.LIGHTING]?.roomLabel != null
@@ -139,12 +143,20 @@ fun ElectricityScreen(
             }
         }
         item(key = "room_binding") {
-            RoomBindingCard(kind, card.roomLabel, state.ready, onBind = { viewModel.openPicker(kind) })
+            RoomBindingCard(
+                kind = kind,
+                room = card.roomLabel,
+                ready = state.ready,
+                campusName = campusProfile.displayName,
+                campusTip = campusProfile.electricityTip,
+                onBind = { viewModel.openPicker(kind) },
+            )
         }
     }
     state.picker?.let { picker ->
         RoomPicker(
             picker = picker,
+            selectedCampus = selectedCampus,
             onSelect = viewModel::selectOption,
             onPrevious = viewModel::previousStep,
             onRetry = viewModel::retryOptions,
@@ -259,17 +271,32 @@ private fun LowBalanceBanner() {
 }
 
 @Composable
-private fun RoomBindingCard(kind: ElectricityKind, room: String?, ready: Boolean, onBind: () -> Unit) {
+private fun RoomBindingCard(
+    kind: ElectricityKind,
+    room: String?,
+    ready: Boolean,
+    campusName: String,
+    campusTip: String,
+    onBind: () -> Unit,
+) {
     val iris = IrisKeepsake.palette
     IrisCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("宿舍绑定", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("宿舍绑定", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(campusName, style = MaterialTheme.typography.labelMedium, color = iris.iris, fontWeight = FontWeight.SemiBold)
+            }
             Text(
                 text = room ?: if (ready) "尚未绑定宿舍" else "正在读取宿舍绑定",
                 style = MaterialTheme.typography.bodyMedium,
                 color = iris.ink,
             )
             Text(kind.bindingHint, style = MaterialTheme.typography.bodySmall, color = iris.slate)
+            Text(campusTip, style = MaterialTheme.typography.bodySmall, color = iris.grey)
             LiquidButton(
                 text = if (room == null) "绑定宿舍" else "更换宿舍",
                 onClick = onBind,
@@ -285,6 +312,7 @@ private fun RoomBindingCard(kind: ElectricityKind, room: String?, ready: Boolean
 @Composable
 private fun RoomPicker(
     picker: ElectricityPickerState,
+    selectedCampus: MapCampusId,
     onSelect: (DormOption) -> Unit,
     onPrevious: () -> Unit,
     onRetry: () -> Unit,
@@ -340,21 +368,40 @@ private fun RoomPicker(
                 if (step != null) {
                     when (val options = picker.options) {
                         null -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = iris.iris, trackColor = iris.chip)
-                        is ScrapeResult.TrustedData -> LazyColumn(
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-                            contentPadding = PaddingValues(vertical = 3.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            items(options.data, key = { it.id }) { option ->
-                                LiquidButton(
-                                    onClick = { onSelect(option) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    primary = false,
-                                    shape = CouiShape(13.dp, 2.5f),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                ) {
-                                    Text(option.name, modifier = Modifier.weight(1f))
-                                    Icon(Icons.Rounded.ChevronRight, null, modifier = Modifier.size(17.dp))
+                        is ScrapeResult.TrustedData -> {
+                            val orderedOptions = remember(options.data, step, selectedCampus) {
+                                if (step == RoomStep.CAMPUS || step == RoomStep.BUILDING) {
+                                    CampusDirectory.prioritizeDormOptionsForCampus(options.data, selectedCampus)
+                                } else {
+                                    options.data
+                                }
+                            }
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                                contentPadding = PaddingValues(vertical = 3.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                items(orderedOptions, key = { it.id }) { option ->
+                                    val isCurrentCampus = (step == RoomStep.CAMPUS || step == RoomStep.BUILDING) &&
+                                        CampusDirectory.matchesDormOptionForCampus(option.name, selectedCampus)
+                                    LiquidButton(
+                                        onClick = { onSelect(option) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        primary = false,
+                                        shape = CouiShape(13.dp, 2.5f),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(option.name, modifier = Modifier.weight(1f))
+                                        if (isCurrentCampus) {
+                                            Text(
+                                                text = "当前校区",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = iris.iris,
+                                                modifier = Modifier.padding(end = 4.dp),
+                                            )
+                                        }
+                                        Icon(Icons.Rounded.ChevronRight, null, modifier = Modifier.size(17.dp))
+                                    }
                                 }
                             }
                         }

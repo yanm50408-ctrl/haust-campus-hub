@@ -148,6 +148,8 @@ internal data class ProfileUpdateState(
     val beta: Boolean = false,
     val checking: Boolean = false,
     val installing: Boolean = false,
+    val downloadProgress: Int? = null,
+    val promptVisible: Boolean = false,
     val message: String? = null,
 )
 
@@ -797,9 +799,33 @@ internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUp
                         ProfileSection {
                             ProfileSectionTitle("发现${if (update.beta) " Beta " else ""}新版 v${release.versionName}")
                             if (release.releaseNotes.isNotBlank()) ProfileDescription(release.releaseNotes)
+                            if (update.installing) {
+                                val pct = update.downloadProgress
+                                if (pct != null && pct in 0..100) {
+                                    LinearProgressIndicator(
+                                        progress = { pct / 100f },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = iris.iris,
+                                        trackColor = iris.chip,
+                                    )
+                                } else {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = iris.iris,
+                                        trackColor = iris.chip,
+                                    )
+                                }
+                            }
                             LiquidButton(
-                                "下载并安装", { runtime.onInstallUpdate(release) }, Modifier.fillMaxWidth(),
-                                loading = update.installing, enabled = !update.checking,
+                                if (update.installing && update.downloadProgress != null && update.downloadProgress in 1..99) {
+                                    "正在下载 ${update.downloadProgress}%"
+                                } else {
+                                    "下载并安装"
+                                },
+                                { runtime.onInstallUpdate(release) },
+                                Modifier.fillMaxWidth(),
+                                loading = update.installing,
+                                enabled = !update.checking,
                             )
                         }
                     }

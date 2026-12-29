@@ -27,7 +27,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,11 +83,13 @@ import cn.edu.haust.campusassistant.core.designsystem.tabSwitchPaneSeam
 import cn.edu.haust.campusassistant.feature.onboarding.OnboardingOverlay
 import cn.edu.haust.campusassistant.core.network.SchoolAuthWebViewHost
 import cn.edu.haust.campusassistant.data.CampusData
+import cn.edu.haust.campusassistant.data.CampusDirectory
 import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.campusassistant.data.termMonday
 import androidx.compose.ui.platform.LocalContext
 import cn.edu.haust.campusassistant.core.shortcuts.AlipayShortcuts
 import cn.edu.haust.campusassistant.feature.academics.AcademicsScreen
+import cn.edu.haust.campusassistant.feature.assistant.FloatingKxmCatOverlay
 import cn.edu.haust.campusassistant.feature.assistant.LocalAssistantScreen
 import cn.edu.haust.campusassistant.feature.auth.LocalManualSchoolLogin
 import cn.edu.haust.campusassistant.feature.auth.LoginSheet
@@ -142,6 +148,7 @@ fun MainShellScreen(
     val hideFromRecents by viewModel.hideFromRecents.collectAsStateWithLifecycle()
     val route by viewModel.pendingRoute.collectAsStateWithLifecycle()
     val studyViewModel: ChaoxingViewModel = hiltViewModel()
+    val studyState by studyViewModel.uiState.collectAsStateWithLifecycle()
     val noticesViewModel: NoticesViewModel = hiltViewModel()
     val noticesState by noticesViewModel.state.collectAsStateWithLifecycle()
     val tabs = AppTab.entries
@@ -191,9 +198,16 @@ fun MainShellScreen(
     var showElectives by rememberSaveable { mutableStateOf(false) }
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var showAutoNewYearSplash by rememberSaveable { mutableStateOf(false) }
+    val appContext = LocalContext.current
+    val floatingCatPrefs = remember(appContext) {
+        appContext.getSharedPreferences("kxm_floating_cat", android.content.Context.MODE_PRIVATE)
+    }
+    var floatingCatHidden by remember(floatingCatPrefs) {
+        mutableStateOf(floatingCatPrefs.getBoolean("hidden", false))
+    }
+    var floatingCatOpened by rememberSaveable { mutableStateOf(false) }
     var noticeReadRevision by remember { mutableIntStateOf(0) }
     var requestedResourcesTab by remember { mutableStateOf<ResourcesHubTab?>(null) }
-    val appContext = LocalContext.current
     val noticeUnreadCount = remember(noticesState.notices, noticeReadRevision) {
         computeNoticeUnreadCount(appContext, noticesState.notices)
     }
@@ -230,7 +244,8 @@ fun MainShellScreen(
             return@LaunchedEffect
         }
         if (key == "mentors" || key == "mentor") {
-            showMentors = true
+            requestedResourcesTab = ResourcesHubTab.MENTORS
+            pager.scrollToPage(AppTab.RESOURCES.ordinal)
             viewModel.consumeRoute()
             return@LaunchedEffect
         }
@@ -262,6 +277,16 @@ fun MainShellScreen(
         }
     }
     LaunchedEffect(viewModel) { viewModel.checkStartupUpdate() }
+    val shellLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(shellLifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.checkStartupUpdate()
+            }
+        }
+        shellLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { shellLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var forceShowOnboarding by rememberSaveable { mutableStateOf(false) }
     var onboardingExitCommitted by rememberSaveable { mutableStateOf(false) }
@@ -444,7 +469,10 @@ fun MainShellScreen(
                         onOpenFood = { showFood = true },
                         onOpenAssistant = { showAssistant = true },
                         onOpenParcels = { showParcels = true },
-                        onOpenMentors = { showMentors = true },
+                        onOpenMentors = {
+                            requestedResourcesTab = ResourcesHubTab.MENTORS
+                            scope.launch { pager.scrollToPage(AppTab.RESOURCES.ordinal) }
+                        },
                         onOpenUjing = {
                             if (!AlipayShortcuts.openAllowedAlipayUrl(appContext, AlipayShortcuts.UJING_ALIPAY_APP)) {
                                 scope.launch { snackbar.showSnackbar("未检测到支付宝，请先安装支付宝后重试") }
@@ -458,6 +486,11 @@ fun MainShellScreen(
                         onOpenElectricity = { showElectricity = true },
                         onOpenElectives = { showElectives = true },
                         onOpenGuide = { showGuide = true },
+                        onLocateCampusBuilding = { campus, building ->
+                            mapCampusHint = campus.shortLabel
+                            mapBuildingHint = building
+                            showMap = true
+                        },
                     )
                     AppTab.STUDY -> ChaoxingScreen(
                         timetableCourseNames = data.courses.items.map { it.name }.distinct(),
@@ -533,6 +566,14 @@ fun MainShellScreen(
                             visualEffectMode = visualEffectMode,
                             accentPaletteMode = accentPaletteMode,
                             selectedCampus = selectedCampus,
+                            onSelectCampus = viewModel::setSelectedCampus,
+                            floatingCatVisible = !floatingCatHidden,
+                            onToggleFloatingCat = {
+                                val nextHidden = !floatingCatHidden
+                                floatingCatHidden = nextHidden
+                                floatingCatPrefs.edit().putBoolean("hidden", nextHidden).apply()
+                                if (nextHidden) floatingCatOpened = false
+                            },
                             onThemeModeChange = viewModel::setThemeMode,
                             onVisualEffectModeChange = viewModel::setVisualEffectMode,
                             onAccentPaletteModeChange = viewModel::setAccentPaletteMode,
@@ -568,7 +609,7 @@ fun MainShellScreen(
         }
         // 在非首页 Tab 按返回键时平滑回到首页（若从校园工具箱进入则保留工具箱展开状态），而不是直接退出应用
         BackHandler(
-            enabled = pager.currentPage != AppTab.HOME.ordinal && !anySubpageOpen && !profileDetailVisible && !showOnboarding && !login.visible,
+            enabled = pager.currentPage != AppTab.HOME.ordinal && !anySubpageOpen && !profileDetailVisible && !showOnboarding && !login.visible && !floatingCatOpened,
         ) {
             programmaticTabTarget = AppTab.HOME.ordinal
             tabWaveJob?.cancel()
@@ -617,6 +658,22 @@ fun MainShellScreen(
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding))
+        FloatingKxmCatOverlay(
+            visible = !floatingCatHidden && !anySubpageOpen && !profileDetailVisible && !showOnboarding && !showAutoNewYearSplash && !login.visible && webAuth == null,
+            opened = floatingCatOpened,
+            onOpenedChange = { floatingCatOpened = it },
+            onHidePet = {
+                floatingCatHidden = true
+                floatingCatPrefs.edit().putBoolean("hidden", true).apply()
+            },
+            onOpenFullAssistant = { showAssistant = true },
+            data = data,
+            study = studyState,
+            selectedCampus = selectedCampus,
+            today = today,
+            week = week,
+            bottomPadding = bottomPadding,
+        )
         if (shellDimAlpha > 0.005f) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = shellDimAlpha)))
         }
@@ -628,6 +685,7 @@ fun MainShellScreen(
                     repository = viewModel.campusMapRepository,
                     initialCampusHint = mapCampusHint,
                     initialBuildingHint = mapBuildingHint,
+                    onSelectCampus = viewModel::setSelectedCampus,
                     onBack = { showMap = false },
                     onOpenClassroomsForBuilding = { campus, building ->
                         showMap = false
@@ -650,6 +708,7 @@ fun MainShellScreen(
                         mapBuildingHint = building
                         showMap = true
                     },
+                    onCampusChanged = viewModel::setSelectedCampus,
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                 )
             }
@@ -664,7 +723,10 @@ fun MainShellScreen(
         }
         FluidSubpageOverlay(visible = showElectricity, onDismiss = { showElectricity = false }) {
             IrisSubpageScaffold("宿舍电费", onBack = { showElectricity = false }) {
-                ElectricityScreen(Modifier.fillMaxSize().navigationBarsPadding())
+                ElectricityScreen(
+                    modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+                    selectedCampus = selectedCampus,
+                )
             }
         }
         FluidSubpageOverlay(visible = showSchedule, onDismiss = { showSchedule = false }) {
@@ -681,7 +743,7 @@ fun MainShellScreen(
                     onRefresh = viewModel::refresh,
                     onBack = { showSchedule = false },
                     onLocateRoom = { room ->
-                        mapCampusHint = if (room.contains("西苑") || room.contains("南院") || room.contains("北院")) "西苑" else "开元"
+                        mapCampusHint = CampusDirectory.inferCampusForRoom(room, fallback = selectedCampus).shortLabel
                         mapBuildingHint = room
                         showSchedule = false
                         showMap = true
@@ -703,7 +765,7 @@ fun MainShellScreen(
                     onBack = { showAcademics = false },
                     onOpenElectives = { showElectives = true },
                     onLocateRoom = { room ->
-                        mapCampusHint = if (room.contains("西苑") || room.contains("南院") || room.contains("北院")) "西苑" else "开元"
+                        mapCampusHint = CampusDirectory.inferCampusForRoom(room, fallback = selectedCampus).shortLabel
                         mapBuildingHint = room
                         showAcademics = false
                         showMap = true
@@ -724,8 +786,10 @@ fun MainShellScreen(
             AmbientGlassBackground {
                 FoodPickerScreen(
                     onBack = { showFood = false },
+                    selectedCampus = selectedCampus,
+                    onSelectCampus = viewModel::setSelectedCampus,
                     onLocateBuilding = { campus, building ->
-                        mapCampusHint = campus
+                        mapCampusHint = campus ?: selectedCampus.shortLabel
                         mapBuildingHint = building
                         showFood = false
                         showMap = true
@@ -735,7 +799,18 @@ fun MainShellScreen(
         }
         FluidSubpageOverlay(visible = showParcels, onDismiss = { showParcels = false }) {
             AmbientGlassBackground {
-                ParcelsScreen(onBack = { showParcels = false }, modifier = Modifier.navigationBarsPadding())
+                ParcelsScreen(
+                    onBack = { showParcels = false },
+                    selectedCampus = selectedCampus,
+                    onSelectCampus = viewModel::setSelectedCampus,
+                    onLocateStation = { campus, building ->
+                        mapCampusHint = campus.shortLabel
+                        mapBuildingHint = building
+                        showParcels = false
+                        showMap = true
+                    },
+                    modifier = Modifier.navigationBarsPadding(),
+                )
             }
         }
         FluidSubpageOverlay(visible = showMentors, onDismiss = { showMentors = false }) {
@@ -750,6 +825,13 @@ fun MainShellScreen(
                     today = today,
                     week = week,
                     bottomPadding = 24.dp,
+                    selectedCampus = selectedCampus,
+                    onSummonFloatingCat = {
+                        floatingCatHidden = false
+                        floatingCatPrefs.edit().putBoolean("hidden", false).apply()
+                        showAssistant = false
+                        floatingCatOpened = true
+                    },
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                 )
             }
@@ -795,6 +877,18 @@ fun MainShellScreen(
                     forceShowOnboarding = false
                     viewModel.setOnboardingCompleted(true)
                 },
+            )
+        }
+    }
+
+    if (update.promptVisible && !showOnboarding && !showAutoNewYearSplash && !login.visible && webAuth == null) {
+        update.available?.let { availableManifest ->
+            AutoUpdatePushDialog(
+                manifest = availableManifest,
+                update = update,
+                onInstall = { viewModel.installUpdate(availableManifest) },
+                onLater = { viewModel.dismissUpdatePrompt(ignoreVersion = false) },
+                onIgnoreVersion = { viewModel.dismissUpdatePrompt(ignoreVersion = true) },
             )
         }
     }

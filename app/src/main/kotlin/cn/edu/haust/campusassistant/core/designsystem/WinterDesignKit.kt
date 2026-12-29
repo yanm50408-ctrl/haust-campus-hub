@@ -447,7 +447,7 @@ fun WinterUnderlineTabs(
                     .fillMaxWidth()
                     .height(44.dp)
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { index, item ->
@@ -472,13 +472,25 @@ fun WinterUnderlineTabs(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier.padding(bottom = 5.dp),
                         ) {
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = textColor,
-                                maxLines = 1,
-                            )
+                            Box {
+                                Text(
+                                    text = item.label,
+                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = textColor,
+                                    maxLines = 1,
+                                )
+                                if (item.unreadDot) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .offset(x = 7.dp, y = (-1).dp)
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.unreadDot),
+                                    )
+                                }
+                            }
                             item.badge?.takeIf { it > 0 }?.let { count ->
                                 Box(
                                     modifier = Modifier

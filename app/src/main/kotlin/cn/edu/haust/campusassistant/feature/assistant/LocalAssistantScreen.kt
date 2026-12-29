@@ -2,8 +2,10 @@ package cn.edu.haust.campusassistant.feature.assistant
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Settings
@@ -89,6 +92,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.edu.haust.campusassistant.core.designsystem.IrisDimens
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
+import cn.edu.haust.campusassistant.core.designsystem.KxmPetFrame
 import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
 import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
@@ -96,9 +100,12 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidGlassCard
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
 import cn.edu.haust.campusassistant.core.designsystem.hapticOverscroll
+import cn.edu.haust.campusassistant.core.designsystem.rememberKxmPetBitmap
 import cn.edu.haust.campusassistant.data.CampusData
+import cn.edu.haust.campusassistant.data.CampusDirectory
 import cn.edu.haust.campusassistant.data.CampusSnapshot
 import cn.edu.haust.campusassistant.data.CampusZone
+import cn.edu.haust.scraper.campusmap.MapCampusId
 import cn.edu.haust.campusassistant.feature.academics.ExamOccurrence
 import cn.edu.haust.campusassistant.feature.academics.examOccurrences
 import cn.edu.haust.campusassistant.feature.academics.historicalGpa
@@ -140,6 +147,8 @@ fun LocalAssistantScreen(
     today: LocalDate,
     week: Int?,
     bottomPadding: Dp,
+    selectedCampus: MapCampusId = MapCampusId.XIYUAN,
+    onSummonFloatingCat: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -180,7 +189,7 @@ fun LocalAssistantScreen(
         val text = question.trim()
         if (text.isEmpty()) return
         messages.add(AssistantMessage(true, text))
-        messages.add(AssistantMessage(false, answerLocally(text, data, term, exams, study, studyTasks, today, week, now)))
+        messages.add(AssistantMessage(false, answerLocally(text, data, term, exams, study, studyTasks, today, week, now, selectedCampus)))
     }
 
     fun submitByok(prompt: String) {
@@ -244,6 +253,49 @@ fun LocalAssistantScreen(
     }
 
     Column(modifier.fillMaxSize().imePadding().padding(top = 10.dp)) {
+        if (onSummonFloatingCat != null) {
+            val iris = IrisKeepsake.palette
+            val petImg = rememberKxmPetBitmap(KxmPetFrame.IDLE)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = IrisDimens.SidePadding)
+                    .padding(bottom = 10.dp)
+                    .clip(CouiShape(18.dp, 2.5f))
+                    .background(iris.irisTint)
+                    .clickable(onClick = onSummonFloatingCat)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (petImg != null) {
+                    Image(
+                        bitmap = petImg,
+                        contentDescription = null,
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "唤出悬浮科小喵小气泡",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = iris.iris,
+                    )
+                    Text(
+                        text = "随时拖动悬浮在页面角落，点一下就能快速问答",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = iris.grey,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = iris.iris,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
         LiquidSegmentedControl(
             items = assistantTabs,
             selectedIndex = tab,
@@ -758,6 +810,21 @@ private fun ChaoxingUiState.studyNote(): String? = when {
 private fun withSnapshotNote(answer: String, note: String?): String =
     if (note == null) answer else "$answer\n\n$note。"
 
+internal fun answerQuickCampusQuestion(
+    question: String,
+    data: CampusSnapshot,
+    study: ChaoxingUiState,
+    selectedCampus: MapCampusId,
+    today: LocalDate,
+    week: Int?,
+    now: Long = System.currentTimeMillis(),
+): String {
+    val term = termAcademics(data)
+    val exams = examOccurrences(data.exams.items).filter { it.isUpcoming(now) }
+    val studyTasks = localStudyTasks(study, now)
+    return answerLocally(question, data, term, exams, study, studyTasks, today, week, now, selectedCampus)
+}
+
 private fun answerLocally(
     question: String,
     data: CampusSnapshot,
@@ -768,9 +835,29 @@ private fun answerLocally(
     today: LocalDate,
     week: Int?,
     now: Long,
+    selectedCampus: MapCampusId = MapCampusId.XIYUAN,
 ): String {
     val query = Normalizer.normalize(question, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
+    val targetCampus = when {
+        "西苑" in query -> MapCampusId.XIYUAN
+        "开元" in query -> MapCampusId.KAIYUAN
+        else -> selectedCampus
+    }
+    val campusProfile = CampusDirectory.profile(targetCampus)
     return when {
+        campusExpressQuestion.containsMatchIn(query) -> {
+            val stations = campusProfile.expressStations.joinToString("\n") { "• ${it.label}：${it.detail}" }
+            "${campusProfile.displayName}常用快递驿站：\n$stations"
+        }
+        campusDiningQuestion.containsMatchIn(query) -> {
+            "${campusProfile.displayName}食堂与美食：${campusProfile.diningSummary}。\n可在首页「今天吃啥」转盘按校区抽签。"
+        }
+        campusBathOrPowerQuestion.containsMatchIn(query) -> {
+            "${campusProfile.displayName}洗浴与用电贴士：\n• 洗浴：${campusProfile.bathSummary}\n• 电费：${campusProfile.electricityTip}"
+        }
+        campusBuildingQuestion.containsMatchIn(query) -> {
+            "${campusProfile.displayName}（${campusProfile.address}）\n• 片区：${campusProfile.zoneSummary}\n• 教学楼：${campusProfile.teachingBuildingsSummary}"
+        }
         workQuestion.containsMatchIn(query) -> {
             val note = study.studyNote()
             if (studyTasks == null) "${note ?: "学习通尚未同步"}。"
@@ -833,10 +920,14 @@ private fun answerLocally(
             }
             withSnapshotNote(answer, data.courses.snapshotNote())
         }
-        else -> "可以问我今天剩下的课程、这周最忙的一天、下次考试、平均绩点或学习通未交作业。"
+        else -> "可以问我今天剩下的课程、这周最忙的一天、下次考试、平均绩点、学习通未交作业，或${campusProfile.displayName}食堂、快递驿站与澡堂电费。"
     }
 }
 
+private val campusExpressQuestion = Regex("快递|驿站|取件|菜鸟|顺丰|申通|极兔")
+private val campusDiningQuestion = Regex("食堂|餐厅|吃什么|吃啥|小吃|美食")
+private val campusBathOrPowerQuestion = Regex("澡堂|浴池|洗澡|浴室|电费|空调|大白")
+private val campusBuildingQuestion = Regex("教学楼|片区|地址|在哪|校区")
 private val workQuestion = Regex("待办|作业|学习通|任务|截止|未交|ddl")
 private val examQuestion = Regex("考")
 private val gradeQuestion = Regex("绩点|成绩|均分|平均分|gpa")

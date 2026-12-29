@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
@@ -147,6 +148,7 @@ import cn.edu.haust.campusassistant.feature.academics.gradeTrialKey
 import cn.edu.haust.campusassistant.feature.academics.historicalGpa
 import cn.edu.haust.campusassistant.feature.academics.metric
 import cn.edu.haust.campusassistant.feature.academics.rememberForecastDraft
+import cn.edu.haust.campusassistant.feature.mentors.MentorsEmbeddedContent
 import cn.edu.haust.campusassistant.feature.notices.NoticesEmbeddedContent
 import cn.edu.haust.campusassistant.feature.notices.NoticesViewModel
 import cn.edu.haust.campusassistant.feature.profile.ContributorSupportHeaderPill
@@ -175,6 +177,7 @@ import kotlinx.coroutines.withContext
 enum class ResourcesHubTab(val label: String) {
     RESOURCES("资料库"),
     NOTICES("校园消息"),
+    MENTORS("导师"),
     AI("AI 资讯"),
     GPA("成绩绩点"),
 }
@@ -206,6 +209,8 @@ fun ResourcesScreen(
     val noticesState by noticesViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var noticeFilterRequestSeq by remember { mutableIntStateOf(0) }
+    var noticeActiveFilters by remember { mutableIntStateOf(0) }
 
     ResourcesContent(
         state = state,
@@ -217,15 +222,23 @@ fun ResourcesScreen(
         requestedTab = requestedTab,
         onRequestedTabConsumed = onRequestedTabConsumed,
         noticeUnreadCount = noticeUnreadCount,
+        noticeActiveFilterCount = noticeActiveFilters,
         noticesLoading = noticesState.loading,
         gradesRefreshing = gradesRefreshing,
         noticesContent = { pad ->
             NoticesEmbeddedContent(
                 bottomPadding = pad,
+                selectedCampus = selectedCampus,
+                openFilterRequestSeq = noticeFilterRequestSeq,
+                onActiveFilterCountChange = { noticeActiveFilters = it },
                 onUnreadCountChange = onNoticeUnreadCountChange,
                 viewModel = noticesViewModel,
             )
         },
+        mentorsContent = { pad ->
+            MentorsEmbeddedContent(bottomPadding = pad)
+        },
+        onOpenNoticeFilters = { noticeFilterRequestSeq += 1 },
         onRefresh = { viewModel.refresh(force = true) },
         onRefreshNotices = noticesViewModel::refresh,
         onToggleFavorite = viewModel::toggleFavorite,
@@ -268,9 +281,12 @@ fun ResourcesContent(
     requestedTab: ResourcesHubTab? = null,
     onRequestedTabConsumed: () -> Unit = {},
     noticeUnreadCount: Int = 0,
+    noticeActiveFilterCount: Int = 0,
     noticesLoading: Boolean = false,
     gradesRefreshing: Boolean = false,
     noticesContent: (@Composable (Dp) -> Unit)? = null,
+    mentorsContent: (@Composable (Dp) -> Unit)? = null,
+    onOpenNoticeFilters: () -> Unit = {},
     onRefresh: () -> Unit = {},
     onRefreshNotices: () -> Unit = {},
     onToggleFavorite: (String) -> Unit = {},
@@ -397,12 +413,14 @@ fun ResourcesContent(
     val activeRefreshBusy = when (hubTab) {
         ResourcesHubTab.NOTICES -> noticesLoading
         ResourcesHubTab.GPA -> gradesRefreshing
+        ResourcesHubTab.MENTORS -> false
         ResourcesHubTab.RESOURCES, ResourcesHubTab.AI -> state.syncing
     }
     val activeRefreshDesc = when (hubTab) {
         ResourcesHubTab.NOTICES -> "刷新校园消息"
         ResourcesHubTab.GPA -> "刷新教务成绩"
         ResourcesHubTab.AI -> "刷新 AI 资讯"
+        ResourcesHubTab.MENTORS -> "刷新导师名录"
         ResourcesHubTab.RESOURCES -> "刷新资料库"
     }
 
@@ -414,40 +432,54 @@ fun ResourcesContent(
                     campusId = selectedCampus,
                     onToggle = onToggleCampus,
                 )
-                WinterCircleIconButton(
-                    icon = Icons.Outlined.Upload,
-                    contentDescription = "投稿复习资料",
-                    onClick = {
-                        requestedCourse = null
-                        ugcOpen = true
-                    },
-                )
-                WinterCircleIconButton(
-                    icon = Icons.Outlined.Refresh,
-                    contentDescription = activeRefreshDesc,
-                    active = activeRefreshBusy,
-                    onClick = {
-                        if (!activeRefreshBusy) {
-                            when (hubTab) {
-                                ResourcesHubTab.NOTICES -> onRefreshNotices()
-                                ResourcesHubTab.GPA -> onRefreshGrades()
-                                ResourcesHubTab.RESOURCES, ResourcesHubTab.AI -> onRefresh()
+                when (hubTab) {
+                    ResourcesHubTab.RESOURCES -> WinterCircleIconButton(
+                        icon = Icons.Outlined.Upload,
+                        contentDescription = "投稿复习资料",
+                        onClick = {
+                            requestedCourse = null
+                            ugcOpen = true
+                        },
+                    )
+                    ResourcesHubTab.NOTICES -> WinterCircleIconButton(
+                        icon = Icons.Outlined.FilterAlt,
+                        contentDescription = "筛选校园信息",
+                        active = noticeActiveFilterCount > 0,
+                        unreadDot = noticeActiveFilterCount > 0,
+                        onClick = onOpenNoticeFilters,
+                    )
+                    else -> Unit
+                }
+                if (hubTab != ResourcesHubTab.MENTORS) {
+                    WinterCircleIconButton(
+                        icon = Icons.Outlined.Refresh,
+                        contentDescription = activeRefreshDesc,
+                        active = activeRefreshBusy,
+                        onClick = {
+                            if (!activeRefreshBusy) {
+                                when (hubTab) {
+                                    ResourcesHubTab.NOTICES -> onRefreshNotices()
+                                    ResourcesHubTab.GPA -> onRefreshGrades()
+                                    ResourcesHubTab.RESOURCES, ResourcesHubTab.AI -> onRefresh()
+                                    ResourcesHubTab.MENTORS -> Unit
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             },
         )
         WinterUnderlineTabs(
             tabs = listOf(
                 WinterTabItem("资料库"),
                 WinterTabItem("校园消息", unreadDot = noticeUnreadCount > 0),
+                WinterTabItem("导师"),
                 WinterTabItem("AI 资讯"),
                 WinterTabItem("成绩绩点"),
             ),
             selectedIndex = hubTab.ordinal,
             onSelect = { hubTab = ResourcesHubTab.entries[it] },
-            evenlySpaced = true,
+            evenlySpaced = false,
             modifier = Modifier.padding(horizontal = 18.dp),
         )
         Spacer(Modifier.height(12.dp))
@@ -455,6 +487,10 @@ fun ResourcesContent(
         if (hubTab == ResourcesHubTab.NOTICES && noticesContent != null) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 noticesContent(bottomPadding)
+            }
+        } else if (hubTab == ResourcesHubTab.MENTORS && mentorsContent != null) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                mentorsContent(bottomPadding)
             }
         } else {
         LazyColumn(
@@ -504,10 +540,10 @@ fun ResourcesContent(
                         } else {
                             WinterCatHeroBanner(
                                 scene = WinterCatScene.LIBRARY,
-                                eyebrow = "河科汇资料库",
+                                eyebrow = "河科汇资料库 · ${selectedCampus.shortLabel}校区",
                                 eyebrowIcon = Icons.Outlined.Description,
                                 headline = "${resources.size} 份历年真题与讲义",
-                                subtitle = "支持原生 PDF 预览下载 · 点击投稿共享资料",
+                                subtitle = "全校通用共享 · 支持原生 PDF 预览下载 · 点击投稿",
                                 minHeight = 138.dp,
                                 onClick = {
                                     requestedCourse = null
@@ -649,6 +685,14 @@ fun ResourcesContent(
                                     primary = false,
                                 )
                             }
+                        }
+                    }
+                }
+
+                ResourcesHubTab.MENTORS -> {
+                    item(key = "mentors_fallback") {
+                        WinterPanel {
+                            Text("点击切换导师查询名录", Modifier.padding(16.dp), color = iris.body)
                         }
                     }
                 }

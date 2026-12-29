@@ -57,6 +57,13 @@ class AppUpdaterRepository @Inject constructor(
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
     private val downloadMutex = Mutex()
     private val updatesDir get() = File(context.cacheDir, "updates")
+    private val promptPrefs get() = context.applicationContext.getSharedPreferences("kxm_updater_prompt", Context.MODE_PRIVATE)
+
+    fun readIgnoredVersionCode(): Int = promptPrefs.getInt("ignored_version_code", -1)
+
+    fun setIgnoredVersionCode(versionCode: Int) {
+        promptPrefs.edit().putInt("ignored_version_code", versionCode).apply()
+    }
 
     suspend fun checkUpdate(includeBeta: Boolean = false): UpdateCheckResult = withContext(Dispatchers.IO) {
         if (BuildConfig.IS_TEST_PREVIEW) {

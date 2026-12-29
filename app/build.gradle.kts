@@ -53,16 +53,16 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = customVersionCode ?: when {
-            isHekehuiTestChannel -> 105
-            isTestPreviewBuild -> 105
+            isHekehuiTestChannel -> 106
+            isTestPreviewBuild -> 106
             else -> 100
         }
         versionName = customVersionName ?: when {
-            isHekehuiTestChannel -> "1.0.5"
-            isTestPreviewBuild -> "1.0.5"
+            isHekehuiTestChannel -> "1.0.6"
+            isTestPreviewBuild -> "1.0.6"
             else -> "1.0.0-beta.1"
         }
-        manifestPlaceholders["appLabel"] = if (isTestPreviewBuild || isHekehuiTestChannel) "科小喵测试版" else "@string/app_name"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         buildConfigField("boolean", "IS_TEST_PREVIEW", isTestPreviewBuild.toString())
         buildConfigField("boolean", "IS_HEKEHUI_TEST_CHANNEL", isHekehuiTestChannel.toString())
         buildConfigField(
