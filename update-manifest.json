@@ -1,41 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T07:03:44Z",
+  "updatedAt": "2026-12-29T13:05:54Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 105,
-    "versionName": "1.0.5",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+    "versionCode": 106,
+    "versionName": "1.0.6",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk"
     ],
-    "size": 21998772,
-    "sizeBytes": 21998772,
-    "sha256": "49f0c6616bc620b23839ef1651e8b72cb9b539ca5964ef9ba1340e61a530d09a",
-    "publishedAt": "2026-12-29T07:03:44Z",
-    "notes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。",
-    "releaseNotes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。"
+    "size": 22909933,
+    "sizeBytes": 22909933,
+    "sha256": "8673f0c4429114f089af83305e2129329ea6d2a56d3ad57997ab02ddadf2cf00",
+    "publishedAt": "2026-12-29T13:05:54Z",
+    "notes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。",
+    "releaseNotes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 105,
-    "versionName": "1.0.5",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+    "versionCode": 106,
+    "versionName": "1.0.6",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk"
     ],
-    "size": 21998772,
-    "sizeBytes": 21998772,
-    "sha256": "49f0c6616bc620b23839ef1651e8b72cb9b539ca5964ef9ba1340e61a530d09a",
-    "publishedAt": "2026-12-29T07:03:44Z",
-    "notes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。",
-    "releaseNotes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。"
+    "size": 22909933,
+    "sizeBytes": 22909933,
+    "sha256": "8673f0c4429114f089af83305e2129329ea6d2a56d3ad57997ab02ddadf2cf00",
+    "publishedAt": "2026-12-29T13:05:54Z",
+    "notes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。",
+    "releaseNotes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 106,
+      "versionName": "1.0.6",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.6/hekehui-v1.0.6.apk"
+      ],
+      "size": 22909933,
+      "sizeBytes": 22909933,
+      "sha256": "8673f0c4429114f089af83305e2129329ea6d2a56d3ad57997ab02ddadf2cf00",
+      "publishedAt": "2026-12-29T13:05:54Z",
+      "notes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。",
+      "releaseNotes": "1) 合并评教/选课/绩点/充电桩全屏单口实况与 Android 16 快捷方式磁贴：新增终结性评教（合规梯度预设）、选课中心完全体（12学分公选查漏与选课课表）、目标 GPA 反推、充电桩全屏10孔实况与单口灵动岛，并加固教务登录态；\n2) 界面全面优化：首页新增选课中心/终结性评教双卡直达，充电桩精简冗余KPI首屏直达站点，评教快捷按钮自适应换行不裁切，App 图标焕新为冬季蓝围巾招手小白猫；\n3) 西苑与开元双校区全面区分 + 悬浮 AI 小猫精灵回归 + 「资料&信息」升级五分区（内嵌1,181位导师与多维校园信息筛选）；\n4) 移除应用名「测试版」后缀，新增打开应用/切回前台自动弹窗推送更新（实时进度条与一键安装）。"
+    },
     {
       "channel": "stable",
       "versionCode": 105,
