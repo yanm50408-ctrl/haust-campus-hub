@@ -1,41 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T13:33:23Z",
+  "updatedAt": "2026-12-29T16:03:44Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 107,
-    "versionName": "1.0.7",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+    "versionCode": 108,
+    "versionName": "1.0.8",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk"
     ],
-    "size": 22909977,
-    "sizeBytes": 22909977,
-    "sha256": "907b7939cb47000847602b6f397d2c645b57ffe05264d9092442b9577a4aa3fd",
-    "publishedAt": "2026-12-29T13:33:23Z",
-    "notes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。",
-    "releaseNotes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。"
+    "size": 22893593,
+    "sizeBytes": 22893593,
+    "sha256": "fc196f2b9a316a595dd70b04afd00cfae110b86b88258724e71c0cfcb28d2a30",
+    "publishedAt": "2026-12-29T16:03:44Z",
+    "notes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。",
+    "releaseNotes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 107,
-    "versionName": "1.0.7",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
+    "versionCode": 108,
+    "versionName": "1.0.8",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.7/hekehui-v1.0.7.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk"
     ],
-    "size": 22909977,
-    "sizeBytes": 22909977,
-    "sha256": "907b7939cb47000847602b6f397d2c645b57ffe05264d9092442b9577a4aa3fd",
-    "publishedAt": "2026-12-29T13:33:23Z",
-    "notes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。",
-    "releaseNotes": "1) 彻底修复 3D 校园地图屋顶歪斜与悬空：根治开元公教 1-5 教学楼屋顶斜框、校准开元 54 栋楼宇外墙挑檐 0 悬空并消除文科楼屋顶穿模、修正西苑 2 栋楼标高误差；\n2) 课表闹钟彻底“真响起来，不止震动”：升级三层响铃回退链（系统闹钟 -> Ringtone -> 100%必响内置清脆合成铃声）+ 闹钟通道音量自动兜底与还原 + Android 14-16 mediaPlayback 前台服务防静音；\n3) 闹钟设置页新增「系统闹钟 / 内置清脆铃声」切换、当前闹钟音量显示、立即弹窗试听与「5 秒后锁屏实测」按钮；\n4) 完整包含 v1.0.6 评教/选课/绩点/充电实况、双校区区分、悬浮 AI 小猫、招手小白猫图标与打开应用自动弹窗推送。"
+    "size": 22893593,
+    "sizeBytes": 22893593,
+    "sha256": "fc196f2b9a316a595dd70b04afd00cfae110b86b88258724e71c0cfcb28d2a30",
+    "publishedAt": "2026-12-29T16:03:44Z",
+    "notes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。",
+    "releaseNotes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 108,
+      "versionName": "1.0.8",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk"
+      ],
+      "size": 22893593,
+      "sizeBytes": 22893593,
+      "sha256": "fc196f2b9a316a595dd70b04afd00cfae110b86b88258724e71c0cfcb28d2a30",
+      "publishedAt": "2026-12-29T16:03:44Z",
+      "notes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。",
+      "releaseNotes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。"
+    },
     {
       "channel": "stable",
       "versionCode": 107,
