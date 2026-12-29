@@ -59,8 +59,8 @@ android {
             else -> 100
         }
         versionName = customVersionName ?: when {
-            isHekehuiTestChannel -> "1.1.0"
-            isTestPreviewBuild -> "1.1.0"
+            isHekehuiTestChannel -> "1.0.10"
+            isTestPreviewBuild -> "1.0.10"
             else -> "1.0.0-beta.1"
         }
         manifestPlaceholders["appLabel"] = "@string/app_name"
