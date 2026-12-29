@@ -336,7 +336,6 @@ internal fun AboutAppPage(
     val iris = IrisKeepsake.palette
     val services = LocalProfileServices.current
     var showPrivacyPage by rememberSaveable { mutableStateOf(false) }
-    var showSplash by rememberSaveable { mutableStateOf(false) }
     val hasNewUpdate = services.update.available != null
 
     Box(Modifier.fillMaxSize()) {
@@ -457,7 +456,7 @@ internal fun AboutAppPage(
                     HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = iris.hairline)
                     AboutActionRow(
                         title = "跨年开屏预览",
-                        onClick = { showSplash = true; onPreviewNewYearSplash() },
+                        onClick = onPreviewNewYearSplash,
                     )
                 }
             }
@@ -579,7 +578,6 @@ internal fun AboutAppPage(
             }
         }
     }
-    if (showSplash) NewYearSplashOverlay(autoTriggered = false) { showSplash = false }
 }
 
 @Composable

@@ -303,23 +303,11 @@ fun ProfileScreen(
             ProfileRowModel(
                 ProfileGroup.PREFERENCES, "推送与提醒", Icons.Rounded.Notifications, Color(0xFFEF4444),
                 onClick = { open(ProfileModal.PUSH) },
-                keywords = "通知 课程实况窗 课前提醒 勿扰",
+                keywords = "通知 课程实况窗 课前提醒 勿扰 考试 3h DDL 学习通",
             ),
             ProfileRowModel(
                 ProfileGroup.PREFERENCES, "真响铃闹钟", Icons.Rounded.Alarm, Color(0xFF3B82F6),
                 onClick = { open(ProfileModal.COURSE_ALARM) }, keywords = "课表 铃声",
-            ),
-            ProfileRowModel(
-                ProfileGroup.PREFERENCES, "学习通 3h DDL", Icons.Rounded.Warning, Color(0xFFF97316),
-                onClick = { open(ProfileModal.DDL) }, keywords = "超星 截止 作业 强提醒",
-            ),
-            ProfileRowModel(
-                ProfileGroup.CAMPUS, "宿舍与空调电费", Icons.Rounded.ElectricBolt, Color(0xFFF59E0B),
-                onClick = onOpenElectricity, keywords = "电费 宿舍 空调 余额",
-            ),
-            ProfileRowModel(
-                ProfileGroup.CAMPUS, "学期小报告", Icons.Rounded.BarChart, Color(0xFF8B5CF6),
-                onClick = { open(ProfileModal.TERM_REPORT) }, value = "本机足迹", keywords = "统计 总结",
             ),
             ProfileRowModel(
                 ProfileGroup.CAMPUS, "桌面小组件", Icons.Rounded.Dashboard, Color(0xFF1E88E5),
@@ -401,7 +389,7 @@ fun ProfileScreen(
                         searchQuery = it
                         listState.requestScrollToItem(0)
                     },
-                    placeholder = "搜索设置项（外观、闹钟、电费、更新…）",
+                    placeholder = "搜索设置项（外观、闹钟、校区、更新…）",
                     modifier = Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp),
                 )
             }

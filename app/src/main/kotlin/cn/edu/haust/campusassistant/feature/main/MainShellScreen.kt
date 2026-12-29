@@ -91,13 +91,13 @@ import cn.edu.haust.campusassistant.data.termMonday
 import androidx.compose.ui.platform.LocalContext
 import cn.edu.haust.campusassistant.core.shortcuts.AlipayShortcuts
 import cn.edu.haust.campusassistant.core.shortcuts.AppShortcutsManager
-import cn.edu.haust.campusassistant.feature.academics.AcademicsScreen
 import cn.edu.haust.campusassistant.feature.academics.PublicElectiveBucketId
 import cn.edu.haust.campusassistant.feature.assistant.FloatingKxmCatOverlay
 import cn.edu.haust.campusassistant.feature.assistant.LocalAssistantScreen
 import cn.edu.haust.campusassistant.feature.auth.LocalManualSchoolLogin
 import cn.edu.haust.campusassistant.feature.auth.LoginSheet
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingScreen
+import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingSection
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingViewModel
 import cn.edu.haust.campusassistant.feature.chargers.ChargersScreen
 import cn.edu.haust.campusassistant.feature.classrooms.ClassroomsScreen
@@ -109,8 +109,6 @@ import cn.edu.haust.campusassistant.feature.fitness.FitnessScreen
 import cn.edu.haust.campusassistant.feature.food.FoodPickerScreen
 import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
 import cn.edu.haust.campusassistant.feature.map.CampusMapScreen
-import cn.edu.haust.campusassistant.feature.mentors.MentorsScreen
-import cn.edu.haust.campusassistant.feature.notices.NoticesScreen
 import cn.edu.haust.campusassistant.feature.notices.NoticesViewModel
 import cn.edu.haust.campusassistant.feature.notices.computeNoticeUnreadCount
 import cn.edu.haust.campusassistant.feature.parcels.ParcelsScreen
@@ -228,15 +226,13 @@ fun MainShellScreen(
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     var showMap by rememberSaveable { mutableStateOf(false) }
     var showClassrooms by rememberSaveable { mutableStateOf(false) }
-    var showNotices by rememberSaveable { mutableStateOf(false) }
     var showElectricity by rememberSaveable { mutableStateOf(false) }
     var showSchedule by rememberSaveable { mutableStateOf(false) }
-    var showAcademics by rememberSaveable { mutableStateOf(false) }
     var showFitness by rememberSaveable { mutableStateOf(false) }
     var showFood by rememberSaveable { mutableStateOf(false) }
     var showParcels by rememberSaveable { mutableStateOf(false) }
-    var showMentors by rememberSaveable { mutableStateOf(false) }
     var showAssistant by rememberSaveable { mutableStateOf(false) }
+    var assistantInitialTab by rememberSaveable { mutableIntStateOf(0) }
     var showElectives by rememberSaveable { mutableStateOf(false) }
     var showEvaluation by rememberSaveable { mutableStateOf(false) }
     var electiveInitialBucket by rememberSaveable { mutableStateOf<String?>(null) }
@@ -252,6 +248,7 @@ fun MainShellScreen(
     var floatingCatOpened by rememberSaveable { mutableStateOf(false) }
     var noticeReadRevision by remember { mutableIntStateOf(0) }
     var requestedResourcesTab by remember { mutableStateOf<ResourcesHubTab?>(null) }
+    var requestedStudySection by remember { mutableStateOf<ChaoxingSection?>(null) }
     val noticeUnreadCount = remember(noticesState.notices, noticeReadRevision) {
         computeNoticeUnreadCount(appContext, noticesState.notices)
     }
@@ -259,7 +256,6 @@ fun MainShellScreen(
     var mapBuildingHint by rememberSaveable { mutableStateOf<String?>(null) }
     var classroomCampusHint by rememberSaveable { mutableStateOf<String?>(null) }
     var classroomBuildingHint by rememberSaveable { mutableStateOf<String?>(null) }
-    var showExams by rememberSaveable { mutableStateOf(false) }
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             delay(15_000)
@@ -277,14 +273,11 @@ fun MainShellScreen(
     fun closeAllSubpages() {
         showMap = false
         showClassrooms = false
-        showNotices = false
         showElectricity = false
         showSchedule = false
-        showAcademics = false
         showFitness = false
         showFood = false
         showParcels = false
-        showMentors = false
         showAssistant = false
         showElectives = false
         showEvaluation = false
@@ -296,7 +289,10 @@ fun MainShellScreen(
         val target = resolveShellRoute(route) ?: return@LaunchedEffect
         closeAllSubpages()
         when (target) {
-            ShellRouteTarget.NOTICES -> showNotices = true
+            ShellRouteTarget.NOTICES -> {
+                requestedResourcesTab = ResourcesHubTab.NOTICES
+                pager.scrollToPage(AppTab.RESOURCES.ordinal)
+            }
             ShellRouteTarget.SCHEDULE -> {
                 showSchedule = true
                 AppShortcutsManager.reportUsed(appContext, AppShortcutsManager.ROUTE_SCHEDULE)
@@ -306,12 +302,12 @@ fun MainShellScreen(
                 pager.scrollToPage(AppTab.RESOURCES.ordinal)
             }
             ShellRouteTarget.EXAMS -> {
-                showExams = true
-                showAcademics = true
+                requestedStudySection = ChaoxingSection.EXAMS
+                pager.scrollToPage(AppTab.STUDY.ordinal)
             }
             ShellRouteTarget.GRADES -> {
-                showExams = false
-                showAcademics = true
+                requestedResourcesTab = ResourcesHubTab.GPA
+                pager.scrollToPage(AppTab.RESOURCES.ordinal)
                 AppShortcutsManager.reportUsed(appContext, AppShortcutsManager.ROUTE_GRADES)
             }
             ShellRouteTarget.ELECTIVES -> {
@@ -366,8 +362,8 @@ fun MainShellScreen(
     val homeLayer = rememberGraphicsLayer()
     var homeLayerReady by remember(showOnboarding) { mutableStateOf(false) }
     var drawingReveal by remember(showOnboarding) { mutableStateOf(false) }
-    val anySubpageOpen = showMap || showClassrooms || showNotices || showElectricity ||
-        showSchedule || showAcademics || showFitness || showFood || showParcels || showMentors ||
+    val anySubpageOpen = showMap || showClassrooms || showElectricity ||
+        showSchedule || showFitness || showFood || showParcels ||
         showAssistant || showElectives || showEvaluation || showGuide || showDiagnostics
     val homeTabActive = pager.currentPage == AppTab.HOME.ordinal
     LaunchedEffect(homeTabActive, anySubpageOpen, showOnboarding) {
@@ -525,12 +521,19 @@ fun MainShellScreen(
                             showClassrooms = true
                         },
                         onOpenExams = {
-                            showExams = true
-                            showAcademics = true
+                            requestedStudySection = ChaoxingSection.EXAMS
+                            scope.launch { pager.scrollToPage(AppTab.STUDY.ordinal) }
                         },
                         onOpenFitness = { showFitness = true },
                         onOpenFood = { showFood = true },
-                        onOpenAssistant = { showAssistant = true },
+                        onOpenAssistant = {
+                            assistantInitialTab = 0
+                            showAssistant = true
+                        },
+                        onOpenTermReport = {
+                            assistantInitialTab = 1
+                            showAssistant = true
+                        },
                         onOpenParcels = { showParcels = true },
                         onOpenMentors = {
                             requestedResourcesTab = ResourcesHubTab.MENTORS
@@ -559,6 +562,22 @@ fun MainShellScreen(
                     AppTab.STUDY -> ChaoxingScreen(
                         timetableCourseNames = data.courses.items.map { it.name }.distinct(),
                         bottomPadding = bottomPadding,
+                        requestedSection = requestedStudySection,
+                        onRequestedSectionConsumed = { requestedStudySection = null },
+                        schoolExams = data.exams,
+                        schoolSignedIn = signedIn,
+                        schoolBusy = busy,
+                        onSchoolLogin = viewModel::openLogin,
+                        onSchoolRefresh = viewModel::refresh,
+                        onLocateExamRoom = { room ->
+                            mapCampusHint = CampusDirectory.inferCampusForRoom(room, fallback = selectedCampus).shortLabel
+                            mapBuildingHint = room
+                            showMap = true
+                        },
+                        onOpenExamResources = {
+                            requestedResourcesTab = ResourcesHubTab.RESOURCES
+                            scope.launch { pager.scrollToPage(AppTab.RESOURCES.ordinal) }
+                        },
                         viewModel = studyViewModel,
                     )
                     AppTab.RESOURCES -> ResourcesScreen(
@@ -576,8 +595,7 @@ fun MainShellScreen(
                         onLogin = viewModel::openLogin,
                         onRefreshGrades = viewModel::refresh,
                         onOpenGrades = {
-                            showExams = false
-                            showAcademics = true
+                            requestedResourcesTab = ResourcesHubTab.GPA
                         },
                         onOpenElectives = {
                             electiveInitialBucket = null
@@ -587,7 +605,10 @@ fun MainShellScreen(
                             electiveInitialBucket = bucket?.name
                             showElectives = true
                         },
-                        onOpenAssistant = { showAssistant = true },
+                        onOpenAssistant = {
+                            assistantInitialTab = 0
+                            showAssistant = true
+                        },
                     )
                     AppTab.CHARGERS -> ChargersScreen(
                         bottomPadding = bottomPadding,
@@ -737,7 +758,10 @@ fun MainShellScreen(
                 floatingCatHidden = true
                 floatingCatPrefs.edit().putBoolean("hidden", true).apply()
             },
-            onOpenFullAssistant = { showAssistant = true },
+            onOpenFullAssistant = {
+                assistantInitialTab = 0
+                showAssistant = true
+            },
             data = data,
             study = studyState,
             selectedCampus = selectedCampus,
@@ -784,14 +808,6 @@ fun MainShellScreen(
                 )
             }
         }
-        FluidSubpageOverlay(visible = showNotices, onDismiss = { showNotices = false }) {
-            AmbientGlassBackground {
-                NoticesScreen(
-                    onBack = { showNotices = false },
-                    modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                )
-            }
-        }
         FluidSubpageOverlay(visible = showElectricity, onDismiss = { showElectricity = false }) {
             IrisSubpageScaffold("宿舍电费", onBack = { showElectricity = false }) {
                 ElectricityScreen(
@@ -817,35 +833,6 @@ fun MainShellScreen(
                         mapCampusHint = CampusDirectory.inferCampusForRoom(room, fallback = selectedCampus).shortLabel
                         mapBuildingHint = room
                         showSchedule = false
-                        showMap = true
-                    },
-                )
-            }
-        }
-        FluidSubpageOverlay(visible = showAcademics, onDismiss = { showAcademics = false }) {
-            AmbientGlassBackground {
-                AcademicsScreen(
-                    data = data,
-                    now = now,
-                    busy = busy,
-                    showExams = showExams,
-                    selectExams = { showExams = it },
-                    bottomPadding = 24.dp,
-                    onLogin = viewModel::openLogin,
-                    onRefresh = viewModel::refresh,
-                    onBack = { showAcademics = false },
-                    onOpenElectives = {
-                        electiveInitialBucket = null
-                        showElectives = true
-                    },
-                    onOpenElectivesForBucket = { bucket ->
-                        electiveInitialBucket = bucket?.name
-                        showElectives = true
-                    },
-                    onLocateRoom = { room ->
-                        mapCampusHint = CampusDirectory.inferCampusForRoom(room, fallback = selectedCampus).shortLabel
-                        mapBuildingHint = room
-                        showAcademics = false
                         showMap = true
                     },
                 )
@@ -891,11 +878,6 @@ fun MainShellScreen(
                 )
             }
         }
-        FluidSubpageOverlay(visible = showMentors, onDismiss = { showMentors = false }) {
-            AmbientGlassBackground {
-                MentorsScreen(onBack = { showMentors = false }, modifier = Modifier.navigationBarsPadding())
-            }
-        }
         FluidSubpageOverlay(visible = showAssistant, onDismiss = { showAssistant = false }) {
             IrisSubpageScaffold("科小喵助手", onBack = { showAssistant = false }) {
                 LocalAssistantScreen(
@@ -904,6 +886,7 @@ fun MainShellScreen(
                     week = week,
                     bottomPadding = 24.dp,
                     selectedCampus = selectedCampus,
+                    initialTab = assistantInitialTab,
                     onSummonFloatingCat = {
                         floatingCatHidden = false
                         floatingCatPrefs.edit().putBoolean("hidden", false).apply()

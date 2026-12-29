@@ -136,7 +136,7 @@ private val quickQuestions = listOf(
     "我的平均绩点",
     "还有哪些未交作业",
 )
-private val assistantTabs = listOf("离线问答", "AI 对话", "学期回顾")
+private val assistantTabs = listOf("科小喵对话", "学期回顾")
 private val weekdays = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
 private val reportShape = CouiShape(24.dp, 2.5f)
 private val clockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
@@ -148,6 +148,7 @@ fun LocalAssistantScreen(
     week: Int?,
     bottomPadding: Dp,
     selectedCampus: MapCampusId = MapCampusId.XIYUAN,
+    initialTab: Int = 0,
     onSummonFloatingCat: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -155,19 +156,20 @@ fun LocalAssistantScreen(
     val scope = rememberCoroutineScope()
     val studyViewModel: ChaoxingViewModel = hiltViewModel()
     val study by studyViewModel.uiState.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    LaunchedEffect(initialTab) {
+        tab = initialTab.coerceIn(0, 1)
+    }
     var draft by remember(data.username) { mutableStateOf("") }
     val messages = remember(data.username, study.authExpired, study.loggingOut) {
         mutableStateListOf<AssistantMessage>()
     }
     var byokConfig by remember { mutableStateOf(ByokAiStore.readConfig(context)) }
-    var byokDraft by remember { mutableStateOf("") }
     var byokAttachContext by rememberSaveable { mutableStateOf(false) }
     var byokConfigOpen by rememberSaveable { mutableStateOf(false) }
     var byokStreamingJob by remember { mutableStateOf<Job?>(null) }
-    val byokMessages = remember(data.username) { mutableStateListOf<AssistantMessage>() }
+    val byokReady = byokConfig.hasApiKey || byokConfig.baseUrl.startsWith("http://")
     val chatState = rememberLazyListState()
-    val byokListState = rememberLazyListState()
     var now by remember(today) { mutableLongStateOf(assistantTime(today)) }
     LaunchedEffect(today) {
         while (true) {
@@ -185,30 +187,30 @@ fun LocalAssistantScreen(
     }
     val pagerState = rememberPagerState { pages.size }
 
-    fun submit(question: String) {
-        val text = question.trim()
-        if (text.isEmpty()) return
-        messages.add(AssistantMessage(true, text))
-        messages.add(AssistantMessage(false, answerLocally(text, data, term, exams, study, studyTasks, today, week, now, selectedCampus)))
-    }
-
-    fun submitByok(prompt: String) {
+    fun submitUnified(prompt: String) {
         val text = prompt.trim()
         if (text.isEmpty() || byokStreamingJob != null) return
         val cfg = ByokAiStore.readConfig(context)
         byokConfig = cfg
-        if (!cfg.hasApiKey && !cfg.baseUrl.startsWith("http://")) {
-            byokConfigOpen = true
+        val useOnlineByok = cfg.hasApiKey || cfg.baseUrl.startsWith("http://")
+        if (!useOnlineByok) {
+            messages.add(AssistantMessage(true, text))
+            messages.add(
+                AssistantMessage(
+                    false,
+                    answerLocally(text, data, term, exams, study, studyTasks, today, week, now, selectedCampus),
+                ),
+            )
             return
         }
-        byokMessages.add(AssistantMessage(true, text))
-        val answerIndex = byokMessages.size
-        byokMessages.add(AssistantMessage(false, "思考中…"))
+        messages.add(AssistantMessage(true, text))
+        val answerIndex = messages.size
+        messages.add(AssistantMessage(false, "思考中…"))
         val redactedCtx = if (byokAttachContext) {
             val rawCtx = buildString {
-                appendLine("今日课表摘要：${answerLocally("今天还有什么课", data, term, exams, study, studyTasks, today, week, now)}")
-                appendLine("近期考试摘要：${answerLocally("下次考试是什么时候", data, term, exams, study, studyTasks, today, week, now)}")
-                appendLine("作业摘要：${answerLocally("还有哪些未交作业", data, term, exams, study, studyTasks, today, week, now)}")
+                appendLine("今日课表摘要：${answerLocally("今天还有什么课", data, term, exams, study, studyTasks, today, week, now, selectedCampus)}")
+                appendLine("近期考试摘要：${answerLocally("下次考试是什么时候", data, term, exams, study, studyTasks, today, week, now, selectedCampus)}")
+                appendLine("作业摘要：${answerLocally("还有哪些未交作业", data, term, exams, study, studyTasks, today, week, now, selectedCampus)}")
             }
             ByokAiStore.redactForAi(rawCtx, data.account?.studentName.orEmpty())
         } else null
@@ -222,20 +224,20 @@ fun LocalAssistantScreen(
                 buf.append(delta)
                 val snapshot = buf.toString()
                 scope.launch(Dispatchers.Main.immediate) {
-                    if (answerIndex < byokMessages.size) {
-                        byokMessages[answerIndex] = AssistantMessage(false, snapshot)
+                    if (answerIndex < messages.size) {
+                        messages[answerIndex] = AssistantMessage(false, snapshot)
                     }
                 }
             }
             result.onSuccess { full ->
-                if (answerIndex < byokMessages.size) {
-                    byokMessages[answerIndex] = AssistantMessage(false, full)
+                if (answerIndex < messages.size) {
+                    messages[answerIndex] = AssistantMessage(false, full)
                 }
             }.onFailure { err ->
-                if (answerIndex < byokMessages.size) {
+                if (answerIndex < messages.size) {
                     val partial = buf.toString().trim()
                     val msg = err.message ?: "请求失败，请检查接口地址与 API Key"
-                    byokMessages[answerIndex] = AssistantMessage(
+                    messages[answerIndex] = AssistantMessage(
                         false,
                         if (partial.isNotEmpty()) "$partial\n\n（已中断：$msg）" else "调用失败：$msg",
                     )
@@ -247,9 +249,6 @@ fun LocalAssistantScreen(
 
     LaunchedEffect(tab, messages.size) {
         if (tab == 0 && messages.isNotEmpty()) chatState.animateScrollToItem(messages.size)
-    }
-    LaunchedEffect(tab, byokMessages.size) {
-        if (tab == 1 && byokMessages.isNotEmpty()) byokListState.animateScrollToItem(byokMessages.size)
     }
 
     Column(modifier.fillMaxSize().imePadding().padding(top = 10.dp)) {
@@ -304,57 +303,91 @@ fun LocalAssistantScreen(
         )
         when (tab) {
             0 -> {
+                val iris = IrisKeepsake.palette
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = IrisDimens.SidePadding, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LiquidChip(
+                        text = if (byokReady) "${byokConfig.name} · ${byokConfig.model}" else "离线本机快答 · 配 AI Key",
+                        selected = byokReady,
+                        onClick = { byokConfigOpen = true },
+                    )
+                    if (byokReady) {
+                        LiquidChip(
+                            text = if (byokAttachContext) "已附带脱敏上下文" else "仅发本次输入",
+                            selected = byokAttachContext,
+                            onClick = { byokAttachContext = !byokAttachContext },
+                        )
+                    }
+                    if (messages.isNotEmpty()) {
+                        LiquidCircleButton(
+                            onClick = {
+                                byokStreamingJob?.cancel()
+                                byokStreamingJob = null
+                                messages.clear()
+                            },
+                            size = 34.dp,
+                            contentDescription = "清空对话",
+                        ) {
+                            Icon(Icons.Rounded.DeleteOutline, null, Modifier.align(Alignment.Center).size(17.dp), tint = iris.grey)
+                        }
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth().hapticOverscroll(),
                     state = chatState,
-                    contentPadding = PaddingValues(horizontal = IrisDimens.SidePadding, vertical = 14.dp),
+                    contentPadding = PaddingValues(horizontal = IrisDimens.SidePadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    item { QuickQuestions(onQuestion = ::submit) }
+                    item {
+                        QuickQuestions(
+                            byokReady = byokReady,
+                            onQuestion = ::submitUnified,
+                            onOpenConfig = { byokConfigOpen = true },
+                        )
+                    }
                     items(messages) { message -> ChatBubble(message) }
                 }
-                AssistantInput(
-                    draft = draft,
-                    onDraftChange = { draft = it },
-                    onSend = {
-                        submit(draft)
-                        draft = ""
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(
-                        start = IrisDimens.SidePadding,
-                        end = IrisDimens.SidePadding,
-                        bottom = bottomPadding,
-                    ),
-                )
-            }
-            1 -> {
-                ByokAiChatPane(
-                    config = byokConfig,
-                    messages = byokMessages,
-                    listState = byokListState,
-                    attachContext = byokAttachContext,
-                    streaming = byokStreamingJob != null,
-                    draft = byokDraft,
-                    bottomPadding = bottomPadding,
-                    onDraftChange = { byokDraft = it },
-                    onToggleContext = { byokAttachContext = !byokAttachContext },
-                    onOpenConfig = { byokConfigOpen = true },
-                    onClearChat = {
-                        byokStreamingJob?.cancel()
-                        byokStreamingJob = null
-                        byokMessages.clear()
-                    },
-                    onStop = {
-                        byokStreamingJob?.cancel()
-                        byokStreamingJob = null
-                    },
-                    onSend = {
-                        val q = byokDraft
-                        byokDraft = ""
-                        submitByok(q)
-                    },
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = IrisDimens.SidePadding,
+                            end = IrisDimens.SidePadding,
+                            bottom = bottomPadding,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AssistantInput(
+                        draft = draft,
+                        onDraftChange = { draft = it },
+                        onSend = {
+                            if (byokStreamingJob == null) {
+                                val q = draft
+                                draft = ""
+                                submitUnified(q)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (byokStreamingJob != null) {
+                        LiquidCircleButton(
+                            onClick = {
+                                byokStreamingJob?.cancel()
+                                byokStreamingJob = null
+                            },
+                            size = 46.dp,
+                            contentDescription = "停止生成",
+                        ) {
+                            Icon(Icons.Rounded.Stop, null, Modifier.align(Alignment.Center).size(20.dp), tint = iris.hueRose)
+                        }
+                    }
+                }
             }
             else -> {
                 TermReportDeck(
@@ -386,7 +419,11 @@ fun LocalAssistantScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuickQuestions(onQuestion: (String) -> Unit) {
+private fun QuickQuestions(
+    byokReady: Boolean,
+    onQuestion: (String) -> Unit,
+    onOpenConfig: () -> Unit,
+) {
     val iris = IrisKeepsake.palette
     LiquidGlassCard(Modifier.fillMaxWidth(), shape = reportShape) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -395,11 +432,16 @@ private fun QuickQuestions(onQuestion: (String) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(Modifier.size(38.dp).background(iris.irisTint, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(19.dp), tint = iris.iris)
+                    Icon(if (byokReady) Icons.Rounded.Key else Icons.Rounded.AutoAwesome, null, Modifier.size(19.dp), tint = iris.iris)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("想查点什么？", style = MaterialTheme.typography.titleMedium, color = iris.ink)
-                    Text("使用本机已同步的数据", style = MaterialTheme.typography.bodySmall, color = iris.slate)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (byokReady) "已接入自配 AI 模型" else "想查点什么？", style = MaterialTheme.typography.titleMedium, color = iris.ink)
+                    Text(
+                        if (byokReady) "Key 本机硬件加密直连，不经过任何中转服务器"
+                        else "默认离线秒答本机课表/考试/作业 · 可随时配 AI Key 升级对话",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = iris.slate,
+                    )
                 }
             }
             FlowRow(
@@ -409,6 +451,16 @@ private fun QuickQuestions(onQuestion: (String) -> Unit) {
                 quickQuestions.forEach { question ->
                     LiquidChip(text = question, selected = false, onClick = { onQuestion(question) })
                 }
+            }
+            if (!byokReady) {
+                LiquidButton(
+                    text = "配置自配 AI Key（支持 DeepSeek / 硅基流动 / 通义等）",
+                    onClick = onOpenConfig,
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 38.dp,
+                    leadingIcon = Icons.Rounded.Settings,
+                )
             }
         }
     }
@@ -482,107 +534,6 @@ private fun AssistantInput(draft: String, onDraftChange: (String) -> Unit, onSen
                     Modifier.align(Alignment.Center).size(22.dp),
                     tint = if (canSend) iris.iris else iris.grey,
                 )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ByokAiChatPane(
-    config: ByokConfig,
-    messages: List<AssistantMessage>,
-    listState: androidx.compose.foundation.lazy.LazyListState,
-    attachContext: Boolean,
-    streaming: Boolean,
-    draft: String,
-    bottomPadding: Dp,
-    onDraftChange: (String) -> Unit,
-    onToggleContext: () -> Unit,
-    onOpenConfig: () -> Unit,
-    onClearChat: () -> Unit,
-    onStop: () -> Unit,
-    onSend: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val iris = IrisKeepsake.palette
-    Column(modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = IrisDimens.SidePadding, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LiquidChip(
-                text = if (config.hasApiKey) "${config.name} · ${config.model}" else "配置模型 Key",
-                selected = config.hasApiKey,
-                onClick = onOpenConfig,
-            )
-            LiquidChip(
-                text = if (attachContext) "已附带脱敏上下文" else "仅发本次输入",
-                selected = attachContext,
-                onClick = onToggleContext,
-            )
-            if (messages.isNotEmpty()) {
-                LiquidCircleButton(onClick = onClearChat, size = 34.dp, contentDescription = "清空对话") {
-                    Icon(Icons.Rounded.DeleteOutline, null, Modifier.align(Alignment.Center).size(17.dp), tint = iris.grey)
-                }
-            }
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().hapticOverscroll(),
-            state = listState,
-            contentPadding = PaddingValues(horizontal = IrisDimens.SidePadding, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item {
-                LiquidGlassCard(Modifier.fillMaxWidth(), shape = reportShape) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(36.dp).background(iris.irisTint, CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Key, null, Modifier.size(18.dp), tint = iris.iris)
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("自配 AI 模型（BYOK）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
-                                Text(
-                                    "Key 使用 AndroidKeyStore 本机加密直连，默认仅发送本次输入，不经过任何中转服务器。",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = iris.slate,
-                                )
-                            }
-                        }
-                        if (!config.hasApiKey) {
-                            LiquidButton(
-                                text = "立即配置 API Key（支持 DeepSeek / 硅基流动 / 通义等）",
-                                onClick = onOpenConfig,
-                                modifier = Modifier.fillMaxWidth(),
-                                height = 40.dp,
-                                leadingIcon = Icons.Rounded.Settings,
-                            )
-                        }
-                    }
-                }
-            }
-            items(messages) { message -> ChatBubble(message) }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = IrisDimens.SidePadding, end = IrisDimens.SidePadding, bottom = bottomPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AssistantInput(
-                draft = draft,
-                onDraftChange = onDraftChange,
-                onSend = { if (!streaming) onSend() },
-                modifier = Modifier.weight(1f),
-            )
-            if (streaming) {
-                LiquidCircleButton(onClick = onStop, size = 46.dp, contentDescription = "停止生成") {
-                    Icon(Icons.Rounded.Stop, null, Modifier.align(Alignment.Center).size(20.dp), tint = iris.hueRose)
-                }
             }
         }
     }

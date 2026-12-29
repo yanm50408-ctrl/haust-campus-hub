@@ -24,6 +24,7 @@ import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.campusassistant.data.ChaoxingSummary
 import cn.edu.haust.campusassistant.data.ChargerSnapshot
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingContent
+import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingSection
 import cn.edu.haust.campusassistant.feature.chaoxing.ChaoxingUiState
 import cn.edu.haust.campusassistant.feature.chargers.ChargersContent
 import cn.edu.haust.campusassistant.feature.chargers.ChargersUiState
@@ -41,6 +42,7 @@ import cn.edu.haust.scraper.campusmap.MapCampusId
 import cn.edu.haust.scraper.chaoxing.ChaoxingDashboard
 import cn.edu.haust.scraper.chaoxing.ChaoxingWork
 import cn.edu.haust.scraper.chargers.ChargerSiteRow
+import cn.edu.haust.scraper.eams.ExamItem
 import cn.edu.haust.scraper.eams.GradeItem
 import cn.edu.haust.scraper.eams.ScheduledLiveSlot
 import cn.edu.haust.scraper.model.DataTrustLevel
@@ -81,6 +83,7 @@ class WinterUiSmokeTest {
     @Test
     fun tab0_winterHomeDashboard_rendersDarkAndLightWithoutCrash() {
         var evaluationOpened = false
+        var examsOpened = false
         composeRule.setContent {
             KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
@@ -106,7 +109,7 @@ class WinterUiSmokeTest {
                         onOpenChargersTab = {},
                         onOpenSchedule = {},
                         onOpenClassrooms = {},
-                        onOpenExams = {},
+                        onOpenExams = { examsOpened = true },
                         onOpenFitness = {},
                         onOpenFood = {},
                         onOpenAssistant = {},
@@ -124,9 +127,12 @@ class WinterUiSmokeTest {
         }
         composeRule.onNodeWithText("河南科技大学").assertIsDisplayed()
         composeRule.onNodeWithText("常用工具").assertIsDisplayed()
-        composeRule.onNodeWithText("全部").performClick()
-        composeRule.onNodeWithText("期末评教").performClick()
+        composeRule.onNodeWithText("终结性评教").performClick()
         composeRule.runOnIdle { assertTrue(evaluationOpened) }
+        composeRule.onNodeWithText("全部").performClick()
+        composeRule.onNodeWithText("更多校园工具").assertIsDisplayed()
+        composeRule.onNodeWithText("考试安排").performClick()
+        composeRule.runOnIdle { assertTrue(examsOpened) }
     }
 
     @Test
@@ -296,6 +302,46 @@ class WinterUiSmokeTest {
             }
         }
         composeRule.onNodeWithText("当前待办已全部完成 · 点击刷新检查新任务").assertIsDisplayed()
+    }
+
+    @Test
+    fun tab1_chaoxing_unifiedExamsTab_rendersSchoolExamsAndLocateActionWithoutChaoxingLogin() {
+        val nowMs = LocalDate.of(2026, 12, 29).atTime(10, 0).atZone(CampusZone).toInstant().toEpochMilli()
+        var locatedRoom: String? = null
+        var resourcesOpened = false
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+                ChaoxingContent(
+                    state = ChaoxingUiState(dashboard = null),
+                    initialSection = ChaoxingSection.EXAMS,
+                    schoolExams = CampusData(
+                        items = listOf(
+                            ExamItem(
+                                id = "ex-1",
+                                courseName = "高等数学",
+                                dateText = "2026-12-31",
+                                timeText = "09:00-11:00",
+                                room = "公教2-101",
+                                seatNumber = "18",
+                                status = "正常",
+                            ),
+                        ),
+                        trust = DataTrustLevel.TRUSTED_LIVE,
+                    ),
+                    schoolSignedIn = true,
+                    onLocateExamRoom = { locatedRoom = it },
+                    onOpenExamResources = { resourcesOpened = true },
+                    nowMs = nowMs,
+                    bottomPadding = 96.dp,
+                )
+            }
+        }
+        composeRule.onNodeWithText("教务官方考试安排").assertIsDisplayed()
+        composeRule.onAllNodesWithText("高等数学")[0].assertIsDisplayed()
+        composeRule.onNodeWithText("定位考场").performClick()
+        composeRule.runOnIdle { assertEquals("公教2-101", locatedRoom) }
+        composeRule.onNodeWithText("考前复习资料").performClick()
+        composeRule.runOnIdle { assertTrue(resourcesOpened) }
     }
 
     @Test

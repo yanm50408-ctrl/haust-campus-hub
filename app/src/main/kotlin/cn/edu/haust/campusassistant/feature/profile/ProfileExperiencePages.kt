@@ -165,6 +165,7 @@ internal fun PushRemindersPage(
     val previewPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted && enabled && liveEnabled) onLivePreview()
     }
+    var showDdlSheet by rememberSaveable { mutableStateOf(false) }
 
     fun syncEngine() {
         val repo = entryPoint?.campusRepository() ?: return
@@ -290,7 +291,7 @@ internal fun PushRemindersPage(
                     syncEngine()
                 },
                 enabled = enabled,
-                description = "考前 7 天、3 天 09:00 推送复习资料提示，考前 1 小时提醒考场",
+                description = "考前 7/3 天 09:00 推送复习提醒，考前 1 小时提醒考场（完整考表请在「学习通 → 考试」查看）",
             )
             ProfileSwitch(
                 title = "学习通作业提醒",
@@ -322,6 +323,15 @@ internal fun PushRemindersPage(
                     prefs.edit { putInt(PushPrefsBridge.KEY_LOW_POWER_THRESHOLD_KWH, next) }
                 }
             }
+        }
+        ExperienceCard("学习通 3h DDL 强提醒") {
+            ExperienceText("作业或在线考试临近截止前 3 小时发出强提醒与锁屏弹窗", secondary = true)
+            LiquidButton(
+                text = "配置 3h DDL 强提醒",
+                onClick = { showDdlSheet = true },
+                primary = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         ExperienceCard("系统权限与 10 秒实测") {
             if (pushStatus != null) {
@@ -359,6 +369,9 @@ internal fun PushRemindersPage(
                 if (!opened) context.openProfileSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
             }, modifier = Modifier.fillMaxWidth(), primary = false)
         }
+    }
+    if (showDdlSheet) {
+        ChaoxingDdlSheet(onDismiss = { showDdlSheet = false })
     }
 }
 

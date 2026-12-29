@@ -315,6 +315,7 @@ fun WinterHomeDashboardScreen(
     onOpenFitness: () -> Unit,
     onOpenFood: () -> Unit,
     onOpenAssistant: () -> Unit,
+    onOpenTermReport: (() -> Unit)? = null,
     onOpenParcels: () -> Unit,
     onOpenMentors: () -> Unit,
     onOpenUjing: () -> Unit,
@@ -972,7 +973,9 @@ fun WinterHomeDashboardScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(role = Role.Button) { showTermReport = true }
+                            .clickable(role = Role.Button) {
+                                onOpenTermReport?.invoke() ?: run { showTermReport = true }
+                            }
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1020,26 +1023,6 @@ fun WinterHomeDashboardScreen(
                 showAllToolsSheet = false
                 onOpenExams()
             },
-            HomeToolItem("选课中心", Icons.Outlined.Checklist, colors.violet) {
-                showAllToolsSheet = false
-                onOpenElectives()
-            },
-            HomeToolItem("期末评教", Icons.Outlined.RateReview, colors.sky) {
-                showAllToolsSheet = false
-                onOpenEvaluation()
-            },
-            HomeToolItem("宿舍电费", Icons.Outlined.Bolt, colors.amber) {
-                showAllToolsSheet = false
-                onOpenElectricity()
-            },
-            HomeToolItem("校园消息", Icons.Outlined.Notifications, colors.sky) {
-                showAllToolsSheet = false
-                onOpenNoticesTab()
-            },
-            HomeToolItem("充电桩空位", Icons.Outlined.EvStation, colors.mint) {
-                showAllToolsSheet = false
-                onOpenChargersTab()
-            },
             HomeToolItem("课表闹钟", Icons.Outlined.AccessAlarm, colors.blue) {
                 showAllToolsSheet = false
                 showCourseAlarm = true
@@ -1051,10 +1034,6 @@ fun WinterHomeDashboardScreen(
             HomeToolItem("生存指北", Icons.Outlined.MenuBook, colors.mint) {
                 showAllToolsSheet = false
                 onOpenGuide()
-            },
-            HomeToolItem("学期小报告", Icons.Outlined.BarChart, colors.lilac) {
-                showAllToolsSheet = false
-                showTermReport = true
             },
             HomeToolItem(if (signedIn) "同步教务" else "登录教务", Icons.Outlined.Refresh, colors.sky) {
                 showAllToolsSheet = false
@@ -1082,7 +1061,7 @@ fun WinterHomeDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "全部校园工具",
+                        text = "更多校园工具",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = iris.ink,
@@ -1095,12 +1074,12 @@ fun WinterHomeDashboardScreen(
                     )
                 }
                 Text(
-                    text = "常用 8 项已固定在首页，这里收录了河科大 3D 校园导览、选课中心、电费、课表闹钟与生存指北等全部官方能力。",
+                    text = "已精简重复入口，这里集中收纳 3D 校园导览、学习通统一考试中心、课表闹钟、DDL 强提醒与生存指北。",
                     style = MaterialTheme.typography.bodySmall,
                     color = iris.grey,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    (coreTools + extraTools).chunked(4).forEach { row ->
+                    extraTools.chunked(4).forEach { row ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -316,18 +316,11 @@ fun ResourcesContent(
     var openAiItem by remember { mutableStateOf<AiNewsItem?>(null) }
     var openCampusItem by remember { mutableStateOf<HubArticle?>(null) }
 
-    var newCourseName by rememberSaveable { mutableStateOf("") }
-    var newCourseCredits by rememberSaveable { mutableStateOf("") }
-    var newCourseScore by rememberSaveable { mutableStateOf("") }
-    var targetGpa by rememberSaveable { mutableStateOf("") }
-    var plannedCredits by rememberSaveable { mutableStateOf("") }
-
     var ugcOpen by rememberSaveable { mutableStateOf(false) }
     var requestedCourse by rememberSaveable { mutableStateOf<String?>(null) }
     var examsCollapsed by rememberSaveable { mutableStateOf(false) }
     var gpaSubTab by rememberSaveable { mutableIntStateOf(0) }
     val gradesPanelState = rememberGradesPanelState(campusData.username)
-    var manualGpaExpanded by rememberSaveable { mutableStateOf(false) }
     val forecast = rememberForecastDraft(campusData)
     val allRealGrades = campusData.grades.items
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -374,7 +367,6 @@ fun ResourcesContent(
     val filteredAi = remember(catalog.aiNews, aiCategory) {
         if (aiCategory == "全部") catalog.aiNews else catalog.aiNews.filter { it.category == aiCategory }
     }
-    val gpaSummary = remember(state.gpaCourses) { HekehuiParser.summarizeGpa(state.gpaCourses) }
 
     val activeRefreshBusy = when (hubTab) {
         ResourcesHubTab.NOTICES -> noticesLoading
@@ -762,114 +754,6 @@ fun ResourcesContent(
                         roundElectedCourses = roundElectedCourses,
                         coursesFetchedAtMillis = campusData.courses.fetchedAt,
                     )
-
-                    item(key = "local_gpa_toggle") {
-                        WinterPanel(onClick = { manualGpaExpanded = !manualGpaExpanded }) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "离线手动 GPA 试算",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = iris.ink,
-                                    )
-                                    Text(
-                                        text = "仅本机临时试算，不影响教务官方成绩",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = iris.grey,
-                                    )
-                                }
-                                WinterFilterPill(
-                                    label = if (manualGpaExpanded) "收起" else "展开试算",
-                                    selected = manualGpaExpanded,
-                                    onClick = { manualGpaExpanded = !manualGpaExpanded },
-                                )
-                            }
-                        }
-                    }
-                    if (manualGpaExpanded) {
-                        if (gpaSummary.totalCredits > 0) {
-                            item(key = "gpa_summary") {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    GpaStatCard("5.0 试算绩点", String.format("%.3f", gpaSummary.gpa5), iris.iris, Modifier.weight(1f))
-                                    GpaStatCard("4.0 试算绩点", String.format("%.3f", gpaSummary.gpa4), iris.hueTeal, Modifier.weight(1f))
-                                    GpaStatCard("均分 / 学分", "${String.format("%.1f", gpaSummary.avgScore)} / ${String.format("%.1f", gpaSummary.totalCredits)}", iris.ink, Modifier.weight(1f))
-                                }
-                            }
-                        }
-
-                        item(key = "gpa_form") {
-                            WinterPanel {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    OutlinedTextField(
-                                        value = newCourseName,
-                                        onValueChange = { newCourseName = it },
-                                        placeholder = { Text("课程名称（如 线性代数）", style = MaterialTheme.typography.bodySmall) },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        OutlinedTextField(
-                                            value = newCourseCredits,
-                                            onValueChange = { newCourseCredits = it },
-                                            label = { Text("学分") },
-                                            singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        OutlinedTextField(
-                                            value = newCourseScore,
-                                            onValueChange = { newCourseScore = it },
-                                            label = { Text("成绩") },
-                                            singleLine = true,
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        LiquidButton(
-                                            text = "添加",
-                                            onClick = add@{
-                                                val credits = newCourseCredits.toDoubleOrNull()
-                                                val score = newCourseScore.toDoubleOrNull()
-                                                if (credits == null || credits !in 0.5..20.0) {
-                                                    onToast("请输入有效学分（0.5 ~ 20）")
-                                                    return@add
-                                                }
-                                                if (score == null || score !in 0.0..100.0) {
-                                                    onToast("请输入有效百分制成绩（0 ~ 100）")
-                                                    return@add
-                                                }
-                                                val name = newCourseName.trim().ifEmpty { "课程 ${state.gpaCourses.size + 1}" }
-                                                onAddGpaCourse(name, credits, score)
-                                                newCourseName = ""
-                                                newCourseCredits = ""
-                                                newCourseScore = ""
-                                            },
-                                            shape = RoundedCornerShape(12.dp),
-                                            height = 50.dp,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        items(state.gpaCourses, key = { it.id }) { entry ->
-                            GpaCourseRow(entry, onDelete = { onRemoveGpaCourse(entry.id) })
-                        }
-                        item(key = "target_gpa") {
-                            TargetGpaCard(gpaSummary, targetGpa, { targetGpa = it }, plannedCredits, { plannedCredits = it })
-                        }
-                    }
                 }
             }
         }
