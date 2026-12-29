@@ -658,6 +658,9 @@ class MainShellViewModel @Inject constructor(
     fun setOnboardingCompleted(completed: Boolean) =
         updateSettings(requiresStableAccount = false) { preferences.setOnboardingCompleted(completed) }
 
+    fun setHomePinnedToolIds(ids: List<String>) =
+        updateSettings(requiresStableAccount = false) { preferences.setHomePinnedToolIds(ids) }
+
     private suspend fun refreshData(showResult: Boolean = false) {
         activityState.update { it.copy(refreshing = true, message = null) }
         try {

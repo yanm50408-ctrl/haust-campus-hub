@@ -31,7 +31,11 @@ import cn.edu.haust.campusassistant.feature.chargers.ChargersUiState
 import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
 import cn.edu.haust.campusassistant.feature.home.resolveHomeNextAgenda
 import cn.edu.haust.campusassistant.feature.academics.GradesPanelState
+import cn.edu.haust.campusassistant.feature.academics.PublicElectiveEngine
 import cn.edu.haust.campusassistant.feature.academics.computeGradesPanelSummary
+import cn.edu.haust.campusassistant.feature.electives.CourseSelectionContent
+import cn.edu.haust.campusassistant.feature.home.DEFAULT_HOME_TOOL_IDS
+import cn.edu.haust.campusassistant.feature.home.resolveHomePinnedToolIds
 import cn.edu.haust.campusassistant.feature.profile.LocalProfileServices
 import cn.edu.haust.campusassistant.feature.profile.ProfileScreen
 import cn.edu.haust.campusassistant.feature.profile.ProfileServices
@@ -501,5 +505,107 @@ class WinterUiSmokeTest {
         }
         composeRule.onNodeWithText("我的").assertIsDisplayed()
         composeRule.onNodeWithText("账号与安全").assertIsDisplayed()
+    }
+
+    @Test
+    fun tab0_winterHomeDashboard_canAddRemoveAndResetMoreToolsToHome() {
+        var persistedIds: List<String>? = null
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+                Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
+                    WinterHomeDashboardScreen(
+                        data = CampusSnapshot(),
+                        settings = AppSettings(),
+                        chaoxingSummary = ChaoxingSummary(),
+                        selectedCampus = MapCampusId.XIYUAN,
+                        noticeUnreadCount = 0,
+                        today = LocalDate.of(2026, 12, 29),
+                        termStart = LocalDate.of(2026, 8, 31),
+                        week = 18,
+                        busy = false,
+                        refreshing = false,
+                        bottomPadding = 96.dp,
+                        onToggleCampus = {},
+                        onRefresh = {},
+                        onLogin = {},
+                        onOpenMap = {},
+                        onOpenNoticesTab = {},
+                        onOpenChaoxingTab = {},
+                        onOpenGradesTab = {},
+                        onOpenChargersTab = {},
+                        onOpenSchedule = {},
+                        onOpenClassrooms = {},
+                        onOpenExams = {},
+                        onOpenFitness = {},
+                        onOpenFood = {},
+                        onOpenAssistant = {},
+                        onOpenParcels = {},
+                        onOpenMentors = {},
+                        onOpenUjing = {},
+                        onOpenPanda = {},
+                        onOpenElectricity = {},
+                        onOpenElectives = {},
+                        onOpenEvaluation = {},
+                        onOpenGuide = {},
+                        onUpdatePinnedTools = { persistedIds = it },
+                    )
+                }
+            }
+        }
+        // Initially "考试安排" is not in Home default 8 tools
+        composeRule.onNodeWithText("考试安排").assertDoesNotExist()
+        // Open "更多校园工具" via "自定义"
+        composeRule.onNodeWithText("自定义").performClick()
+        composeRule.onNodeWithText("可添加到首页").assertIsDisplayed()
+        // Add "考试安排" to Home
+        composeRule.onNodeWithContentDescription("添加考试安排到首页").performClick()
+        composeRule.runOnIdle {
+            assertEquals(DEFAULT_HOME_TOOL_IDS + "exams", persistedIds)
+        }
+        // Close sheet and confirm "考试安排" now renders directly on Home grid
+        composeRule.onNodeWithContentDescription("关闭").performClick()
+        composeRule.onNodeWithText("考试安排").assertIsDisplayed()
+        // Re-open and reset to default
+        composeRule.onNodeWithText("全部").performClick()
+        composeRule.onNodeWithText("恢复默认").performClick()
+        composeRule.runOnIdle {
+            assertEquals(emptyList<String>(), persistedIds)
+        }
+        // Also verify normalization helper enforces 4..12 bounds and removes invalid IDs
+        assertEquals(DEFAULT_HOME_TOOL_IDS, resolveHomePinnedToolIds(emptyList()))
+        assertEquals(4, resolveHomePinnedToolIds(listOf("exams", "unknown_id")).size)
+    }
+
+    @Test
+    fun courseSelection_connectionErrorShowsDedicatedErrorCardInsteadOfNotOpen() {
+        var retried = false
+        var loginClicked = false
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+                CourseSelectionContent(
+                    profiles = emptyList(),
+                    activeProfile = null,
+                    annotated = emptyList(),
+                    otherElectedCourses = emptyList(),
+                    liveAudit = PublicElectiveEngine.compute(emptyList()),
+                    termCreditLimit = null,
+                    liveTermCredits = 0.0,
+                    activeRoundTerm = "2026-2027-2",
+                    statusMessage = "无法连接教务系统，请检查校园网或 WebVPN 线路",
+                    isConnectionError = true,
+                    isNoProfiles = true,
+                    onRefresh = { retried = true },
+                    onLogin = { loginClicked = true },
+                )
+            }
+        }
+        composeRule.onNodeWithText("暂时无法连接教务系统").assertIsDisplayed()
+        composeRule.onNodeWithText("当前不在教务选课开放时间").assertDoesNotExist()
+        composeRule.onNodeWithText("重试连接").performClick()
+        composeRule.onNodeWithText("重新验证教务登录").performClick()
+        composeRule.runOnIdle {
+            assertTrue(retried)
+            assertTrue(loginClicked)
+        }
     }
 }

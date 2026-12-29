@@ -553,6 +553,7 @@ fun MainShellScreen(
                         onOpenElectives = { electiveInitialBucket = null; showElectives = true },
                         onOpenEvaluation = { showEvaluation = true },
                         onOpenGuide = { showGuide = true },
+                        onUpdatePinnedTools = viewModel::setHomePinnedToolIds,
                         onLocateCampusBuilding = { campus, building ->
                             mapCampusHint = campus.shortLabel
                             mapBuildingHint = building

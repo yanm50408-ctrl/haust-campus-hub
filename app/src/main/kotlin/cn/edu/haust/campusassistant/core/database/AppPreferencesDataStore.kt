@@ -58,6 +58,7 @@ data class AppSettings(
     val airconBalance: ElectricityBalanceCache? = null,
     val autoCheckUpdates: Boolean = true,
     val includeBetaUpdates: Boolean = false,
+    val homePinnedToolIds: List<String> = emptyList(),
 )
 
 @Singleton
@@ -82,6 +83,7 @@ class AppPreferencesDataStore @Inject constructor(
     private val airconBalanceKey = stringPreferencesKey("aircon_balance")
     private val autoCheckUpdatesKey = booleanPreferencesKey("auto_check_updates")
     private val includeBetaUpdatesKey = booleanPreferencesKey("include_beta_updates")
+    private val homePinnedToolIdsKey = stringPreferencesKey("home_pinned_tools_v1")
     private val defaults = AppSettings()
     private val routeModes = setOf("AUTO", "DIRECT", "WEBVPN")
     private val visualEffectModes = setOf("liquid", "glow", "low_power")
@@ -157,6 +159,12 @@ class AppPreferencesDataStore @Inject constructor(
             airconBalance = decodeBalance(prefs[airconBalanceKey]),
             autoCheckUpdates = prefs[autoCheckUpdatesKey] ?: defaults.autoCheckUpdates,
             includeBetaUpdates = prefs[includeBetaUpdatesKey] ?: defaults.includeBetaUpdates,
+            homePinnedToolIds = prefs[homePinnedToolIdsKey]
+                ?.split(',')
+                ?.map(String::trim)
+                ?.filter(String::isNotBlank)
+                ?.distinct()
+                ?: defaults.homePinnedToolIds,
         )
     }
 
@@ -191,6 +199,14 @@ class AppPreferencesDataStore @Inject constructor(
 
     suspend fun setIncludeBetaUpdates(enabled: Boolean) {
         context.appSettingsDataStore.edit { it[includeBetaUpdatesKey] = enabled }
+    }
+
+    suspend fun setHomePinnedToolIds(ids: List<String>) {
+        val clean = ids.map(String::trim).filter(String::isNotBlank).distinct()
+        context.appSettingsDataStore.edit { prefs ->
+            if (clean.isEmpty()) prefs.remove(homePinnedToolIdsKey)
+            else prefs[homePinnedToolIdsKey] = clean.joinToString(",")
+        }
     }
 
     internal suspend fun clearElectricityBalanceCache() {
