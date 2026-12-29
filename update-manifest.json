@@ -1,41 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-28T17:39:07Z",
+  "updatedAt": "2026-12-29T07:03:44Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 104,
-    "versionName": "1.0.4",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk",
+    "versionCode": 105,
+    "versionName": "1.0.5",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk"
     ],
-    "size": 21982384,
-    "sizeBytes": 21982384,
-    "sha256": "e3573760659cf991763e3283202724f67c4cc30da91bcb9f9745d38d80125f6d",
-    "publishedAt": "2026-12-28T17:39:07Z",
-    "notes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。",
-    "releaseNotes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。"
+    "size": 21998772,
+    "sizeBytes": 21998772,
+    "sha256": "49f0c6616bc620b23839ef1651e8b72cb9b539ca5964ef9ba1340e61a530d09a",
+    "publishedAt": "2026-12-29T07:03:44Z",
+    "notes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。",
+    "releaseNotes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 104,
-    "versionName": "1.0.4",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk",
+    "versionCode": 105,
+    "versionName": "1.0.5",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.4/hekehui-v1.0.4.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk"
     ],
-    "size": 21982384,
-    "sizeBytes": 21982384,
-    "sha256": "e3573760659cf991763e3283202724f67c4cc30da91bcb9f9745d38d80125f6d",
-    "publishedAt": "2026-12-28T17:39:07Z",
-    "notes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。",
-    "releaseNotes": "1) 全面升级原生 Kotlin + Jetpack Compose 正式引擎（Kyant0 实时液态玻璃 + 120Hz 高刷 + R8 & ART Baseline Profile），彻底告别 WebView 卡顿；\n2) 完整保留并重构 0.08 冬季 UI 视觉与五底栏分区：首页雪景仪表盘（U净/胖达生活/期末突击模式/电费/学期小报告）、学习通、资料&信息（资料库/校园消息/AI资讯/成绩绩点）、充电桩（分段容量条+实况岛）与我的页；\n3) 内嵌升级版双校区 3D 校园地图（多树种树木、400m 八道 EPDM 塑胶跑道、FIFA 草坪球场、Low-E 玻璃与 1024px 夜景室内贴图、512px 砖石法线）；\n4) 同包名同 PKCS12 签名原位无损覆盖升级，后续版本继续支持应用内直接推送更新。"
+    "size": 21998772,
+    "sizeBytes": 21998772,
+    "sha256": "49f0c6616bc620b23839ef1651e8b72cb9b539ca5964ef9ba1340e61a530d09a",
+    "publishedAt": "2026-12-29T07:03:44Z",
+    "notes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。",
+    "releaseNotes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 105,
+      "versionName": "1.0.5",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.5/hekehui-v1.0.5.apk"
+      ],
+      "size": 21998772,
+      "sizeBytes": 21998772,
+      "sha256": "49f0c6616bc620b23839ef1651e8b72cb9b539ca5964ef9ba1340e61a530d09a",
+      "publishedAt": "2026-12-29T07:03:44Z",
+      "notes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。",
+      "releaseNotes": "1) 修复首页日程优先级与异常态：24h 紧急学习通待办优先于明日/未来课程，教务同步失败或缺少开学日期不再误报「今日日程已清零」；\n2) 修复学习通待办空态判定：精准区分同步中、会话过期、同步失败、旧缓存、无任务记录与已全部完成；\n3) 修复资料页河科大加权绩点标尺（移除固定 / 4.00 分母，按必修×1.2 / 公选×1.0 展示加权 GPA）与校园消息分区顶栏刷新及冷启动未读红点同步；\n4) 修复充电站零端口/离线态显示为「暂无端口」，补齐 3D 校园地图真实 GPS 定位与快递/澡堂/充电桩快捷胶囊，修正独立预览包更新渠道文案。"
+    },
     {
       "channel": "stable",
       "versionCode": 104,
