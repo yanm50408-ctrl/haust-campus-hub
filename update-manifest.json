@@ -1,41 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T16:03:44Z",
+  "updatedAt": "2026-12-29T17:13:01Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 108,
-    "versionName": "1.0.8",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+    "versionCode": 109,
+    "versionName": "1.0.9",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk"
     ],
-    "size": 22893593,
-    "sizeBytes": 22893593,
-    "sha256": "fc196f2b9a316a595dd70b04afd00cfae110b86b88258724e71c0cfcb28d2a30",
-    "publishedAt": "2026-12-29T16:03:44Z",
-    "notes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。",
-    "releaseNotes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。"
+    "size": 22909977,
+    "sizeBytes": 22909977,
+    "sha256": "45e385ac1200218c0e9f63779252a45009c3d34ed591b4a43eb4058c24c2c935",
+    "publishedAt": "2026-12-29T17:13:01Z",
+    "notes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。",
+    "releaseNotes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 108,
-    "versionName": "1.0.8",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
+    "versionCode": 109,
+    "versionName": "1.0.9",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.8/hekehui-v1.0.8.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk"
     ],
-    "size": 22893593,
-    "sizeBytes": 22893593,
-    "sha256": "fc196f2b9a316a595dd70b04afd00cfae110b86b88258724e71c0cfcb28d2a30",
-    "publishedAt": "2026-12-29T16:03:44Z",
-    "notes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。",
-    "releaseNotes": "1) 统一最完整的考试中心至「学习通 → 考试」：合并教务官方考表（倒计时/考场座位/3D定位考场/已考完归档）与学习通在线考试，并内置考试安全模式与考前复习资料入口；\n2) AI 助手将「离线问答」与「AI 对话」融合为单一「科小喵对话」页（未配 Key 离线秒答、配 Key 自动流式对话），并统一首页「学期小报告」至「学期回顾」；\n3) 全应用入口去重瘦身：精简首页「更多校园工具」与校区地标快捷卡、移除成绩页底部重复的离线手动试算、我的页精简至 14 项并将「学习通 3h DDL 强提醒」收拢进「推送与提醒」；\n4) 修复关于页点击「跨年开屏预览」重复叠开两层界面的问题，完整保留 0 歪斜 3D 校园与三层必响课表闹钟。"
+    "size": 22909977,
+    "sizeBytes": 22909977,
+    "sha256": "45e385ac1200218c0e9f63779252a45009c3d34ed591b4a43eb4058c24c2c935",
+    "publishedAt": "2026-12-29T17:13:01Z",
+    "notes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。",
+    "releaseNotes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 109,
+      "versionName": "1.0.9",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.9/hekehui-v1.0.9.apk"
+      ],
+      "size": 22909977,
+      "sizeBytes": 22909977,
+      "sha256": "45e385ac1200218c0e9f63779252a45009c3d34ed591b4a43eb4058c24c2c935",
+      "publishedAt": "2026-12-29T17:13:01Z",
+      "notes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。",
+      "releaseNotes": "1) 修复「选课中心」与「终结性评教」无法连接教务系统：打通校内直连（jwgl.haust.edu.cn）与 WebVPN 双线路自动路由/故障切换，修复 vpn.haust.edu.cn 跳转鉴权漏判、支持同源 /eams/ 302 安全跟随与桌面 UA 对齐，重登或关闭官方原页自动恢复连接；\n2) 首页「常用工具」支持自定义增删与排序：打开「更多校园工具」或点「自定义」/长按首页图标，即可将 3D 导览、考试安排、课表闹钟、DDL 强提醒、充电、电费等一键添加到首页（4–12 项自由组合、上移排序、一键恢复默认并持久保存）；\n3) 区分选课「暂时无法连接教务系统」与「不在选课开放时间」提示，提供重试连接、重新验证登录与官方原页直达；\n4) 完整保留学习通统一考试中心、融合科小喵 AI 对话、0 歪斜 3D 双校区地图与三层必响课表闹钟。"
+    },
     {
       "channel": "stable",
       "versionCode": 108,
