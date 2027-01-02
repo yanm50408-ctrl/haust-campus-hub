@@ -9,10 +9,15 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import cn.edu.haust.campusassistant.core.designsystem.LocalVisualEffectMode
+import cn.edu.haust.campusassistant.core.designsystem.MotionDurations
+import cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,6 +75,7 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
 import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
 import cn.edu.haust.campusassistant.core.designsystem.PredictiveBackContainer
+import cn.edu.haust.campusassistant.core.designsystem.sharedDetailBounds
 import cn.edu.haust.campusassistant.core.designsystem.rememberNativeHaptics
 import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.scraper.chargers.ChargerConnector
@@ -107,31 +113,32 @@ internal fun openAppNotificationSettings(context: Context) {
 }
 
 internal fun openPromotedNotificationSettings(context: Context) {
-    if (Build.VERSION.SDK_INT >= 36) {
-        val intent = Intent("android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS").apply {
-            data = Uri.fromParts("package", context.packageName, null)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val candidates = buildList {
+        if (Build.VERSION.SDK_INT >= 36) {
+            add(
+                Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
         }
-        val fallback = Intent("android.settings.APP_NOTIFICATION_SETTINGS").apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { context.startActivity(intent) }
-            .onFailure {
-                runCatching { context.startActivity(fallback) }
-                    .onFailure { openAppNotificationSettings(context) }
-            }
-    } else {
-        openAppNotificationSettings(context)
+        add(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
     }
+    for (intent in candidates) {
+        if (runCatching { context.startActivity(intent) }.isSuccess) return
+    }
+    openAppNotificationSettings(context)
 }
 
 internal fun canPostPromotedNotificationsCompat(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 36) return true
     val nm = context.getSystemService(NotificationManager::class.java) ?: return true
-    return runCatching {
-        nm.javaClass.getMethod("canPostPromotedNotifications").invoke(nm) as? Boolean ?: true
-    }.getOrDefault(true)
+    return runCatching { nm.canPostPromotedNotifications() }.getOrDefault(true)
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -145,6 +152,7 @@ internal fun ChargerPortDetailScreen(
     bottomPadding: Dp = 16.dp,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    predictiveBackEnabled: Boolean = true,
     onRefresh: () -> Unit = {},
     onTogglePortWatch: (() -> Unit)? = null,
     onJumpMiniProgram: (() -> Unit)? = null,
@@ -166,13 +174,6 @@ internal fun ChargerPortDetailScreen(
     var showPromotedGuide by remember { mutableStateOf(false) }
 
     val modalOpen = showPermissionGuide || showSubscribedGuide || showPromotedGuide
-    BackHandler(enabled = modalOpen) {
-        when {
-            showPermissionGuide -> showPermissionGuide = false
-            showSubscribedGuide -> showSubscribedGuide = false
-            showPromotedGuide -> showPromotedGuide = false
-        }
-    }
 
     val cid = connector.connectorId.trim()
     val statusUpper = connector.status.uppercase(Locale.ROOT)
@@ -233,20 +234,15 @@ internal fun ChargerPortDetailScreen(
         }
     }
 
-    val heroSharedMod = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = "charger_port_${device.stationId}_$cid"),
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        }
-    } else Modifier
+    val heroSharedMod = Modifier.sharedDetailBounds(
+        sharedTransitionScope, animatedVisibilityScope, "charger_port_${row.key}_${device.stationId}_$cid",
+    )
 
     PredictiveBackContainer(
-        enabled = !modalOpen,
+        enabled = predictiveBackEnabled && !modalOpen,
         onBack = onBack,
         modifier = Modifier.fillMaxSize().background(iris.ground),
-    ) { _ ->
+    ) {
         LiquidDetailScaffold(
             title = pageTitle,
             subtitle = "${device.stationId} · ${cid.ifBlank { "?" }} 号口",
@@ -454,6 +450,12 @@ internal fun ChargerPortDetailScreen(
                                                 color = barTone,
                                             )
 
+                                            val lowPower = LocalVisualEffectMode.current == VisualEffectMode.LOW_POWER
+                                            val animatedProgress by animateFloatAsState(
+                                                targetValue = (progressPct / 100f).coerceIn(0.04f, 1f),
+                                                animationSpec = if (lowPower) snap() else tween(MotionDurations.Data),
+                                                label = "PortDetailProgress",
+                                            )
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
@@ -463,7 +465,7 @@ internal fun ChargerPortDetailScreen(
                                             ) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .fillMaxWidth((progressPct / 100f).coerceIn(0.04f, 1f))
+                                                        .fillMaxWidth(animatedProgress)
                                                         .fillMaxHeight()
                                                         .clip(CircleShape)
                                                         .background(barTone),

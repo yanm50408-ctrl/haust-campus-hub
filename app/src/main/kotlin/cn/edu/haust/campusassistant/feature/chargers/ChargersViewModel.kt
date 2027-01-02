@@ -5,9 +5,6 @@ import androidx.lifecycle.viewModelScope
 import cn.edu.haust.campusassistant.core.push.NativePushManager
 import cn.edu.haust.campusassistant.core.push.PushContract
 import cn.edu.haust.campusassistant.core.push.PushReminder
-import cn.edu.haust.campusassistant.data.ChargeAdStage
-import cn.edu.haust.campusassistant.data.ChargeAdVisit
-import cn.edu.haust.campusassistant.data.ChargeTrackEventName
 import cn.edu.haust.campusassistant.data.ChargerAnnouncement
 import cn.edu.haust.campusassistant.data.ChargerRepository
 import cn.edu.haust.campusassistant.data.ChargerSnapshot
@@ -33,11 +30,14 @@ sealed interface ChargeGuideModal {
     data object LivePromoted : ChargeGuideModal
 }
 
+data class ChargeWatchRemoval(val row: ChargerSiteRow, val stationId: String? = null, val connectorId: String? = null)
+
 data class ChargersUiState(
     val snapshot: ChargerSnapshot = ChargerSnapshot(),
     val announcements: List<ChargerAnnouncement> = emptyList(),
     val appConfig: ChargerAppConfig? = null,
     val refreshing: Boolean = false,
+    val refreshSucceeded: Boolean = false,
     val favorites: Set<String> = emptySet(),
     val selectedSite: ChargerSiteRow? = null,
     val siteDetail: ChargerSiteDetailResponse? = null,
@@ -45,8 +45,11 @@ data class ChargersUiState(
     val siteDetailError: String? = null,
     val watched: Set<String> = emptySet(),
     val watchBusyKey: String? = null,
+    val hasUserLocation: Boolean = false,
+    val locating: Boolean = false,
     val message: String? = null,
     val guideModal: ChargeGuideModal? = null,
+    val watchRemoval: ChargeWatchRemoval? = null,
 )
 
 @HiltViewModel
@@ -65,6 +68,9 @@ class ChargersViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
     private val watchLock = Mutex()
     private var detailJob: Job? = null
+    private var refreshFeedbackJob: Job? = null
+    @Volatile private var userLat: Double? = null
+    @Volatile private var userLng: Double? = null
 
     init {
         viewModelScope.launch {
@@ -91,19 +97,33 @@ class ChargersViewModel @Inject constructor(
         viewModelScope.launch { repository.fetchAppConfig() }
     }
 
-    fun refresh(poll: Boolean = false) {
+    fun refresh(poll: Boolean = false, userInitiated: Boolean = false) {
         if (_uiState.value.refreshing) return
-        _uiState.update { it.copy(refreshing = true) }
+        refreshFeedbackJob?.cancel()
+        _uiState.update { it.copy(refreshing = true, refreshSucceeded = false) }
         viewModelScope.launch {
-            val snap = repository.fetchStations(poll = poll)
-            _uiState.update { it.copy(refreshing = false, snapshot = snap) }
+            val snap = repository.fetchStations(userLat = userLat, userLng = userLng, poll = poll)
+            val success = userInitiated && snap.error == null && !snap.stale && !snap.localCache
+            _uiState.update { it.copy(refreshing = false, refreshSucceeded = success, snapshot = snap) }
+            if (success) {
+                refreshFeedbackJob = viewModelScope.launch {
+                    kotlinx.coroutines.delay(1600L)
+                    _uiState.update { it.copy(refreshSucceeded = false) }
+                }
+            }
             if (!poll) repository.fetchAppConfig()
         }
     }
 
+    fun setLocating(locating: Boolean) {
+        _uiState.update { it.copy(locating = locating) }
+    }
+
     fun recomputeDistances(lat: Double, lng: Double) {
+        userLat = lat
+        userLng = lng
         val updated = repository.recomputeDistances(lat, lng)
-        _uiState.update { it.copy(snapshot = updated) }
+        _uiState.update { it.copy(snapshot = updated, hasUserLocation = true, locating = false) }
     }
 
     fun toggleFavorite(key: String) = repository.toggleFavorite(key)
@@ -116,35 +136,51 @@ class ChargersViewModel @Inject constructor(
         _uiState.update { it.copy(guideModal = null) }
     }
 
-    fun toggleWatch(row: ChargerSiteRow) = runWatchUpdate(
+    fun toggleWatch(row: ChargerSiteRow) = updateStationWatch(row)
+
+    private fun updateStationWatch(row: ChargerSiteRow, restore: Boolean = false) = runWatchUpdate(
         targetKey = row.key,
-        onEnabledGuide = { ChargeGuideModal.SubscribeBg },
+        onEnabledGuide = if (restore) null else ({ ChargeGuideModal.SubscribeBg }),
+        removal = ChargeWatchRemoval(row),
     ) { current ->
-        val enable = row.key !in current
+        val enable = restore || row.key !in current
         val saved = repository.setStationWatch(row, enable).getOrThrow()
         Triple(row.key, enable, saved)
     }
 
-    fun togglePortWatch(row: ChargerSiteRow, stationId: String, connectorId: String) {
+    fun togglePortWatch(row: ChargerSiteRow, stationId: String, connectorId: String) = updatePortWatch(row, stationId, connectorId)
+
+    private fun updatePortWatch(row: ChargerSiteRow, stationId: String, connectorId: String, restore: Boolean = false) {
         val portKey = ChargerCore.notifyPortKeyOf(row.provider, stationId, connectorId)
         if (portKey.isBlank()) return
         runWatchUpdate(
             targetKey = portKey,
-            onEnabledGuide = { ChargeGuideModal.SubscribePort(row, stationId, connectorId) },
+            onEnabledGuide = if (restore) null else ({ ChargeGuideModal.SubscribePort(row, stationId, connectorId) }),
+            removal = ChargeWatchRemoval(row, stationId, connectorId),
         ) { current ->
-            val enable = portKey !in current
+            val enable = restore || portKey !in current
             val saved = repository.setPortWatch(row, stationId, connectorId, enable).getOrThrow()
             Triple(portKey, enable, saved)
         }
     }
 
+    fun settleWatchRemoval(removal: ChargeWatchRemoval, restore: Boolean) {
+        if (_uiState.value.watchRemoval !== removal) return
+        _uiState.update { it.copy(watchRemoval = null) }
+        if (!restore) return
+        val (row, station, connector) = removal
+        if (station != null && connector != null) updatePortWatch(row, station, connector, restore = true)
+        else updateStationWatch(row, restore = true)
+    }
+
     private fun runWatchUpdate(
         targetKey: String,
         onEnabledGuide: (() -> ChargeGuideModal)? = null,
+        removal: ChargeWatchRemoval,
         action: suspend (Set<String>) -> Triple<String, Boolean, Set<String>>,
     ) {
         if (_uiState.value.watchBusyKey != null) return
-        _uiState.update { it.copy(watchBusyKey = targetKey, message = null) }
+        _uiState.update { it.copy(watchBusyKey = targetKey, message = null, watchRemoval = null) }
         viewModelScope.launch {
             try {
                 watchLock.withLock {
@@ -154,6 +190,7 @@ class ChargersViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 watched = saved,
+                                watchRemoval = removal.takeIf { !enable && key !in saved },
                                 guideModal = if (enable && (key in saved) && onEnabledGuide != null) {
                                     if (!granted && !key.startsWith("port:")) ChargeGuideModal.LivePermission
                                     else onEnabledGuide()
@@ -170,7 +207,7 @@ class ChargersViewModel @Inject constructor(
                             else -> "已关闭该站点提醒"
                         }
                     }.onSuccess { message ->
-                        _uiState.update { it.copy(message = message) }
+                        _uiState.update { if (it.watchRemoval == null) it.copy(message = message) else it }
                     }.onFailure { failure ->
                         if (failure is CancellationException) throw failure
                         _uiState.update { it.copy(message = failure.message ?: "提醒订阅失败") }
@@ -180,38 +217,6 @@ class ChargersViewModel @Inject constructor(
                 _uiState.update { it.copy(watchBusyKey = null) }
             }
         }
-    }
-
-    suspend fun recordAdVisit(
-        announcement: ChargerAnnouncement,
-        stage: ChargeAdStage,
-        visitId: String,
-    ): String? {
-        val campaignId = announcement.campaignId ?: return null
-        val slot = announcement.adSlot ?: return null
-        return repository.recordAdVisit(ChargeAdVisit(campaignId, slot, visitId, stage)).getOrNull()
-    }
-
-    fun track(
-        name: ChargeTrackEventName,
-        page: String? = null,
-        campus: String? = null,
-        provider: String? = null,
-        stationId: String? = null,
-        kind: String? = null,
-        status: String? = null,
-        resultCount: Int? = null,
-    ) {
-        repository.tracker.track(
-            name = name,
-            page = page,
-            campus = campus,
-            provider = provider,
-            stationId = stationId,
-            kind = kind,
-            status = status,
-            resultCount = resultCount,
-        )
     }
 
     fun refreshWatched() {

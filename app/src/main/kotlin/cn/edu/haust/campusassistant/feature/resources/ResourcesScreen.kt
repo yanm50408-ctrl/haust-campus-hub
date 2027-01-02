@@ -1,24 +1,21 @@
 package cn.edu.haust.campusassistant.feature.resources
 
+import cn.edu.haust.campusassistant.core.designsystem.WinterCampusChip
+import cn.edu.haust.campusassistant.core.designsystem.WinterFilterPill
+import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
+import cn.edu.haust.campusassistant.feature.mentors.MentorsEmbeddedContent
+import cn.edu.haust.campusassistant.feature.notices.NoticesEmbeddedContent
+import cn.edu.haust.campusassistant.feature.notices.NoticesViewModel
+import cn.edu.haust.scraper.campusmap.MapCampusId
 import android.content.ActivityNotFoundException
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Color as AndroidColor
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.os.ParcelFileDescriptor
-import android.provider.MediaStore
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,71 +24,79 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Upload
-import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import cn.edu.haust.campusassistant.core.designsystem.rememberFavoriteToggleWithUndo
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.runtime.CompositionLocalProvider
+import cn.edu.haust.campusassistant.core.designsystem.rememberSectionPager
+import cn.edu.haust.campusassistant.core.designsystem.LocalMotionPageVisible
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import cn.edu.haust.campusassistant.core.designsystem.motionBoundsOnScreen
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -101,65 +106,77 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cn.edu.haust.campusassistant.core.designsystem.IosDivider
-import cn.edu.haust.campusassistant.core.designsystem.IrisCard
-import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
-import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
-import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
-import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
-import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
-import cn.edu.haust.campusassistant.core.designsystem.WinterCampusChip
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.rounded.Bookmark
+import cn.edu.haust.campusassistant.core.designsystem.LocalUiStyle
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
 import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
 import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
-import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
 import cn.edu.haust.campusassistant.core.designsystem.WinterFileBadge
-import cn.edu.haust.campusassistant.core.designsystem.WinterFilterPill
-import cn.edu.haust.campusassistant.core.designsystem.WinterPageHeader
 import cn.edu.haust.campusassistant.core.designsystem.WinterPanel
 import cn.edu.haust.campusassistant.core.designsystem.WinterSearchBar
 import cn.edu.haust.campusassistant.core.designsystem.WinterTabItem
 import cn.edu.haust.campusassistant.core.designsystem.WinterUnderlineTabs
 import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
+import cn.edu.haust.campusassistant.core.designsystem.IrisCard
+import cn.edu.haust.campusassistant.core.designsystem.IrisDimens
+import cn.edu.haust.campusassistant.core.designsystem.IrisEmptyState
+import cn.edu.haust.campusassistant.core.designsystem.IrisFocusWashCard
+import cn.edu.haust.campusassistant.core.designsystem.IrisIconAction
+import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
+import cn.edu.haust.campusassistant.core.designsystem.IrisLoadingState
+import cn.edu.haust.campusassistant.core.designsystem.IrisRetryCard
+import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
+import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
+import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
+import cn.edu.haust.campusassistant.core.designsystem.FavoriteIconStyle
+import cn.edu.haust.campusassistant.core.designsystem.CatPullToRefreshContainer
+import cn.edu.haust.campusassistant.core.designsystem.CatRefreshOutcome
+import cn.edu.haust.campusassistant.core.designsystem.IrisRefreshStatus
+import cn.edu.haust.campusassistant.core.designsystem.IrisRefreshStatusBar
+import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
+import cn.edu.haust.campusassistant.core.designsystem.MorphingFavoriteIcon
+import cn.edu.haust.campusassistant.core.designsystem.rememberLazyListCollapseProgress
+import cn.edu.haust.campusassistant.core.designsystem.LiquidMorphMenuButton
+import cn.edu.haust.campusassistant.core.designsystem.LiquidMorphMenuItem
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
+import cn.edu.haust.campusassistant.core.designsystem.SleepDownMotionSpecs
+import cn.edu.haust.campusassistant.core.designsystem.itemKeys
+import cn.edu.haust.campusassistant.core.designsystem.readableInk
 import cn.edu.haust.campusassistant.data.CampusSnapshot
 import cn.edu.haust.campusassistant.data.HekehuiUgcReceipt
 import cn.edu.haust.campusassistant.data.HekehuiUgcReportResult
 import cn.edu.haust.campusassistant.data.HekehuiUgcSubmission
 import cn.edu.haust.campusassistant.data.LocalUgcRecord
-import cn.edu.haust.campusassistant.feature.mentors.MentorsEmbeddedContent
-import cn.edu.haust.campusassistant.feature.notices.NoticesEmbeddedContent
-import cn.edu.haust.campusassistant.feature.notices.NoticesViewModel
 import cn.edu.haust.campusassistant.feature.academics.PublicElectiveBucketId
+import cn.edu.haust.campusassistant.feature.academics.decimalEntry
+import cn.edu.haust.campusassistant.feature.academics.examOccurrences
 import cn.edu.haust.campusassistant.feature.academics.gradesPanelItems
+import cn.edu.haust.campusassistant.feature.academics.metric
 import cn.edu.haust.campusassistant.feature.academics.rememberForecastDraft
 import cn.edu.haust.campusassistant.feature.academics.rememberGradesPanelState
 import cn.edu.haust.campusassistant.feature.electives.ElectiveSessionStore
-import cn.edu.haust.scraper.campusmap.MapCampusId
+import cn.edu.haust.campusassistant.feature.profile.ContributorSupportHeaderPill
+import cn.edu.haust.campusassistant.feature.profile.SponsorRecipient
+import cn.edu.haust.scraper.eams.GradeItem
 import cn.edu.haust.scraper.model.DataTrustLevel
 import cn.edu.haust.scraper.resources.AiNewsItem
 import cn.edu.haust.scraper.resources.GpaCourseEntry
 import cn.edu.haust.scraper.resources.GpaSummary
 import cn.edu.haust.scraper.resources.HekehuiParser
-import cn.edu.haust.scraper.resources.ResourceImageItem
 import cn.edu.haust.scraper.resources.ResourceItem
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.zip.ZipInputStream
+import java.text.Normalizer
 import kotlin.math.ceil
-import org.xmlpull.v1.XmlPullParser
-import org.xmlpull.v1.XmlPullParserFactory
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 enum class ResourcesHubTab(val label: String) {
-    RESOURCES("资料库"),
-    NOTICES("校园消息"),
-    MENTORS("导师"),
-    AI("AI 资讯"),
-    GPA("成绩绩点"),
+    RESOURCES("资料"), AI("AI资讯"), GPA("成绩绩点"), CAMPUS("校园"), NOTICES("校园消息"), MENTORS("导师"),
 }
 
 private const val RESOURCE_PAGE_SIZE = 24
@@ -169,16 +186,16 @@ fun ResourcesScreen(
     bottomPadding: Dp = 96.dp,
     modifier: Modifier = Modifier,
     viewModel: ResourcesViewModel = hiltViewModel(),
-    noticesViewModel: NoticesViewModel = hiltViewModel(),
-    campusData: CampusSnapshot = CampusSnapshot(),
+    noticesViewModel: NoticesViewModel? = null,
     selectedCampus: MapCampusId = MapCampusId.XIYUAN,
     onToggleCampus: () -> Unit = {},
     requestedTab: ResourcesHubTab? = null,
     onRequestedTabConsumed: () -> Unit = {},
     noticeUnreadCount: Int = 0,
     onNoticeUnreadCountChange: (Int) -> Unit = {},
-    schoolSignedIn: Boolean = false,
     gradesRefreshing: Boolean = false,
+    campusData: CampusSnapshot = CampusSnapshot(),
+    schoolSignedIn: Boolean = false,
     onLogin: () -> Unit = {},
     onRefreshGrades: () -> Unit = {},
     onOpenGrades: () -> Unit = {},
@@ -187,10 +204,15 @@ fun ResourcesScreen(
     onOpenAssistant: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val noticesState by noticesViewModel.state.collectAsStateWithLifecycle()
+    val noticesLoading = if (noticesViewModel != null) {
+        noticesViewModel.state.collectAsStateWithLifecycle().value.loading
+    } else {
+        false
+    }
     val roundElected by ElectiveSessionStore.roundElectedCourses.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
     var noticeFilterRequestSeq by remember { mutableIntStateOf(0) }
     var noticeActiveFilters by remember { mutableIntStateOf(0) }
 
@@ -205,24 +227,28 @@ fun ResourcesScreen(
         onRequestedTabConsumed = onRequestedTabConsumed,
         noticeUnreadCount = noticeUnreadCount,
         noticeActiveFilterCount = noticeActiveFilters,
-        noticesLoading = noticesState.loading,
+        noticesLoading = noticesLoading,
         gradesRefreshing = gradesRefreshing,
-        noticesContent = { pad ->
-            NoticesEmbeddedContent(
-                bottomPadding = pad,
-                selectedCampus = selectedCampus,
-                openFilterRequestSeq = noticeFilterRequestSeq,
-                onActiveFilterCountChange = { noticeActiveFilters = it },
-                onUnreadCountChange = onNoticeUnreadCountChange,
-                viewModel = noticesViewModel,
-            )
+        noticesContent = noticesViewModel?.let { vm ->
+            { pad ->
+                NoticesEmbeddedContent(
+                    bottomPadding = pad,
+                    selectedCampus = selectedCampus,
+                    openFilterRequestSeq = noticeFilterRequestSeq,
+                    onActiveFilterCountChange = { noticeActiveFilters = it },
+                    onUnreadCountChange = onNoticeUnreadCountChange,
+                    viewModel = vm,
+                )
+            }
         },
-        mentorsContent = { pad ->
-            MentorsEmbeddedContent(bottomPadding = pad)
+        mentorsContent = if (noticesViewModel != null) {
+            { pad -> MentorsEmbeddedContent(bottomPadding = pad) }
+        } else {
+            null
         },
         onOpenNoticeFilters = { noticeFilterRequestSeq += 1 },
+        onRefreshNotices = { noticesViewModel?.refresh() },
         onRefresh = { viewModel.refresh(force = true) },
-        onRefreshNotices = noticesViewModel::refresh,
         onToggleFavorite = viewModel::toggleFavorite,
         onSubmitUgc = viewModel::submitUgc,
         onEditUgc = viewModel::editUgc,
@@ -252,14 +278,11 @@ fun ResourcesScreen(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ResourcesContent(
     state: ResourcesUiState,
     bottomPadding: Dp = 96.dp,
-    initialTab: ResourcesHubTab = ResourcesHubTab.RESOURCES,
-    initialPreviewResource: ResourceItem? = null,
-    modifier: Modifier = Modifier,
-    campusData: CampusSnapshot = CampusSnapshot(),
     selectedCampus: MapCampusId = MapCampusId.XIYUAN,
     onToggleCampus: () -> Unit = {},
     requestedTab: ResourcesHubTab? = null,
@@ -271,8 +294,12 @@ fun ResourcesContent(
     noticesContent: (@Composable (Dp) -> Unit)? = null,
     mentorsContent: (@Composable (Dp) -> Unit)? = null,
     onOpenNoticeFilters: () -> Unit = {},
-    onRefresh: () -> Unit = {},
     onRefreshNotices: () -> Unit = {},
+    initialTab: ResourcesHubTab = ResourcesHubTab.RESOURCES,
+    initialPreviewResource: ResourceItem? = null,
+    modifier: Modifier = Modifier,
+    campusData: CampusSnapshot = CampusSnapshot(),
+    onRefresh: () -> Unit = {},
     onToggleFavorite: (String) -> Unit = {},
     onAddGpaCourse: (String, Double, Double) -> Unit = { _, _, _ -> },
     onRemoveGpaCourse: (String) -> Unit = {},
@@ -299,35 +326,41 @@ fun ResourcesContent(
     onOpenAssistant: () -> Unit = {},
 ) {
     val iris = IrisKeepsake.palette
-    val colors = rememberWinterColors()
-    val dark = LocalIsDarkTheme.current
     var hubTab by rememberSaveable { mutableStateOf(initialTab) }
-    LaunchedEffect(requestedTab) {
-        if (requestedTab != null) {
-            hubTab = requestedTab
-            onRequestedTabConsumed()
-        }
-    }
     var query by rememberSaveable { mutableStateOf("") }
     var discipline by rememberSaveable { mutableStateOf("全部") }
     var visibleCount by rememberSaveable { mutableIntStateOf(RESOURCE_PAGE_SIZE) }
     var aiCategory by rememberSaveable { mutableStateOf("全部") }
+    val favoriteSnackbar = remember { SnackbarHostState() }
+    val toggleFavorite = rememberFavoriteToggleWithUndo(state.favorites, onToggleFavorite, favoriteSnackbar, "已取消收藏资料")
     var previewResource by remember { mutableStateOf(initialPreviewResource) }
+    var previewSource by remember { mutableStateOf<Rect?>(null) }
     var openAiItem by remember { mutableStateOf<AiNewsItem?>(null) }
     var openCampusItem by remember { mutableStateOf<HubArticle?>(null) }
+
+    var newCourseName by rememberSaveable { mutableStateOf("") }
+    var newCourseCredits by rememberSaveable { mutableStateOf("") }
+    var newCourseScore by rememberSaveable { mutableStateOf("") }
+    var targetGpa by rememberSaveable { mutableStateOf("") }
+    var plannedCredits by rememberSaveable { mutableStateOf("") }
 
     var ugcOpen by rememberSaveable { mutableStateOf(false) }
     var requestedCourse by rememberSaveable { mutableStateOf<String?>(null) }
     var examsCollapsed by rememberSaveable { mutableStateOf(false) }
     var gpaSubTab by rememberSaveable { mutableIntStateOf(0) }
-    val gradesPanelState = rememberGradesPanelState(campusData.username)
+    val gradesPanelState = rememberGradesPanelState(campusData.username, campusData.grades.items)
+    var manualGpaExpanded by rememberSaveable { mutableStateOf(false) }
     val forecast = rememberForecastDraft(campusData)
     val allRealGrades = campusData.grades.items
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(state.exams) {
-        while (state.exams.isNotEmpty()) {
-            now = System.currentTimeMillis()
-            delay(60_000L)
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, hubTab, state.exams) {
+        if (hubTab != ResourcesHubTab.RESOURCES || state.exams.isEmpty()) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                delay(60_000L - now % 60_000L)
+            }
         }
     }
 
@@ -337,28 +370,29 @@ fun ResourcesContent(
         val officialIds = official.mapTo(mutableSetOf()) { it.id }
         state.ugcResources.filterNot { it.id in officialIds } + official
     }
-    val examPins = remember(state.exams, state.examTrust, resources, now) {
-        if (state.examTrust == DataTrustLevel.AUTH_EXPIRED) emptyList()
-        else examResourcePins(state.exams, resources, now)
+    val browsing = query.isBlank() && discipline == "全部"
+    val scheduled = remember(state.exams, state.examTrust) {
+        if (state.examTrust == DataTrustLevel.AUTH_EXPIRED) emptyList() else examOccurrences(state.exams)
     }
-    val disciplineCounts = remember(resources) {
+    val upcoming = remember(scheduled, now) { scheduled.filter { it.isUpcoming(now) }.map { it.exam } }
+    val examPins = remember(upcoming, resources, browsing) {
+        if (upcoming.isEmpty() || !browsing) emptyList() else examResourcePins(upcoming, resources, now)
+    }
+    val matched = remember(examPins) { examPins.count { it.matches.isNotEmpty() } }
+    val index = remember(resources) { ResourceSearch(resources) }
+    val matching = remember(index, query) { index.matches(query) }
+    val disciplineCounts = remember(matching, state.favorites) {
         val counts = mutableMapOf<String, Int>()
-        for (item in resources) {
-            counts[item.discipline] = (counts[item.discipline] ?: 0) + 1
-        }
+        for (item in matching) counts[item.discipline] = (counts[item.discipline] ?: 0) + 1
+        counts["全部"] = matching.size
+        counts["收藏"] = matching.count { it.id in state.favorites }
         counts
     }
-    val filteredResources = remember(resources, query, discipline, state.favorites) {
-        val q = query.trim().lowercase()
-        resources.filter { item ->
-            if (discipline == "收藏" && item.id !in state.favorites) return@filter false
-            if (discipline != "全部" && discipline != "收藏" && item.discipline != discipline) return@filter false
-            if (q.isEmpty()) return@filter true
-            item.title.lowercase().contains(q) ||
-                item.course.lowercase().contains(q) ||
-                item.discipline.lowercase().contains(q) ||
-                item.summary.lowercase().contains(q) ||
-                item.aliases.any { it.contains(q, ignoreCase = true) }
+    val filteredResources = remember(matching, discipline, state.favorites) {
+        when (discipline) {
+            "全部" -> matching
+            "收藏" -> matching.filter { it.id in state.favorites }
+            else -> matching.filter { it.discipline == discipline }
         }
     }
     val visibleResources = remember(filteredResources, visibleCount) {
@@ -367,102 +401,231 @@ fun ResourcesContent(
     val filteredAi = remember(catalog.aiNews, aiCategory) {
         if (aiCategory == "全部") catalog.aiNews else catalog.aiNews.filter { it.category == aiCategory }
     }
-
-    val activeRefreshBusy = when (hubTab) {
-        ResourcesHubTab.NOTICES -> noticesLoading
-        ResourcesHubTab.GPA -> gradesRefreshing
-        ResourcesHubTab.MENTORS -> false
-        ResourcesHubTab.RESOURCES, ResourcesHubTab.AI -> state.syncing
+    val winter = LocalUiStyle.current == UiStyle.WINTER
+    val gpaSummary = remember(state.gpaCourses) { HekehuiParser.summarizeGpa(state.gpaCourses) }
+    val resourceKeys = remember(visibleResources) { visibleResources.itemKeys("doc") { it.id.ifBlank { it.title } } }
+    val aiKeys = remember(filteredAi) { filteredAi.itemKeys("ai") { it.id.ifBlank { it.title } } }
+    val noticeKeys = remember(catalog.announcements) { catalog.announcements.itemKeys("notice") { it.id.ifBlank { it.title } } }
+    val jobKeys = remember(catalog.jobs) { catalog.jobs.itemKeys("job") { it.id.ifBlank { it.title } } }
+    val sectionLists = ResourcesHubTab.entries.associateWith { page ->
+        key(page) { rememberLazyListState() }
     }
-    val activeRefreshDesc = when (hubTab) {
-        ResourcesHubTab.NOTICES -> "刷新校园消息"
-        ResourcesHubTab.GPA -> "刷新教务成绩"
-        ResourcesHubTab.AI -> "刷新 AI 资讯"
-        ResourcesHubTab.MENTORS -> "刷新导师名录"
-        ResourcesHubTab.RESOURCES -> "刷新资料库"
+    val list = sectionLists.getValue(hubTab)
+    val embeddedState = rememberSaveableStateHolder()
+    val collapseProgress = rememberLazyListCollapseProgress(list)
+    LaunchedEffect(requestedTab) {
+        if (requestedTab != null) {
+            hubTab = requestedTab
+            onRequestedTabConsumed()
+        }
     }
+    val shownTabs = remember(winter, noticesContent != null, mentorsContent != null, hubTab == ResourcesHubTab.CAMPUS) {
+        val order = if (winter) listOf(
+            ResourcesHubTab.RESOURCES, ResourcesHubTab.NOTICES, ResourcesHubTab.MENTORS,
+            ResourcesHubTab.AI, ResourcesHubTab.GPA, ResourcesHubTab.CAMPUS,
+        ) else ResourcesHubTab.entries
+        order.filter {
+            when (it) {
+                ResourcesHubTab.NOTICES -> noticesContent != null
+                ResourcesHubTab.MENTORS -> mentorsContent != null
+                ResourcesHubTab.CAMPUS -> noticesContent == null || hubTab == ResourcesHubTab.CAMPUS
+                else -> true
+            }
+        }
+    }
+    val tabs = shownTabs.map { it.label }
+    val focus = LocalFocusManager.current
+    val selectTab: (Int) -> Unit = { index -> focus.clearFocus(); hubTab = shownTabs[index] }
+    val pager = key(shownTabs) { rememberSectionPager(shownTabs.size, shownTabs.indexOf(hubTab).coerceAtLeast(0), selectTab) }
 
-    Column(modifier = modifier.fillMaxSize().background(iris.ground)) {
-        WinterPageHeader(
-            title = "资料&信息",
-            actions = {
-                WinterCampusChip(
-                    campusId = selectedCampus,
-                    onToggle = onToggleCampus,
+    val offline = state.syncNote == "离线缓存" || state.ugcCatalogOffline
+
+
+    LiquidDetailScaffold(
+        title = if (winter) "资料&信息" else "河科汇资料库",
+        winterHeader = winter,
+        subtitle = when {
+            state.syncing -> "正在同步目录…"
+            hubTab == ResourcesHubTab.RESOURCES && !browsing -> "匹配 ${filteredResources.size} 份资料"
+            hubTab == ResourcesHubTab.RESOURCES -> "${resources.size} 份资料 · ${state.syncNote}"
+            else -> state.syncNote
+        },
+        scrollCollapseProgress = if (hubTab == ResourcesHubTab.NOTICES || hubTab == ResourcesHubTab.MENTORS) {
+            null
+        } else {
+            { collapseProgress.value }
+        },
+        modifier = modifier.background(iris.ground),
+        actions = {
+            if (winter) WinterCampusChip(selectedCampus, onToggleCampus)
+            if (hubTab == ResourcesHubTab.NOTICES) {
+                WinterCircleIconButton(
+                    icon = Icons.Outlined.FilterList,
+                    contentDescription = "筛选校园信息",
+                    active = noticeActiveFilterCount > 0,
+                    onClick = onOpenNoticeFilters,
                 )
-                when (hubTab) {
-                    ResourcesHubTab.RESOURCES -> WinterCircleIconButton(
-                        icon = Icons.Outlined.Upload,
-                        contentDescription = "投稿复习资料",
-                        onClick = {
-                            requestedCourse = null
-                            ugcOpen = true
-                        },
-                    )
-                    ResourcesHubTab.NOTICES -> WinterCircleIconButton(
-                        icon = Icons.Outlined.FilterAlt,
-                        contentDescription = "筛选校园信息",
-                        active = noticeActiveFilterCount > 0,
-                        unreadDot = noticeActiveFilterCount > 0,
-                        onClick = onOpenNoticeFilters,
-                    )
-                    else -> Unit
-                }
-                if (hubTab != ResourcesHubTab.MENTORS) {
+                WinterCircleIconButton(
+                    icon = Icons.Outlined.Refresh,
+                    contentDescription = "刷新校园消息",
+                    active = noticesLoading,
+                    onClick = { if (!noticesLoading) onRefreshNotices() },
+                )
+            } else if (hubTab == ResourcesHubTab.GPA) {
+                if (winter) {
                     WinterCircleIconButton(
                         icon = Icons.Outlined.Refresh,
-                        contentDescription = activeRefreshDesc,
-                        active = activeRefreshBusy,
-                        onClick = {
-                            if (!activeRefreshBusy) {
-                                when (hubTab) {
-                                    ResourcesHubTab.NOTICES -> onRefreshNotices()
-                                    ResourcesHubTab.GPA -> onRefreshGrades()
-                                    ResourcesHubTab.RESOURCES, ResourcesHubTab.AI -> onRefresh()
-                                    ResourcesHubTab.MENTORS -> Unit
-                                }
-                            }
-                        },
+                        contentDescription = "刷新教务成绩",
+                        active = gradesRefreshing,
+                        onClick = { if (!gradesRefreshing) onRefreshGrades() },
                     )
+                } else {
+                    LiquidCircleButton(
+                        onClick = { if (!gradesRefreshing) onRefreshGrades() },
+                        size = 42.dp,
+                        contentDescription = "刷新教务成绩",
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            tint = if (gradesRefreshing) iris.iris else iris.ink,
+                            modifier = Modifier.align(Alignment.Center).size(19.dp),
+                        )
+                    }
                 }
+            } else if (winter && hubTab != ResourcesHubTab.MENTORS) {
+                WinterCircleIconButton(
+                    icon = Icons.Outlined.Refresh,
+                    contentDescription = if (hubTab == ResourcesHubTab.AI) "刷新 AI 资讯" else "刷新资料库",
+                    active = state.syncing,
+                    onClick = { if (!state.syncing) onRefresh() },
+                )
+            } else if (!winter) ContributorSupportHeaderPill(
+                recipient = SponsorRecipient.WEIMING,
+                onToast = onToast,
+            )
+            LiquidMorphMenuButton(
+                buttonSize = 42.dp,
+                badgeDot = state.syncing,
+                items = buildList {
+                    if (noticesContent != null) {
+                        add(
+                            LiquidMorphMenuItem(
+                                label = "校园公告与招聘",
+                                icon = Icons.Outlined.School,
+                                onClick = { hubTab = ResourcesHubTab.CAMPUS },
+                            ),
+                        )
+                    }
+                    add(
+                        LiquidMorphMenuItem(
+                            label = "投稿复习资料",
+                            icon = Icons.Outlined.Add,
+                            onClick = {
+                                requestedCourse = null
+                                ugcOpen = true
+                            },
+                        ),
+                    )
+                    add(
+                        LiquidMorphMenuItem(
+                            label = "刷新河科汇目录",
+                            icon = Icons.Outlined.Refresh,
+                            badge = if (state.syncing) "同步中" else null,
+                            enabled = !state.syncing,
+                            onClick = onRefresh,
+                        ),
+                    )
+                    add(
+                        LiquidMorphMenuItem(
+                            label = "科小喵 AI 助手",
+                            icon = Icons.Outlined.AutoAwesome,
+                            dividerBefore = true,
+                            onClick = onOpenAssistant,
+                        ),
+                    )
+                    add(
+                        LiquidMorphMenuItem(
+                            label = "完整成绩与绩点",
+                            icon = Icons.Outlined.School,
+                            onClick = onOpenGrades,
+                        ),
+                    )
+                },
+            )
+        },
+        headerExtra = {
+            if (winter) WinterUnderlineTabs(
+                tabs = shownTabs.map {
+                    val label = when (it) {
+                        ResourcesHubTab.RESOURCES -> "资料库"
+                        ResourcesHubTab.AI -> "AI 资讯"
+                        else -> it.label
+                    }
+                    WinterTabItem(label, unreadDot = it == ResourcesHubTab.NOTICES && noticeUnreadCount > 0)
+                },
+                pagerPosition = { pager.currentPage + pager.currentPageOffsetFraction },
+                selectedIndex = shownTabs.indexOf(hubTab).coerceAtLeast(0),
+                onSelect = selectTab,
+            ) else LiquidSegmentedControl(
+                items = tabs,
+                selectedIndex = shownTabs.indexOf(hubTab).coerceAtLeast(0),
+                onSelect = selectTab,
+                pagerPosition = pager.currentPage + pager.currentPageOffsetFraction,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    ) { insets ->
+        HorizontalPager(pager, Modifier.fillMaxSize(), key = { shownTabs[it].name }) { page ->
+        val hubTab = shownTabs[page]
+        val list = sectionLists.getValue(hubTab)
+        val active = page == pager.settledPage && LocalMotionPageVisible.current
+        CompositionLocalProvider(LocalMotionPageVisible provides active) section@{
+        if (hubTab == ResourcesHubTab.NOTICES || hubTab == ResourcesHubTab.MENTORS) {
+            Box(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding())) {
+                embeddedState.SaveableStateProvider(hubTab.name) {
+                    if (hubTab == ResourcesHubTab.NOTICES) noticesContent?.invoke(bottomPadding)
+                    else mentorsContent?.invoke(bottomPadding)
+                }
+            }
+            return@section
+        }
+        val resRefreshing = if (hubTab == ResourcesHubTab.GPA) gradesRefreshing else state.syncing
+        CatPullToRefreshContainer(
+            refreshing = resRefreshing,
+            enabled = active && !resRefreshing,
+            outcome = when {
+                resRefreshing -> CatRefreshOutcome.REFRESHING
+                state.syncNote == "离线缓存" -> CatRefreshOutcome.FAILURE
+                else -> CatRefreshOutcome.NEUTRAL_DONE
             },
-        )
-        WinterUnderlineTabs(
-            tabs = listOf(
-                WinterTabItem("资料库"),
-                WinterTabItem("校园消息", unreadDot = noticeUnreadCount > 0),
-                WinterTabItem("导师"),
-                WinterTabItem("AI 资讯"),
-                WinterTabItem("成绩绩点"),
-            ),
-            selectedIndex = hubTab.ordinal,
-            onSelect = { hubTab = ResourcesHubTab.entries[it] },
-            evenlySpaced = false,
-            modifier = Modifier.padding(horizontal = 18.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-
-        if (hubTab == ResourcesHubTab.NOTICES && noticesContent != null) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                noticesContent(bottomPadding)
-            }
-        } else if (hubTab == ResourcesHubTab.MENTORS && mentorsContent != null) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                mentorsContent(bottomPadding)
-            }
-        } else {
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().imePadding(),
-            contentPadding = PaddingValues(
-                start = 18.dp,
-                end = 18.dp,
-                top = 4.dp,
-                bottom = bottomPadding + 20.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            indicatorTopPadding = insets.calculateTopPadding() + 4.dp,
+            onRefresh = { if (hubTab == ResourcesHubTab.GPA) onRefreshGrades() else onRefresh() },
+            modifier = Modifier.fillMaxSize(),
         ) {
+        val resStatus = when {
+            resRefreshing -> IrisRefreshStatus.Syncing
+            hubTab != ResourcesHubTab.GPA && state.syncNote == "离线缓存" -> IrisRefreshStatus.Notice("离线缓存 · 下拉重试更新")
+            else -> IrisRefreshStatus.Hidden
+        }
+        LazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
+            contentPadding = PaddingValues(
+                start = IrisDimens.SidePadding,
+                end = IrisDimens.SidePadding,
+                top = insets.calculateTopPadding() + 8.dp,
+                bottom = bottomPadding + 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(if (winter) 10.dp else 12.dp),
+        ) {
+            if (resStatus != IrisRefreshStatus.Hidden) {
+                item(key = "res_refresh_status", contentType = "res_refresh_status") {
+                    IrisRefreshStatusBar(resStatus, noticeColor = iris.hueRose, topPadding = 0.dp)
+                }
+            }
             if (state.syncing) {
-                item(key = "sync_bar") {
+                item(key = "sync_bar", contentType = "sync_bar") {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
                         color = iris.iris,
@@ -472,27 +635,45 @@ fun ResourcesContent(
             }
 
             when (hubTab) {
+                ResourcesHubTab.NOTICES, ResourcesHubTab.MENTORS -> Unit
                 ResourcesHubTab.RESOURCES -> {
-                    item(key = "res_search_bar") {
-                        WinterSearchBar(
-                            query = query,
-                            onQueryChange = {
-                                query = it
-                                visibleCount = RESOURCE_PAGE_SIZE
-                            },
-                            placeholder = "搜索课程、教材、讲义或试卷",
-                        )
+                    item(key = "res_search_upload_row", contentType = "res_search_upload_row") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            WinterSearchBar(
+                                query = query,
+                                onQueryChange = {
+                                    query = it
+                                    visibleCount = RESOURCE_PAGE_SIZE
+                                },
+                                placeholder = "搜索课程、教材、讲义或试卷",
+                                modifier = Modifier.weight(1f),
+                            )
+                            LiquidButton(
+                                text = "投稿",
+                                onClick = {
+                                    requestedCourse = null
+                                    ugcOpen = true
+                                },
+                                height = 46.dp,
+                                contentPadding = PaddingValues(horizontal = 14.dp),
+                                leadingIcon = Icons.Outlined.Add,
+                            )
+                        }
                     }
-                    item(key = "res_hero_banner") {
+                    if (winter) item(key = "res_hero_banner") {
                         val firstPin = examPins.firstOrNull()
                         if (firstPin != null) {
                             WinterCatHeroBanner(
                                 scene = WinterCatScene.LIBRARY,
-                                eyebrow = "考前推荐 · ${examPins.size} 门待考",
+                                eyebrow = (if (state.examTrust == DataTrustLevel.STALE_CACHE) "缓存考表" else "考前推荐") + " · ${examPins.size} 门待考",
                                 eyebrowIcon = Icons.Outlined.AutoAwesome,
                                 headline = firstPin.occurrence.exam.courseName,
                                 subtitle = "${firstPin.occurrence.countdown(now)} · 点击${if (examsCollapsed) "展开" else "收起"}考前资料",
-                                minHeight = 138.dp,
+                                minHeight = 112.dp,
                                 onClick = { examsCollapsed = !examsCollapsed },
                             )
                         } else {
@@ -501,8 +682,8 @@ fun ResourcesContent(
                                 eyebrow = "河科汇资料库 · ${selectedCampus.shortLabel}校区",
                                 eyebrowIcon = Icons.Outlined.Description,
                                 headline = "${resources.size} 份历年真题与讲义",
-                                subtitle = "全校通用共享 · 支持原生 PDF 预览下载 · 点击投稿",
-                                minHeight = 138.dp,
+                                subtitle = "点击投稿",
+                                minHeight = 112.dp,
                                 onClick = {
                                     requestedCourse = null
                                     ugcOpen = true
@@ -510,132 +691,106 @@ fun ResourcesContent(
                             )
                         }
                     }
-                    if (examPins.isNotEmpty() && !examsCollapsed) {
-                        items(examPins, key = { "exam:${it.occurrence.exam.id}:${it.occurrence.exam.courseName}" }) { pin ->
-                            ExamResourceCard(
-                                pin = pin,
-                                now = now,
-                                onPreview = { previewResource = it },
-                                onRequest = {
-                                    requestedCourse = pin.occurrence.exam.courseName
-                                    ugcOpen = true
-                                },
-                            )
+                    item(key = "res_chips", contentType = "filters") {
+                        ResourceFilters(index.disciplines, disciplineCounts, discipline) {
+                            discipline = it
+                            visibleCount = RESOURCE_PAGE_SIZE
+                            focus.clearFocus()
                         }
                     }
-
-                    item(key = "res_header_and_toggle") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "课程资料",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = iris.ink,
-                            )
-                            // Exact 0.08 全部 | 收藏 segmented pill
+                    if (offline && !state.syncing) {
+                        item(key = "catalog_error", contentType = "status") {
+                            val what = when {
+                                state.syncNote == "离线缓存" && state.ugcCatalogOffline -> "资料目录"
+                                state.ugcCatalogOffline -> "同学投稿"
+                                else -> "官方目录"
+                            }
                             Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(iris.chip)
-                                    .padding(3.dp),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                Modifier.fillMaxWidth().padding(start = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                listOf("全部" to (discipline != "收藏"), "收藏" to (discipline == "收藏")).forEach { (label, active) ->
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(if (active) (if (dark) colors.soft else Color.White) else Color.Transparent)
-                                            .clickable {
-                                                discipline = if (label == "收藏") "收藏" else "全部"
-                                                visibleCount = RESOURCE_PAGE_SIZE
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                                    ) {
-                                        Text(
-                                            text = if (label == "收藏" && state.favorites.isNotEmpty()) "收藏 ${state.favorites.size}" else label,
-                                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                                            color = if (active) iris.ink else iris.grey,
-                                        )
-                                    }
-                                }
+                                Text(
+                                    "${what}未更新，显示本机可用内容", Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium, color = iris.grey,
+                                )
+                                LiquidButton("重试", onRefresh, primary = false, height = 38.dp)
                             }
                         }
                     }
-
-                    item(key = "res_chips") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            WinterFilterPill(
-                                label = "全部学科",
-                                badge = resources.size.toString(),
-                                selected = discipline == "全部",
-                                onClick = {
-                                    discipline = "全部"
-                                    visibleCount = RESOURCE_PAGE_SIZE
-                                },
-                            )
-                            HekehuiParser.STUDY_DISCIPLINES.forEach { d ->
-                                val cnt = disciplineCounts[d] ?: 0
-                                if (cnt > 0) {
-                                    WinterFilterPill(
-                                        label = d,
-                                        badge = cnt.toString(),
-                                        selected = discipline == d,
-                                        onClick = {
-                                            discipline = d
-                                            visibleCount = RESOURCE_PAGE_SIZE
-                                        },
+                    if (browsing && !winter) {
+                        item(key = "res_ai_shortcut", contentType = "assistant") {
+                            AiChatShortcutCard(onOpenAssistant = onOpenAssistant)
+                        }
+                    }
+                    if (examPins.isNotEmpty()) {
+                        if (!winter) item(key = "exam_pins", contentType = "exam_pins") {
+                            IrisFocusWashCard(Modifier.fillMaxWidth()) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text("考前推荐 · 置顶资料", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                        val cache = if (state.examTrust == DataTrustLevel.STALE_CACHE) " · 缓存考表" else ""
+                                        Text("${examPins.size} 门待考 · $matched 门有资料$cache", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    LiquidButton(
+                                        text = if (examsCollapsed) "展开" else "收起",
+                                        onClick = { examsCollapsed = !examsCollapsed },
+                                        height = 32.dp,
+                                        primary = false,
+                                        contentPadding = PaddingValues(horizontal = 10.dp),
                                     )
                                 }
+                            }
+                        }
+                        if (!examsCollapsed) {
+                            items(examPins, key = { "exam:${it.occurrence.exam.id}:${it.occurrence.exam.courseName}" }, contentType = { "examPin" }) { pin ->
+                                ExamResourceCard(
+                                    pin = pin,
+                                    now = now,
+                                    onPreview = { previewSource = null; previewResource = it },
+                                    onRequest = {
+                                        requestedCourse = pin.occurrence.exam.courseName
+                                        ugcOpen = true
+                                    },
+                                )
                             }
                         }
                     }
 
                     if (filteredResources.isEmpty()) {
-                        item(key = "res_empty") {
-                            WinterPanel {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(
-                                        text = if (discipline == "收藏") "暂无收藏资料" else "当前条件下暂无学习资料",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = iris.ink,
-                                    )
-                                    Text(
-                                        text = "可切换学科或清空关键词查看全部资料。",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = iris.grey,
-                                    )
-                                }
+                        item(key = "res_empty", contentType = "empty") {
+                            when {
+                                state.syncing && resources.isEmpty() -> IrisLoadingState("正在加载资料…")
+                                offline && resources.isEmpty() -> IrisRetryCard("本机还没有可用目录", onRefresh, detail = "请检查网络后重试。")
+                                !browsing -> IrisRetryCard(
+                                    if (discipline == "收藏" && query.isBlank()) "暂无可显示的收藏" else "没有匹配的资料",
+                                    { query = ""; discipline = "全部"; visibleCount = RESOURCE_PAGE_SIZE; focus.clearFocus() },
+                                    detail = if (discipline == "收藏" && query.isBlank()) "点按资料右侧的爱心即可收藏。" else "可以换个关键词或切换学科。",
+                                    action = "查看全部资料", icon = Icons.Outlined.Search,
+                                )
+                                else -> IrisEmptyState("目录暂无资料", "欢迎投稿自己的课堂笔记。")
                             }
                         }
                     } else {
-                        item(key = "res_list_panel") {
-                            WinterPanel {
-                                visibleResources.forEachIndexed { idx, item ->
-                                    if (idx > 0) IosDivider(startIndent = 64.dp, endIndent = 0.dp)
-                                    ResourceCard(
-                                        item = item,
-                                        favorited = item.id in state.favorites,
-                                        onToggleFavorite = { onToggleFavorite(item.id) },
-                                        onClick = { previewResource = item },
-                                    )
-                                }
-                            }
+                        itemsIndexed(visibleResources, key = { i, _ -> resourceKeys[i] }, contentType = { _, _ -> "resource" }) { _, item ->
+                            val coordinates = remember(item.id) { arrayOfNulls<LayoutCoordinates>(1) }
+                            ResourceCard(
+                                item = item,
+                                favorited = item.id in state.favorites,
+                                onToggleFavorite = { toggleFavorite(item.id) },
+                                onClick = {
+                                    previewSource = coordinates[0]?.motionBoundsOnScreen()
+                                    previewResource = item
+                                },
+                                modifier = Modifier.animateItem().onGloballyPositioned { coordinates[0] = it },
+                            )
                         }
                         if (visibleCount < filteredResources.size) {
-                            item(key = "res_more") {
+                            item(key = "res_more", contentType = "res_more") {
                                 LiquidButton(
                                     text = "已显示 ${visibleResources.size} / ${filteredResources.size} 份 · 加载更多",
                                     onClick = { visibleCount = (visibleCount + RESOURCE_PAGE_SIZE).coerceAtMost(filteredResources.size) },
@@ -645,55 +800,57 @@ fun ResourcesContent(
                             }
                         }
                     }
-                }
-
-                ResourcesHubTab.MENTORS -> {
-                    item(key = "mentors_fallback") {
-                        WinterPanel {
-                            Text("点击切换导师查询名录", Modifier.padding(16.dp), color = iris.body)
-                        }
-                    }
-                }
-
-                ResourcesHubTab.NOTICES -> {
-                    if (catalog.announcements.isEmpty() && catalog.jobs.isEmpty()) {
-                        item(key = "campus_empty") {
-                            WinterPanel {
-                                Text("暂无校园公告", Modifier.padding(16.dp), color = iris.body)
+                    if (winter) {
+                        item(key = "library_support_footer", contentType = "footer") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "由 威明 维护",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
+                                    color = iris.grey,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                )
+                                ContributorSupportHeaderPill(
+                                    recipient = SponsorRecipient.WEIMING,
+                                    onToast = onToast,
+                                    slim = true,
+                                )
                             }
-                        }
-                    }
-                    items(catalog.announcements) { notice ->
-                        CampusCatalogCard(notice.title, notice.category, notice.department, notice.summary) {
-                            openCampusItem = HubArticle(
-                                notice.title, notice.category, notice.department, notice.publishedAt,
-                                notice.content.ifBlank { notice.summary },
-                                sourceUrl = notice.sourceUrl.takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty(),
-                            )
                         }
                     }
                 }
 
                 ResourcesHubTab.AI -> {
-                    item(key = "assistant_hero_banner") {
+                    if (winter) item(key = "assistant_hero_banner") {
                         WinterCatHeroBanner(
                             scene = WinterCatScene.PROFILE,
                             eyebrow = "问问科小喵",
                             eyebrowIcon = Icons.Outlined.AutoAwesome,
                             headline = "课表、成绩与校园攻略随时问",
-                            subtitle = "打开 AI 对话助手 · 支持自配模型与离线问答",
-                            minHeight = 142.dp,
+                            subtitle = "打开 AI 对话",
+                            minHeight = 118.dp,
                             onClick = onOpenAssistant,
                         )
+                    } else item(key = "assistant_entry", contentType = "assistant_entry") {
+                        AiChatShortcutCard(onOpenAssistant = onOpenAssistant)
                     }
-                    item(key = "ai_chips") {
+                    item(key = "ai_chips", contentType = "ai_chips") {
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             HekehuiParser.AI_CATEGORIES.forEach { cat ->
-                                WinterFilterPill(
+                                if (winter) WinterFilterPill(
                                     label = cat,
+                                    selected = aiCategory == cat,
+                                    onClick = { aiCategory = cat },
+                                ) else LiquidChip(
+                                    text = cat,
                                     selected = aiCategory == cat,
                                     onClick = { aiCategory = cat },
                                 )
@@ -701,24 +858,17 @@ fun ResourcesContent(
                         }
                     }
                     if (filteredAi.isEmpty()) {
-                        item(key = "ai_empty") {
-                            WinterPanel {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text("当前分类暂无文章", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                                    Text("稍后刷新同步最新 AI 学习与科研动态。", style = MaterialTheme.typography.bodySmall, color = iris.grey)
-                                }
-                            }
+                        item(key = "ai_empty", contentType = "ai_empty") {
+                            if (state.syncing) IrisLoadingState("正在读取文章…")
+                            else if (state.syncNote == "离线缓存") IrisRetryCard("未能更新文章", onRefresh)
+                            else IrisEmptyState("当前分类暂无文章", "可以切换其他分类。")
                         }
                     } else {
-                        items(filteredAi, key = { it.id }) { item ->
-                            WinterPanel(onClick = { openAiItem = item }) {
+                        itemsIndexed(filteredAi, key = { i, _ -> aiKeys[i] }, contentType = { _, _ -> "article" }) { _, item ->
+                            IrisCard(onClick = { openAiItem = item }, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        TypeBadge(item.category, colors.lilac)
+                                        TypeBadge(item.category, iris.coursePolit)
                                         TagBadge(item.publishedAt)
                                     }
                                     Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
@@ -738,6 +888,7 @@ fun ResourcesContent(
                         keyPrefix = "hub",
                         grades = allRealGrades,
                         enrolledCourses = campusData.courses.items,
+                        accountUsername = campusData.username.takeIf { schoolSignedIn }.orEmpty(),
                         currentTerm = campusData.account?.semesterName.orEmpty(),
                         loggedIn = schoolSignedIn || allRealGrades.isNotEmpty(),
                         refreshing = gradesRefreshing,
@@ -753,14 +904,147 @@ fun ResourcesContent(
                         onOpenElectivesForBucket = onOpenElectivesForBucket,
                         roundElectedCourses = roundElectedCourses,
                         coursesFetchedAtMillis = campusData.courses.fetchedAt,
-                        accountUsername = campusData.username,
                     )
+
+                    item(key = "local_gpa_toggle", contentType = "local_gpa_toggle") {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("离线手动 GPA 试算（非官方成绩）", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
+                            LiquidChip(
+                                text = if (manualGpaExpanded) "收起" else "展开试算",
+                                selected = manualGpaExpanded,
+                                onClick = { manualGpaExpanded = !manualGpaExpanded },
+                            )
+                        }
+                    }
+                    if (manualGpaExpanded) {
+                        if (gpaSummary.totalCredits > 0) {
+                            item(key = "gpa_summary", contentType = "gpa_summary") {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        GpaStatCard("5.0 试算绩点", String.format("%.3f", gpaSummary.gpa5), iris.iris, Modifier.weight(1f))
+                                        GpaStatCard("4.0 试算绩点", String.format("%.3f", gpaSummary.gpa4), iris.hueTeal, Modifier.weight(1f))
+                                    }
+                                    Text(
+                                        "均分 ${metric(gpaSummary.avgScore)} · 共 ${metric(gpaSummary.totalCredits)} 学分",
+                                        color = iris.body, style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        }
+
+                        item(key = "gpa_form", contentType = "gpa_form") {
+                            IrisCard(Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedTextField(
+                                        value = newCourseName,
+                                        onValueChange = { newCourseName = it },
+                                        placeholder = { Text("课程名称（如 线性代数）", style = MaterialTheme.typography.bodySmall) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        OutlinedTextField(
+                                            value = newCourseCredits,
+                                            onValueChange = { newCourseCredits = decimalEntry(it, 2) },
+                                            label = { Text("学分") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        OutlinedTextField(
+                                            value = newCourseScore,
+                                            onValueChange = { newCourseScore = decimalEntry(it, 3, max = 100) },
+                                            label = { Text("成绩") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        LiquidButton(
+                                            text = "添加",
+                                            onClick = add@{
+                                                val credits = newCourseCredits.toDoubleOrNull()
+                                                val score = newCourseScore.toDoubleOrNull()
+                                                if (credits == null || credits !in 0.5..20.0) {
+                                                    onToast("请输入有效学分（0.5 ~ 20）")
+                                                    return@add
+                                                }
+                                                if (score == null || score !in 0.0..100.0) {
+                                                    onToast("请输入有效百分制成绩（0 ~ 100）")
+                                                    return@add
+                                                }
+                                                val name = newCourseName.trim().ifEmpty { "课程 ${state.gpaCourses.size + 1}" }
+                                                onAddGpaCourse(name, credits, score)
+                                                newCourseName = ""
+                                                newCourseCredits = ""
+                                                newCourseScore = ""
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
+                                            height = 50.dp,
+                                            contentPadding = PaddingValues(horizontal = 12.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        items(state.gpaCourses, key = { "estimate:${it.id}" }, contentType = { "manualGrade" }) { entry ->
+                            GpaCourseRow(entry, onDelete = { onRemoveGpaCourse(entry.id) })
+                        }
+                        item(key = "target_gpa", contentType = "target_gpa") {
+                            TargetGpaCard(gpaSummary, targetGpa, { targetGpa = decimalEntry(it, 2) }, plannedCredits, { plannedCredits = decimalEntry(it, 3) })
+                        }
+                    }
+                }
+
+                ResourcesHubTab.CAMPUS -> {
+                    if (catalog.announcements.isEmpty() && catalog.jobs.isEmpty()) {
+                        item(key = "campus_empty", contentType = "campus_empty") {
+                            IrisCard(Modifier.fillMaxWidth()) {
+                                Text("目录暂无校园公告或招聘信息", Modifier.padding(16.dp), color = iris.body)
+                            }
+                        }
+                    }
+                    itemsIndexed(catalog.announcements, key = { i, _ -> noticeKeys[i] }, contentType = { _, _ -> "notice" }) { _, notice ->
+                        CampusCatalogCard(notice.title, notice.category, notice.department, notice.summary) {
+                            openCampusItem = HubArticle(
+                                notice.title, notice.category, notice.department, notice.publishedAt,
+                                notice.content.ifBlank { notice.summary },
+                                sourceUrl = notice.sourceUrl.takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty(),
+                            )
+                        }
+                    }
+                    itemsIndexed(catalog.jobs, key = { i, _ -> jobKeys[i] }, contentType = { _, _ -> "job" }) { _, job ->
+                        CampusCatalogCard(job.title, job.salaryText, job.company, job.summary) {
+                            openCampusItem = HubArticle(
+                                job.title, job.salaryText, job.company, job.publishedAt, job.summary,
+                                keyPoints = listOfNotNull(
+                                    job.location.takeIf(String::isNotBlank)?.let { "地点 · $it" },
+                                    job.requirements.takeIf(String::isNotBlank)?.let { "要求 · $it" },
+                                    job.workTime.takeIf(String::isNotBlank)?.let { "时间 · $it" },
+                                    job.contact.takeIf(String::isNotBlank)?.let { "联系 · $it" },
+                                ),
+                            )
+                        }
+                    }
                 }
             }
         }
         }
     }
 
+    }
+    }
     if (ugcOpen) {
         HekehuiUgcSheet(
             requestCourse = requestedCourse,
@@ -773,22 +1057,32 @@ fun ResourcesContent(
         )
     }
 
-    previewResource?.let { res ->
+    val res = previewResource
+    if (res == null) {
+        Box(Modifier.fillMaxSize()) {
+            SnackbarHost(favoriteSnackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding))
+        }
+    } else {
         NativeDocumentPreviewDialog(
             resource = res,
+            source = previewSource,
+            favoriteSnackbar = favoriteSnackbar,
             favorited = res.id in state.favorites,
-            onToggleFavorite = { onToggleFavorite(res.id) },
+            onToggleFavorite = { toggleFavorite(res.id) },
             onDownloadDocument = onDownloadDocument,
             onOpenFileWithSystem = onOpenFileWithSystem,
-            onOpenExternalUrl = { onOpenExternalUrl(res.r2Url) },
+            onOpenExternalUrl = onOpenExternalUrl,
             onToast = onToast,
             onReport = { reason, detail ->
                 val result = onReportResource(res.id, reason, detail)
-                result.onSuccess { rep ->
-                    onToast(rep.message.ifBlank { if (rep.quarantined) "已触发隔离审核，感谢反馈" else "已提交举报，等待审核" })
-                }.onFailure { err ->
-                    onToast(err.message ?: "举报提交失败")
-                }
+                val receipt = result.getOrNull()
+                val sent = receipt?.ok == true
+                onToast(when {
+                    !sent -> "举报未送达，请稍后重试"
+                    receipt.quarantined -> "该资料已隔离，等待审核"
+                    else -> "已提交举报，等待审核"
+                })
+                sent
             },
             onDismiss = { previewResource = null },
         )
@@ -823,7 +1117,7 @@ private fun AiChatShortcutCard(onOpenAssistant: () -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("AI 助手对话", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
-                Text("自带密钥 · 离线问答 · 课表考试与学期报告", style = MaterialTheme.typography.bodySmall, color = iris.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("课表、考试与学期报告", style = MaterialTheme.typography.bodySmall, color = iris.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = iris.body)
         }
@@ -853,7 +1147,7 @@ private fun ExamResourceCard(
                     LiquidButton("求资料", onRequest, primary = false, height = 32.dp)
                 }
             } else {
-                val shown = if (expanded) pin.matches else pin.matches.take(2)
+                val shown = remember(pin, expanded) { if (expanded) pin.matches else pin.matches.take(2) }
                 shown.forEach { resource ->
                     LiquidButton(
                         text = resource.title,
@@ -879,13 +1173,14 @@ private fun ExamResourceCard(
 
 @Composable
 private fun TypeBadge(text: String, color: Color) {
+    val bg = color.copy(alpha = 0.10f).compositeOver(IrisKeepsake.palette.card)
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(color.copy(alpha = 0.14f))
+            .background(bg)
             .padding(horizontal = 7.dp, vertical = 2.dp),
     ) {
-        Text(text, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color)
+        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = bg.readableInk(color))
     }
 }
 
@@ -898,8 +1193,107 @@ private fun TagBadge(text: String) {
             .background(iris.chip)
             .padding(horizontal = 7.dp, vertical = 2.dp),
     ) {
-        Text(text, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = iris.grey)
+        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = iris.grey)
     }
+}
+
+private val resourceSpaces = Regex("""\s+""")
+
+private fun String.resourceTerm() = Normalizer.normalize(this, Normalizer.Form.NFKC).trim().lowercase()
+
+internal class ResourceSearch(private val resources: List<ResourceItem>) {
+    private val index = resources.map { item ->
+        listOf(
+            item.title, item.course, item.discipline, item.materialType, item.summary, item.year,
+            item.contributor, item.fileType, item.aliases.joinToString(" "),
+        ).joinToString(" ").resourceTerm()
+    }
+    val disciplines = (listOf("全部", "收藏") + HekehuiParser.STUDY_DISCIPLINES +
+        resources.map { it.discipline }.filter { it.isNotBlank() }).distinct()
+
+    fun matches(query: String): List<ResourceItem> {
+        val terms = query.resourceTerm().split(resourceSpaces).filter(String::isNotEmpty)
+        if (terms.isEmpty()) return resources
+        return resources.filterIndexed { i, _ -> terms.all { it in index[i] } }
+    }
+}
+
+@Composable
+private fun ResourceFilters(
+    categories: List<String>,
+    counts: Map<String, Int>,
+    current: String,
+    onSelect: (String) -> Unit,
+) {
+    val iris = IrisKeepsake.palette
+    var open by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    LaunchedEffect(categories, current) {
+        val index = categories.indexOf(current)
+        if (index < 0) return@LaunchedEffect
+        val layout = list.layoutInfo
+        val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
+        if (item == null || item.offset < 0 || item.offset + item.size > layout.viewportEndOffset) {
+            list.animateScrollToItem(index)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyRow(Modifier.weight(1f), state = list, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(categories, key = { it }, contentType = { "category" }) { category ->
+                LiquidChip(
+                    category, current == category, { onSelect(category) },
+                    badge = if (category == current || category == "收藏") (counts[category] ?: 0).toString() else null,
+                )
+            }
+        }
+        IrisIconAction({ open = true }, Modifier.background(iris.card, CircleShape)) {
+            Icon(Icons.Outlined.Tune, "全部分类", tint = iris.ink, modifier = Modifier.size(20.dp))
+        }
+    }
+    if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        IrisCard(Modifier.padding(16.dp).widthIn(max = 490.dp).fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("按学科查找", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    IrisIconAction({ open = false }) { Icon(Icons.Outlined.Close, "关闭筛选", tint = iris.ink) }
+                }
+                FlowRow(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    categories.forEach { category ->
+                        LiquidChip(
+                            category, category == current, { onSelect(category); open = false },
+                            badge = (counts[category] ?: 0).toString(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FavoriteAction(
+    selected: Boolean,
+    onToggle: () -> Unit,
+    itemId: String = "default",
+    pending: Boolean = false,
+    errorPulseKey: Int = 0,
+) {
+    val iris = IrisKeepsake.palette
+    MorphingFavoriteIcon(
+        itemId = itemId,
+        selected = selected,
+        onToggle = onToggle,
+        style = FavoriteIconStyle.HEART,
+        activeTint = iris.hueRose,
+        inactiveTint = iris.grey,
+        selectedDescription = "取消收藏",
+        unselectedDescription = "收藏资料",
+        pending = pending,
+        errorPulseKey = errorPulseKey,
+    )
 }
 
 @Composable
@@ -908,6 +1302,68 @@ private fun ResourceCard(
     favorited: Boolean,
     onToggleFavorite: () -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val iris = IrisKeepsake.palette
+    if (LocalUiStyle.current == UiStyle.WINTER) {
+        WinterResourceCard(item, favorited, onToggleFavorite, onClick, modifier)
+        return
+    }
+    val gallery = item.images.isNotEmpty() || item.fileType.equals("image", ignoreCase = true)
+    val type = when {
+        gallery -> if (item.images.size > 1) "图片 × ${item.images.size}" else "图片"
+        else -> item.fileType.uppercase()
+    }
+    val tint = when {
+        gallery -> iris.hueTeal
+        item.fileType.equals("pdf", ignoreCase = true) -> iris.hueRose
+        else -> iris.iris
+    }
+    val metadata = remember(item) {
+        val author = item.contributor.ifBlank { if (item.sourceType == "ugc") "同学投稿" else "" }
+        listOf(item.course, item.year, author).filter(String::isNotBlank).distinct().joinToString(" · ")
+    }
+    val size = remember(item.fileSizeBytes) { HekehuiParser.formatBytes(item.fileSizeBytes) }
+    IrisCard(modifier.fillMaxWidth(), onClick = onClick) {
+        Column(Modifier.fillMaxWidth().padding(start = 15.dp, end = 10.dp, top = 4.dp, bottom = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    Modifier.weight(1f).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    TypeBadge(type, tint)
+                    if (item.materialType.isNotBlank()) TagBadge(item.materialType)
+                    if (item.discipline.isNotBlank()) {
+                        Text(item.discipline, style = MaterialTheme.typography.labelSmall, color = iris.grey,
+                            modifier = Modifier.padding(vertical = 2.dp))
+                    }
+                }
+                FavoriteAction(favorited, onToggleFavorite, itemId = item.id)
+            }
+            Column(Modifier.padding(end = 5.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = iris.ink)
+                if (item.summary.isNotBlank() && item.summary != item.title) {
+                    Text(item.summary, style = MaterialTheme.typography.bodySmall, color = iris.body,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(metadata, color = iris.grey, style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (item.fileSizeBytes > 0) size else "预览", color = iris.iris, style = MaterialTheme.typography.labelSmall)
+                    Icon(Icons.Rounded.ChevronRight, null, tint = iris.grey, modifier = Modifier.size(14.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WinterResourceCard(
+    item: ResourceItem,
+    favorited: Boolean,
+    onToggleFavorite: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val iris = IrisKeepsake.palette
     val colors = rememberWinterColors()
@@ -922,47 +1378,44 @@ private fun ResourceCard(
         HekehuiParser.formatBytes(item.fileSizeBytes),
     ).filter { it.isNotBlank() }.joinToString(" · ")
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 15.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(13.dp),
-    ) {
-        WinterFileBadge(extension = badgeExt)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.5.sp),
-                fontWeight = FontWeight.SemiBold,
-                color = iris.ink,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = metaLine,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                color = iris.grey,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(
+    WinterPanel(modifier) {
+        Row(
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onToggleFavorite),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(start = 15.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            Icon(
-                imageVector = if (favorited) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
-                contentDescription = if (favorited) "取消收藏" else "收藏资料",
-                tint = if (favorited) iris.iris else colors.dim,
-                modifier = Modifier.size(20.dp),
+            WinterFileBadge(extension = badgeExt)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.5.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = iris.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = metaLine,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = iris.grey,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            MorphingFavoriteIcon(
+                itemId = item.id,
+                selected = favorited,
+                onToggle = onToggleFavorite,
+                style = FavoriteIconStyle.BOOKMARK,
+                activeTint = iris.iris,
+                inactiveTint = colors.dim,
+                iconSize = 20.dp,
             )
         }
     }
@@ -999,450 +1452,8 @@ private fun GpaCourseRow(entry: GpaCourseEntry, onDelete: () -> Unit) {
                     color = iris.grey,
                 )
             }
-            LiquidCircleButton(onClick = onDelete, size = 32.dp, contentDescription = "删除课程") {
-                Icon(Icons.Outlined.Close, null, tint = iris.body, modifier = Modifier.align(Alignment.Center).size(16.dp))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun NativeDocumentPreviewDialog(
-    resource: ResourceItem,
-    favorited: Boolean,
-    onToggleFavorite: () -> Unit,
-    onDownloadDocument: suspend (ResourceItem) -> Result<File>,
-    onOpenFileWithSystem: (File, String) -> Unit,
-    onOpenExternalUrl: () -> Unit,
-    onToast: (String) -> Unit,
-    onReport: suspend (reason: String, detail: String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val iris = IrisKeepsake.palette
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val galleryImages = remember(resource.id, resource.images, resource.r2Url, resource.fileType) {
-        when {
-            resource.images.isNotEmpty() -> resource.images.filter { it.url.startsWith("https://", ignoreCase = true) }
-            resource.fileType.equals("image", ignoreCase = true) && resource.r2Url.startsWith("https://", ignoreCase = true) ->
-                listOf(ResourceImageItem(url = resource.r2Url, caption = resource.title, sizeBytes = resource.fileSizeBytes))
-            else -> emptyList()
-        }
-    }
-    val isImageGallery = galleryImages.isNotEmpty()
-    val isPdf = !isImageGallery && resource.fileType.equals("pdf", ignoreCase = true)
-    val isDocx = !isImageGallery && resource.fileType.equals("docx", ignoreCase = true)
-    var loading by remember(resource.id) { mutableStateOf(isPdf || isDocx) }
-    var errorMsg by remember(resource.id) { mutableStateOf<String?>(null) }
-    var cachedFile by remember(resource.id) { mutableStateOf<File?>(null) }
-    var pageBitmap by remember(resource.id) { mutableStateOf<ImageBitmap?>(null) }
-    var docxParagraphs by remember(resource.id) { mutableStateOf<List<String>>(emptyList()) }
-    var pageIndex by remember(resource.id) { mutableIntStateOf(0) }
-    var pageCount by remember(resource.id) { mutableIntStateOf(0) }
-    var pdfScale by remember(resource.id, pageIndex) { mutableFloatStateOf(1f) }
-    var pdfOffset by remember(resource.id, pageIndex) { mutableStateOf(Offset.Zero) }
-    var reportOpen by remember(resource.id) { mutableStateOf(false) }
-    var reportReason by remember(resource.id) { mutableStateOf("内容失效或损坏") }
-    var reportDetail by remember(resource.id) { mutableStateOf("") }
-    var reporting by remember(resource.id) { mutableStateOf(false) }
-
-    LaunchedEffect(resource.id) {
-        if (!isPdf && !isDocx) return@LaunchedEffect
-        loading = true
-        errorMsg = null
-        val downloaded = onDownloadDocument(resource)
-        downloaded.onSuccess { file ->
-            cachedFile = file
-            if (isPdf) {
-                val rendered = renderPdfPageBitmap(file, 0)
-                if (rendered != null) {
-                    pageBitmap = rendered.first
-                    pageCount = rendered.second
-                    pageIndex = 0
-                } else {
-                    errorMsg = "PDF 原生渲染失败，可点击下方按钮使用系统应用打开"
-                }
-            } else if (isDocx) {
-                val paragraphs = extractDocxParagraphs(file)
-                if (paragraphs.isNotEmpty()) {
-                    docxParagraphs = paragraphs
-                } else {
-                    errorMsg = "DOCX 正文未能解析，可点击下方按钮使用系统应用打开"
-                }
-            }
-        }.onFailure { err ->
-            errorMsg = err.message ?: "在线预览加载失败，可直接下载查看"
-        }
-        loading = false
-    }
-
-    DisposableEffect(resource.id) {
-        onDispose { pageBitmap = null }
-    }
-
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 460.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = iris.card,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = resource.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = iris.ink,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    LiquidCircleButton(onClick = onDismiss, contentDescription = "关闭预览") {
-                        Icon(Icons.Outlined.Close, null, tint = iris.body, modifier = Modifier.align(Alignment.Center))
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TypeBadge(resource.fileType.uppercase(), if (isPdf) iris.hueRose else iris.hueBlue)
-                    Text(
-                        text = listOf(resource.discipline, resource.course, HekehuiParser.formatBytes(resource.fileSizeBytes))
-                            .filter { it.isNotBlank() }.joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = iris.grey,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (resource.summary.isNotBlank()) {
-                    Text(resource.summary, style = MaterialTheme.typography.bodySmall, color = iris.body, lineHeight = 18.sp)
-                }
-
-                // Preview Canvas Area
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = iris.ground,
-                    border = BorderStroke(0.8.dp, iris.hairline),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        when {
-                            isImageGallery -> {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Text(
-                                        "图片资料（共 ${galleryImages.size} 张 · 支持保存原图用于微信扫码刷题）",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = iris.iris,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    galleryImages.forEachIndexed { idx, img ->
-                                        ResourceGalleryImageItem(
-                                            image = img,
-                                            filePrefix = "${resource.course.ifBlank { resource.title }}_${idx + 1}",
-                                            onSaved = { ok ->
-                                                onToast(if (ok) "原图已保存到系统相册（Pictures/科小喵）" else "保存原图失败，请重试")
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                            !isPdf && !isDocx -> {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.padding(vertical = 18.dp),
-                                ) {
-                                    Icon(Icons.Outlined.Description, null, tint = iris.hueBlue, modifier = Modifier.size(36.dp))
-                                    Text("${resource.fileType.uppercase()} 资料", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                                    Text(
-                                        "可使用系统应用打开，或下载原文件。",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = iris.grey,
-                                    )
-                                }
-                            }
-                            loading && pageBitmap == null && docxParagraphs.isEmpty() -> {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.padding(vertical = 28.dp),
-                                ) {
-                                    CircularProgressIndicator(color = iris.iris, modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
-                                    Text(
-                                        if (isDocx) "正在解析 DOCX 文档正文…" else "正在调用原生 PdfRenderer 渲染…",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = iris.grey,
-                                    )
-                                }
-                            }
-                            errorMsg != null -> {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.padding(vertical = 22.dp),
-                                ) {
-                                    Text("暂无法加载在线预览", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                                    Text(errorMsg!!, style = MaterialTheme.typography.bodySmall, color = iris.grey)
-                                }
-                            }
-                            isDocx && docxParagraphs.isNotEmpty() -> {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = 360.dp)
-                                        .verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        "DOCX 纯文本安全预览（共 ${docxParagraphs.size} 段 · 离线已缓存）",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = iris.iris,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    docxParagraphs.forEach { para ->
-                                        Text(
-                                            text = para,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = iris.ink,
-                                            lineHeight = 20.sp,
-                                        )
-                                    }
-                                }
-                            }
-                            pageBitmap != null -> {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    // 固定高度预览视口 + 翻页时保留上一帧直到新页渲染完毕，彻底消除上下页按钮跳动
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(320.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Color.White)
-                                            .pointerInput(resource.id, pageIndex) {
-                                                detectTransformGestures { _, pan, zoom, _ ->
-                                                    val nextScale = (pdfScale * zoom).coerceIn(1f, 4f)
-                                                    pdfScale = nextScale
-                                                    pdfOffset = if (nextScale <= 1.02f) Offset.Zero else pdfOffset + pan
-                                                }
-                                            }
-                                            .pointerInput(resource.id, pageIndex) {
-                                                detectTapGestures(
-                                                    onDoubleTap = {
-                                                        if (pdfScale > 1.2f) {
-                                                            pdfScale = 1f
-                                                            pdfOffset = Offset.Zero
-                                                        } else {
-                                                            pdfScale = 2.2f
-                                                        }
-                                                    },
-                                                )
-                                            },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Image(
-                                            bitmap = pageBitmap!!,
-                                            contentDescription = "${resource.title} 第 ${pageIndex + 1} 页",
-                                            contentScale = ContentScale.Fit,
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .graphicsLayer {
-                                                    scaleX = pdfScale
-                                                    scaleY = pdfScale
-                                                    translationX = pdfOffset.x
-                                                    translationY = pdfOffset.y
-                                                    alpha = if (loading) 0.55f else 1f
-                                                },
-                                        )
-                                        if (loading) {
-                                            CircularProgressIndicator(
-                                                color = iris.iris,
-                                                modifier = Modifier.size(24.dp),
-                                                strokeWidth = 2.5.dp,
-                                            )
-                                        }
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            "双指捏合或双击缩放（${(pdfScale * 100).toInt()}%）· 离线已缓存",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = iris.grey,
-                                        )
-                                        if (pdfScale > 1.05f) {
-                                            LiquidChip(text = "重置", selected = false, onClick = {
-                                                pdfScale = 1f
-                                                pdfOffset = Offset.Zero
-                                            })
-                                        }
-                                    }
-                                    if (pageCount > 1) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            LiquidButton(
-                                                text = "上一页",
-                                                onClick = changePage@{
-                                                    val target = (pageIndex - 1).coerceAtLeast(0)
-                                                    val f = cachedFile ?: return@changePage
-                                                    scope.launch {
-                                                        loading = true
-                                                        renderPdfPageBitmap(f, target)?.let {
-                                                            pageBitmap = it.first
-                                                            pageIndex = target
-                                                        }
-                                                        loading = false
-                                                    }
-                                                },
-                                                enabled = pageIndex > 0 && !loading,
-                                                primary = false,
-                                            )
-                                            Text("第 ${pageIndex + 1} / $pageCount 页", style = MaterialTheme.typography.labelMedium, color = iris.grey)
-                                            LiquidButton(
-                                                text = "下一页",
-                                                onClick = changePage@{
-                                                    val target = (pageIndex + 1).coerceAtMost(pageCount - 1)
-                                                    val f = cachedFile ?: return@changePage
-                                                    scope.launch {
-                                                        loading = true
-                                                        renderPdfPageBitmap(f, target)?.let {
-                                                            pageBitmap = it.first
-                                                            pageIndex = target
-                                                        }
-                                                        loading = false
-                                                    }
-                                                },
-                                                enabled = pageIndex < pageCount - 1 && !loading,
-                                                primary = false,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    LiquidButton(
-                        text = if (favorited) "已收藏" else "收藏",
-                        onClick = onToggleFavorite,
-                        leadingIcon = if (favorited) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                        primary = false,
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    )
-                    LiquidButton(
-                        text = "系统应用打开",
-                        onClick = {
-                            scope.launch {
-                                val file = cachedFile ?: onDownloadDocument(resource).getOrNull()
-                                if (file != null) onOpenFileWithSystem(file, resource.documentMimeType())
-                                else onOpenExternalUrl()
-                            }
-                        },
-                        primary = false,
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier.weight(1f),
-                    )
-                    LiquidButton(
-                        text = "下载",
-                        onClick = onOpenExternalUrl,
-                        leadingIcon = Icons.Outlined.Download,
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    )
-                }
-
-                if (!reportOpen) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        LiquidChip(
-                            text = "举报异常资料",
-                            selected = false,
-                            onClick = { reportOpen = true },
-                        )
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = iris.ground,
-                        border = BorderStroke(0.8.dp, iris.hairline),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Outlined.Flag, null, tint = iris.hueRose, modifier = Modifier.size(16.dp))
-                                Text("举报该资料", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                            }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf("内容失效或损坏", "侵权/整本扫描", "广告或无关内容", "涉密/违规内容").forEach { reason ->
-                                    LiquidChip(
-                                        text = reason,
-                                        selected = reportReason == reason,
-                                        onClick = { reportReason = reason },
-                                    )
-                                }
-                            }
-                            OutlinedTextField(
-                                value = reportDetail,
-                                onValueChange = { reportDetail = it.take(200) },
-                                placeholder = { Text("补充说明（选填）") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                LiquidButton(
-                                    text = "取消",
-                                    onClick = { reportOpen = false },
-                                    primary = false,
-                                    height = 36.dp,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                LiquidButton(
-                                    text = if (reporting) "提交中…" else "提交举报",
-                                    enabled = !reporting,
-                                    height = 36.dp,
-                                    accentColor = iris.hueRose,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = {
-                                        reporting = true
-                                        scope.launch {
-                                            onReport(reportReason, reportDetail)
-                                            reporting = false
-                                            reportOpen = false
-                                            reportDetail = ""
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
+            IrisIconAction(onDelete) {
+                Icon(Icons.Outlined.Close, "删除课程", tint = iris.body, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -1479,7 +1490,7 @@ private fun TargetGpaCard(
                 OutlinedTextField(
                     value = target,
                     onValueChange = onTargetChange,
-                    label = { Text("目标 GPA（5.0）") },
+                    label = { Text("目标 GPA") },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -1577,84 +1588,6 @@ private fun HubArticleDialog(
     }
 }
 
-private suspend fun extractDocxParagraphs(file: File): List<String> = withContext(Dispatchers.IO) {
-    runCatching {
-        val paragraphs = mutableListOf<String>()
-        var totalChars = 0
-        ZipInputStream(file.inputStream().buffered()).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                if (entry.name.equals("word/document.xml", ignoreCase = true)) {
-                    val factory = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }
-                    val parser = factory.newPullParser()
-                    parser.setInput(zip, "UTF-8")
-                    val current = StringBuilder()
-                    var event = parser.eventType
-                    while (event != XmlPullParser.END_DOCUMENT && paragraphs.size < 260 && totalChars < 60_000) {
-                        when (event) {
-                            XmlPullParser.START_TAG -> {
-                                when (parser.name) {
-                                    "t" -> {
-                                        val txt = parser.nextText()
-                                        if (txt.isNotEmpty()) current.append(txt)
-                                    }
-                                    "tab" -> current.append("  ")
-                                    "br" -> current.append('\n')
-                                }
-                            }
-                            XmlPullParser.END_TAG -> {
-                                if (parser.name == "p") {
-                                    val line = current.toString().trim()
-                                    if (line.isNotEmpty()) {
-                                        paragraphs.add(line)
-                                        totalChars += line.length
-                                    }
-                                    current.setLength(0)
-                                }
-                            }
-                        }
-                        event = parser.next()
-                    }
-                    break
-                }
-                zip.closeEntry()
-                entry = zip.nextEntry
-            }
-        }
-        paragraphs
-    }.getOrDefault(emptyList())
-}
-
-private suspend fun renderPdfPageBitmap(file: File, pageIndex: Int): Pair<ImageBitmap, Int>? = withContext(Dispatchers.IO) {
-    runCatching {
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).use { renderer ->
-                val count = renderer.pageCount
-                if (count <= 0) return@use null
-                val safeIndex = pageIndex.coerceIn(0, count - 1)
-                renderer.openPage(safeIndex).use { page ->
-                    val targetWidth = 1080
-                    val scale = targetWidth.toFloat() / page.width.coerceAtLeast(1)
-                    val targetHeight = (page.height * scale).toInt().coerceIn(200, 2400)
-                    val bmp = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
-                    bmp.eraseColor(AndroidColor.WHITE)
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    bmp.asImageBitmap() to count
-                }
-            }
-        }
-    }.getOrNull()
-}
-
-private fun ResourceItem.documentMimeType(): String = when (fileType.lowercase()) {
-    "pdf" -> "application/pdf"
-    "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    "zip" -> "application/zip"
-    "image" -> "image/*"
-    else -> "application/octet-stream"
-}
-
 private fun Context.openCachedDocument(file: File, mimeType: String) {
     val authority = "$packageName.fileprovider"
     runCatching {
@@ -1680,134 +1613,3 @@ private fun Context.openExternalUrl(url: String) {
         Toast.makeText(this, "未找到可打开链接的浏览器", Toast.LENGTH_SHORT).show()
     }
 }
-
-@Composable
-private fun ResourceGalleryImageItem(
-    image: ResourceImageItem,
-    filePrefix: String,
-    onSaved: (Boolean) -> Unit,
-) {
-    val iris = IrisKeepsake.palette
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var bytes by remember(image.url) { mutableStateOf<ByteArray?>(null) }
-    var bitmap by remember(image.url) { mutableStateOf<ImageBitmap?>(null) }
-    var loading by remember(image.url) { mutableStateOf(true) }
-    var saving by remember(image.url) { mutableStateOf(false) }
-
-    LaunchedEffect(image.url) {
-        loading = true
-        val data = fetchHekehuiImageBytes(image.url)
-        bytes = data
-        bitmap = data?.let { raw ->
-            withContext(Dispatchers.Default) {
-                BitmapFactory.decodeByteArray(raw, 0, raw.size)?.asImageBitmap()
-            }
-        }
-        loading = false
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        when {
-            loading -> {
-                Box(Modifier.fillMaxWidth().heightIn(min = 140.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = iris.iris, modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
-                }
-            }
-            bitmap != null -> {
-                Image(
-                    bitmap = bitmap!!,
-                    contentDescription = image.caption.ifBlank { filePrefix },
-                    contentScale = ContentScale.FillWidth,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)),
-                )
-                if (image.caption.isNotBlank()) {
-                    Text(image.caption, style = MaterialTheme.typography.labelSmall, color = iris.body)
-                }
-                LiquidButton(
-                    text = if (saving) "正在保存原图…" else "保存原图到相册",
-                    onClick = {
-                        val raw = bytes ?: return@LiquidButton
-                        saving = true
-                        scope.launch {
-                            val ok = saveImageBytesToGallery(context, raw, filePrefix)
-                            saving = false
-                            onSaved(ok)
-                        }
-                    },
-                    enabled = !saving,
-                    loading = saving,
-                    primary = false,
-                    height = 38.dp,
-                    leadingIcon = Icons.Outlined.Download,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            else -> {
-                Text("图片加载失败，可点击下方按钮在浏览器下载查看", style = MaterialTheme.typography.bodySmall, color = iris.grey)
-            }
-        }
-    }
-}
-
-private suspend fun fetchHekehuiImageBytes(rawUrl: String): ByteArray? = withContext(Dispatchers.IO) {
-    if (!HekehuiParser.isAllowedDocumentUrl(rawUrl)) return@withContext null
-    runCatching {
-        val conn = (URL(rawUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8_000
-            readTimeout = 12_000
-            instanceFollowRedirects = false
-            setRequestProperty("User-Agent", "KeXiaoMiao/1.0.0 (Android)")
-        }
-        try {
-            if (conn.responseCode !in 200..299) return@runCatching null
-            val bytes = conn.inputStream.use { it.readBytes() }
-            bytes.takeIf { it.isNotEmpty() && it.size <= 15 * 1024 * 1024 }
-        } finally {
-            conn.disconnect()
-        }
-    }.getOrNull()
-}
-
-internal suspend fun saveImageBytesToGallery(context: Context, bytes: ByteArray, rawPrefix: String): Boolean =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            val isPng = bytes.size >= 4 && bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte()
-            val isWebp = bytes.size >= 12 && bytes[0] == 'R'.code.toByte() && bytes[8] == 'W'.code.toByte()
-            val ext = when {
-                isPng -> "png"
-                isWebp -> "webp"
-                else -> "jpg"
-            }
-            val mime = when (ext) {
-                "png" -> "image/png"
-                "webp" -> "image/webp"
-                else -> "image/jpeg"
-            }
-            val safeName = rawPrefix.replace(Regex("""[^\p{L}\p{N}_-]+"""), "_").take(36).ifBlank { "kexiaomiao" }
-            val fileName = "${safeName}_${System.currentTimeMillis()}.$ext"
-            val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                put(MediaStore.Images.Media.MIME_TYPE, mime)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/科小喵")
-                    put(MediaStore.Images.Media.IS_PENDING, 1)
-                }
-            }
-            val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
-            resolver.openOutputStream(uri)?.use { out ->
-                out.write(bytes)
-                out.flush()
-            } ?: return@runCatching false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            }
-            true
-        }.getOrDefault(false)
-    }

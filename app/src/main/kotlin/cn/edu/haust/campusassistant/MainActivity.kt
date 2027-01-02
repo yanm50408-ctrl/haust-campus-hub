@@ -1,15 +1,19 @@
 package cn.edu.haust.campusassistant
 
+import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
+import cn.edu.haust.campusassistant.core.database.LaunchGuide
 import android.app.ActivityManager
 import android.app.UiModeManager
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.animation.DecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -22,14 +26,19 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.edu.haust.campusassistant.core.analytics.AnonymousDauTracker
 import cn.edu.haust.campusassistant.core.database.AppPreferencesDataStore
-import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
+import cn.edu.haust.campusassistant.core.designsystem.DevicePerformanceTier
 import cn.edu.haust.campusassistant.core.designsystem.KeXiaoMiaoTheme
+import cn.edu.haust.campusassistant.core.designsystem.SideRailPosition
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
+import cn.edu.haust.campusassistant.core.designsystem.detectDevicePerformanceTier
+import cn.edu.haust.campusassistant.core.designsystem.resolveUiPalette
+import androidx.compose.ui.graphics.toArgb
+import cn.edu.haust.campusassistant.core.designsystem.ThemeRevealController
+import cn.edu.haust.campusassistant.core.designsystem.ThemeRevealHost
 import cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode
 import cn.edu.haust.campusassistant.core.designsystem.resolveDarkTheme
-import cn.edu.haust.campusassistant.core.designsystem.resolveIrisPalette
 import cn.edu.haust.campusassistant.core.push.NativePushManager
 import cn.edu.haust.campusassistant.feature.main.MainShellScreen
-import androidx.compose.ui.graphics.toArgb
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -91,25 +100,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun requestHighestRefreshRate() {
-        runCatching {
-            val disp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) display else {
-                @Suppress("DEPRECATION")
-                windowManager.defaultDisplay
-            } ?: return
-            val cur = disp.mode ?: return
-            val best = disp.supportedModes
-                .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
-                .maxByOrNull { it.refreshRate } ?: return
-            if (best.refreshRate > cur.refreshRate + 1f && best.modeId != cur.modeId) {
-                window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
-            }
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestHighestRefreshRate()
+        installNativeSplashExitAnimation()
         systemDark = readSystemNightMode()
         registerNightModeObserver()
         AnonymousDauTracker.reportDailyActive(applicationContext, delayMs = 2_500L)
@@ -117,45 +110,56 @@ class MainActivity : ComponentActivity() {
         push.registerScreenSelfHeal()
         enableEdgeToEdge()
         val systemBars = WindowCompat.getInsetsController(window, window.decorView)
+        val defaultVisualKey = if (detectDevicePerformanceTier(applicationContext) == DevicePerformanceTier.LOW_END) {
+            "low_power"
+        } else {
+            "liquid"
+        }
+        val initialUiStyle = preferences.readCachedUiStyle()
         setContent {
             val themeMode by preferences.themeMode.collectAsStateWithLifecycle(initialValue = "system")
-            val visualModeKey by preferences.visualEffectMode.collectAsStateWithLifecycle(initialValue = "liquid")
-            val accentKey by preferences.accentPaletteMode.collectAsStateWithLifecycle(initialValue = "winter_night")
-            val onboardingDone by preferences.onboardingCompleted.collectAsStateWithLifecycle(initialValue = true)
+            val visualModeKey by preferences.visualEffectMode.collectAsStateWithLifecycle(initialValue = defaultVisualKey)
+            val guide by preferences.launchGuide.collectAsStateWithLifecycle(initialValue = null)
+            val uiStyleKey by preferences.uiStyle.collectAsStateWithLifecycle(initialValue = null)
             val visualEffectMode = VisualEffectMode.fromKey(visualModeKey)
-            val accentPaletteMode = AccentPaletteMode.fromKey(accentKey)
+            val uiStyle = uiStyleKey?.let { UiStyle.fromKey(it) } ?: initialUiStyle
+            val accent by preferences.accentPalette.collectAsStateWithLifecycle(initialValue = AccentPaletteMode.WINTER_NIGHT)
+            val sideRailPosKey by preferences.sideRailPosition.collectAsStateWithLifecycle(initialValue = SideRailPosition.LEFT.key)
+            val sideRailPosition = SideRailPosition.fromKey(sideRailPosKey)
             val darkTheme = resolveDarkTheme(themeMode, systemDark)
-            val activeGroundArgb = resolveIrisPalette(darkTheme, accentPaletteMode).ground.toArgb()
-            var forceLightStatusBarContent by androidx.compose.runtime.remember { mutableStateOf(false) }
+            val themeRevealController = androidx.compose.runtime.remember { ThemeRevealController() }
+            var winterHeroVisible by androidx.compose.runtime.remember(uiStyle) { mutableStateOf(uiStyle == UiStyle.WINTER) }
             SideEffect {
-                val statusDark = darkTheme || forceLightStatusBarContent
-                val statusStyle = if (statusDark) {
+                val barStyle = if (darkTheme) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 }
-                val navStyle = if (darkTheme) {
-                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                } else {
-                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                }
-                enableEdgeToEdge(statusBarStyle = statusStyle, navigationBarStyle = navStyle)
-                systemBars.isAppearanceLightStatusBars = !statusDark
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                systemBars.isAppearanceLightStatusBars = !darkTheme && !(uiStyle == UiStyle.WINTER && winterHeroVisible)
                 systemBars.isAppearanceLightNavigationBars = !darkTheme
-                window.decorView.setBackgroundColor(activeGroundArgb)
-            }
-            KeXiaoMiaoTheme(
-                darkTheme = darkTheme,
-                visualEffectMode = visualEffectMode,
-                accentPaletteMode = accentPaletteMode,
-            ) {
-                MainShellScreen(
-                    themeMode = themeMode,
-                    visualEffectMode = visualEffectMode,
-                    accentPaletteMode = accentPaletteMode,
-                    onboardingCompleted = onboardingDone,
-                    onForceLightStatusBarChange = { forceLightStatusBarContent = it },
+                window.decorView.setBackgroundColor(
+                    if (uiStyle == UiStyle.WINTER) resolveUiPalette(darkTheme, uiStyle, accent).ground.toArgb() else if (darkTheme) android.graphics.Color.BLACK else android.graphics.Color.parseColor("#F5F6FA")
                 )
+            }
+            // The mirror can be absent after an upgrade. Use it for the window only and
+            // wait for DataStore before mounting either home (especially the map WebView).
+            val launchGuide = guide ?: return@setContent
+            if (uiStyleKey == null) return@setContent
+            KeXiaoMiaoTheme(darkTheme = darkTheme, visualEffectMode = visualEffectMode, uiStyle = uiStyle, accent = accent) {
+                ThemeRevealHost(
+                    darkTheme = darkTheme,
+                    systemDark = systemDark,
+                    controller = themeRevealController,
+                ) {
+                    MainShellScreen(
+                        themeMode = themeMode,
+                        visualEffectMode = visualEffectMode,
+                        sideRailPosition = sideRailPosition,
+                        launchGuide = launchGuide,
+                        onWinterHeroVisibilityChange = { winterHeroVisible = it },
+                    )
+                }
             }
         }
     }
@@ -188,6 +192,39 @@ class MainActivity : ComponentActivity() {
         nightModeObserver?.let { runCatching { contentResolver.unregisterContentObserver(it) } }
         nightModeObserver = null
         super.onDestroy()
+    }
+
+    private fun installNativeSplashExitAnimation() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        runCatching {
+            splashScreen.setOnExitAnimationListener { splashView ->
+                val animatorScale = runCatching {
+                    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+                }.getOrDefault(1f)
+                if (animatorScale == 0f) {
+                    runCatching { splashView.remove() }
+                    return@setOnExitAnimationListener
+                }
+                val interp = DecelerateInterpolator()
+                runCatching {
+                    splashView.iconView?.animate()
+                        ?.scaleX(1.15f)
+                        ?.scaleY(1.15f)
+                        ?.alpha(0f)
+                        ?.setDuration(220L)
+                        ?.setInterpolator(interp)
+                        ?.start()
+                    splashView.animate()
+                        .alpha(0f)
+                        .setDuration(260L)
+                        .setInterpolator(interp)
+                        .withEndAction { runCatching { splashView.remove() } }
+                        .start()
+                }.onFailure {
+                    runCatching { splashView.remove() }
+                }
+            }
+        }
     }
 
     private fun applyExcludeFromRecents(excluded: Boolean) {

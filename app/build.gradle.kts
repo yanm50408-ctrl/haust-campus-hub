@@ -21,10 +21,7 @@ val signDebugWithRelease = providers.gradleProperty("signDebugWithRelease")
     .map { it.equals("true", ignoreCase = true) }
     .orElse(false)
     .get()
-val includeAllAbis = providers.gradleProperty("includeAllAbis")
-    .map { it.equals("true", ignoreCase = true) }
-    .orElse(false)
-    .get()
+val useReleaseSigningForDebug = signDebugWithRelease && hasReleaseKeystore
 val isTestPreviewBuild = providers.gradleProperty("testPreviewBuild")
     .map { it.equals("true", ignoreCase = true) }
     .orElse(false)
@@ -39,6 +36,14 @@ val previewKeystorePath = providers.gradleProperty("previewKeystore").orNull?.tr
 val previewKeystorePassword = providers.gradleProperty("previewKeyPassword").orNull.orEmpty()
 val previewKeyAlias = providers.gradleProperty("previewKeyAlias").orNull?.trim().orEmpty().ifEmpty { "preview" }
 val hasPreviewKeystore = isTestPreviewBuild && previewKeystorePath.isNotEmpty() && file(previewKeystorePath).exists()
+val coexistDebugBuild = providers.gradleProperty("coexistDebug")
+    .map { it.equals("true", ignoreCase = true) }
+    .orElse(!useReleaseSigningForDebug && !isHekehuiTestChannel && !isTestPreviewBuild)
+    .get()
+val includeAllAbis = providers.gradleProperty("includeAllAbis")
+    .map { it.equals("true", ignoreCase = true) }
+    .orElse(false)
+    .get()
 
 android {
     namespace = "cn.edu.haust.campusassistant"
@@ -54,16 +59,15 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = customVersionCode ?: when {
-            isHekehuiTestChannel -> 110
-            isTestPreviewBuild -> 110
-            else -> 100
+            isHekehuiTestChannel -> 111
+            isTestPreviewBuild -> 111
+            else -> 102
         }
         versionName = customVersionName ?: when {
-            isHekehuiTestChannel -> "1.0.10"
-            isTestPreviewBuild -> "1.0.10"
-            else -> "1.0.0-beta.1"
+            isHekehuiTestChannel -> "1.0.11"
+            isTestPreviewBuild -> "1.0.11"
+            else -> "1.1.0"
         }
-        manifestPlaceholders["appLabel"] = "@string/app_name"
         buildConfigField("boolean", "IS_TEST_PREVIEW", isTestPreviewBuild.toString())
         buildConfigField("boolean", "IS_HEKEHUI_TEST_CHANNEL", isHekehuiTestChannel.toString())
         buildConfigField(
@@ -103,13 +107,17 @@ android {
 
     buildTypes {
         debug {
-            if (signDebugWithRelease && (hasReleaseKeystore || hasPreviewKeystore)) {
+            if (useReleaseSigningForDebug || (signDebugWithRelease && hasPreviewKeystore)) {
                 signingConfig = signingConfigs.getByName("release")
+            }
+            if (coexistDebugBuild) {
+                applicationIdSuffix = ".debug"
+                versionNameSuffix = "-beta"
             }
             ndk {
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
-            buildConfigField("boolean", "SIGNED_WITH_RELEASE_KEY", (signDebugWithRelease && (hasReleaseKeystore || hasPreviewKeystore)).toString())
+            buildConfigField("boolean", "SIGNED_WITH_RELEASE_KEY", (useReleaseSigningForDebug || (signDebugWithRelease && hasPreviewKeystore)).toString())
         }
         release {
             if (hasReleaseKeystore || hasPreviewKeystore) {
@@ -127,6 +135,14 @@ android {
                 }
             }
             buildConfigField("boolean", "SIGNED_WITH_RELEASE_KEY", (hasReleaseKeystore || hasPreviewKeystore).toString())
+        }
+    }
+
+    sourceSets {
+        getByName("debug") {
+            if (coexistDebugBuild) {
+                res.srcDir("src/debugCoexist/res")
+            }
         }
     }
 

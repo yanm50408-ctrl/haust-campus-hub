@@ -23,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import cn.edu.haust.campusassistant.feature.focus.activeFocusMillis
 import org.junit.Test
 
 class CampusV110FeaturesTest {
@@ -45,6 +46,10 @@ class CampusV110FeaturesTest {
 
         // First-time baseline empty -> never spams alerts
         assertTrue(GradeRadarEngine.diffNewGrades(emptyMap(), listOf(g1, g2Pending)).isEmpty())
+
+        val beforeEnrollment = GradeRadarEngine.fingerprintMap(listOf(g1))
+        assertTrue(GradeRadarEngine.diffNewGrades(beforeEnrollment, listOf(g2Pending)).isEmpty())
+        assertTrue(GradeRadarEngine.diffNewGrades(beforeEnrollment, listOf(g2Pending.copy(scoreText = " "))).isEmpty())
 
         val baseline = GradeRadarEngine.fingerprintMap(listOf(g1, g2Pending))
         val alerts = GradeRadarEngine.diffNewGrades(baseline, listOf(g1, g2Published, g3New), nowMs = 1000L)
@@ -170,5 +175,13 @@ class CampusV110FeaturesTest {
         assertEquals(3, summary.streakDays)
         assertEquals("高数刷题", summary.favoriteTag)
         assertEquals(ShellRouteTarget.FOCUS, resolveShellRoute("focus"))
+    }
+
+    @Test
+    fun focusTimeCountsDelayedTicksAndExcludesPausedTime() {
+        val beforePause = activeFocusMillis(0L, 1000L, 4450L)
+        assertEquals(3450L, beforePause)
+        assertEquals(60000L, activeFocusMillis(beforePause, 10000L, 66550L))
+        assertEquals(beforePause, activeFocusMillis(beforePause, 10000L, 10L))
     }
 }

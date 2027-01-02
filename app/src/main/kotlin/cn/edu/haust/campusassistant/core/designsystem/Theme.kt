@@ -49,6 +49,7 @@ private val LightColors = lightColorScheme(
     outline = LightIrisPalette.outline,
     outlineVariant = LightIrisPalette.hairline,
     error = LightIrisPalette.hueRose,
+    onError = Color.White,
 )
 
 private val DarkColors = darkColorScheme(
@@ -72,6 +73,7 @@ private val DarkColors = darkColorScheme(
     outline = DarkIrisPalette.outline,
     outlineVariant = DarkIrisPalette.hairline,
     error = DarkIrisPalette.hueRose,
+    onError = Color.Black,
 )
 
 private fun lightColorsFor(p: IrisPalette) = lightColorScheme(
@@ -124,23 +126,24 @@ private fun darkColorsFor(p: IrisPalette) = darkColorScheme(
 fun KeXiaoMiaoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     visualEffectMode: VisualEffectMode = VisualEffectMode.LIQUID_GLASS,
-    accentPaletteMode: AccentPaletteMode = AccentPaletteMode.IRIS,
     dynamicColor: Boolean = false,
+    uiStyle: UiStyle = UiStyle.CLASSIC,
+    accent: AccentPaletteMode = AccentPaletteMode.WINTER_NIGHT,
     content: @Composable () -> Unit,
 ) {
-    val irisPalette = resolveIrisPalette(darkTheme, accentPaletteMode)
+    val irisPalette = resolveUiPalette(darkTheme, uiStyle, accent)
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        accentPaletteMode == AccentPaletteMode.IRIS -> if (darkTheme) DarkColors else LightColors
-        darkTheme -> darkColorsFor(irisPalette)
-        else -> lightColorsFor(irisPalette)
+        uiStyle == UiStyle.WINTER -> if (darkTheme) darkColorsFor(irisPalette) else lightColorsFor(irisPalette)
+        darkTheme -> DarkColors
+        else -> LightColors
     }
     val couiColors = CouiColorScheme(
         accent = irisPalette.iris,
-        onAccent = Color.White,
+        onAccent = irisPalette.iris.readableInk(),
         surface = irisPalette.card,
         container = irisPalette.card,
         onSurface = irisPalette.ink,
@@ -160,11 +163,13 @@ fun KeXiaoMiaoTheme(
         CompositionLocalProvider(
             LocalIsDarkTheme provides darkTheme,
             LocalIrisPalette provides irisPalette,
+            LocalUiStyle provides uiStyle,
+            LocalAccentPalette provides accent,
             LocalVisualEffectMode provides visualEffectMode,
             LocalCouiMaterialEnabled provides enableCouiMaterial,
             LocalOverscrollFactory provides couiOverscrollFactory,
         ) {
-            MaterialTheme(colorScheme = colorScheme, content = content)
+            MaterialTheme(colorScheme = colorScheme, typography = IrisTypography, content = content)
         }
     }
 }

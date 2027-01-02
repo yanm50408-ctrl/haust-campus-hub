@@ -1,5 +1,6 @@
 package cn.edu.haust.campusassistant.feature.profile
 
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSwitch
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -21,7 +22,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -30,7 +31,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -61,7 +65,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Launch
+import androidx.compose.material.icons.automirrored.outlined.Launch
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Verified
@@ -73,7 +77,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -90,6 +93,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -135,8 +139,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
-import kotlin.math.cos
-import kotlin.math.sin
 
 private const val RepositoryUrl = "https://github.com/asweopqvcbmbko-cmyk/kexiaomiao"
 private const val GuideUrl = "https://docs.qq.com/doc/DZlNsbmhTSXRuUURa"
@@ -147,6 +149,8 @@ internal data class ProfileUpdateState(
     val available: UpdateManifest? = null,
     val beta: Boolean = false,
     val checking: Boolean = false,
+    val preloading: Boolean = false,
+    val readyToInstall: Boolean = false,
     val installing: Boolean = false,
     val downloadProgress: Int? = null,
     val promptVisible: Boolean = false,
@@ -170,7 +174,7 @@ internal class ProfileDiagnosticLog {
     @Synchronized
     fun recordNote(tag: String, message: String) {
         if (entries.size >= 80) entries.removeFirst()
-        entries.addLast(Instant.now() to "[${tag.take(18)}] ${redactDiagnosticText(message)}")
+        entries.addLast(Instant.now() to safeEntry(tag, message))
     }
 
     @Synchronized
@@ -180,9 +184,9 @@ internal class ProfileDiagnosticLog {
     fun report(): String = buildString {
         appendLine("### 科小喵脱敏诊断报告")
         appendLine("- 应用版本：v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-        appendLine("- 运行平台：Android API ${Build.VERSION.SDK_INT} · ${Build.MANUFACTURER} ${Build.MODEL}")
+        appendLine("- 运行平台：Android API ${Build.VERSION.SDK_INT}")
         appendLine("- 生成时间：${Instant.now()}")
-        appendLine("- 隐私声明：已自动剔除学号、手机号、密码、Cookie、Token、JWT 与 URL 参数，绝不自动上传")
+        appendLine("- 隐私声明：仅保留固定事件、状态码和计数，不自动上传")
         appendLine()
         if (entries.isEmpty()) {
             appendLine("本次运行暂无异常诊断记录")
@@ -190,28 +194,46 @@ internal class ProfileDiagnosticLog {
             appendLine("#### 最近关键日志（共 ${entries.size} 条，展示最近 40 条）")
             appendLine("```text")
             entries.takeLast(40).forEach { (time, text) ->
-                appendLine("$time  ${redactDiagnosticText(text)}")
+                appendLine("$time  $text")
             }
             appendLine("```")
         }
     }
 
-    companion object {
-        private val jwtRegex = Regex("""\beyJ[\w-]+\.[\w-]+\.[\w-]+""")
-        private val urlParamRegex = Regex("""(https?://[^\s?#]+)\?[^\s"'<>]+""")
-        private val jsessionRegex = Regex(""";jsessionid=[^;\s"'<>?]+""", RegexOption.IGNORE_CASE)
-        private val cookiePairRegex = Regex("""(?i)\b(cookie|set-cookie|authorization|x-id-token|token|password|passwd|secret|api[_-]?key|ticket|stuenc)\s*[:=]\s*("[^"]*"|'[^']*'|[^;\r\n,]+)""")
-        private val emailRegex = Regex("""[\w.+-]+@[\w.-]+\.\w+""")
-        private val longDigitsRegex = Regex("""\b\d{8,}\b""")
+    // Free-form failure text, URLs and response headers must never enter the in-memory log.
+    private companion object {
+        val authMessages = setOf(
+            "startup silent relogin switching to webview",
+            "startup refresh authExpired (no pending webview)",
+            "silent relogin ok (okHttp)",
+            "silent webview skipped: no saved creds",
+            "silent relogin invalid credentials",
+            "silent relogin blocked by lockout fuse",
+            "silent relogin transient network error",
+            "silent relogin skipped (no creds or cooldown)",
+            "silent webview relogin ok",
+            "refresh silent relogin switching to webview",
+            "silent webview finish failed",
+            "silent webview failed (cookies preserved)",
+        )
+        val fitnessMessages = listOf(
+            Regex("""sync (?:start|skipped: owner=null)"""),
+            Regex("""http (?:skip no-cookie|status=[1-5][0-9]{2}|redirected-auth|error)"""),
+            Regex("""http parsed records=[0-9]{1,4} tables=[0-9]{1,2}"""),
+            Regex("""portal (?:start|finish|cas auto-redeem|auto-captured records=[0-9]{1,4})"""),
+            Regex("""portal (?:switch-route direct|blocked main)=(?:true|false)"""),
+            Regex("""portal (?:(?:ssl-)?err code=-?[0-9]{1,3}|http=[1-5][0-9]{2})"""),
+        )
 
-        fun redactDiagnosticText(raw: String): String = raw
-            .replace(jwtRegex, "[REDACTED_JWT]")
-            .replace(jsessionRegex, ";jsessionid=[REDACTED]")
-            .replace(urlParamRegex, "$1?[REDACTED]")
-            .replace(cookiePairRegex) { m -> "${m.groupValues[1]}=[REDACTED]" }
-            .replace(emailRegex, "[REDACTED_EMAIL]")
-            .replace(longDigitsRegex, "[REDACTED_ID]")
-            .take(260)
+        fun safeEntry(tag: String, message: String): String {
+            val allowed = when (tag) {
+                "sync" -> Event.entries.any { it.label == message }
+                "auth" -> message in authMessages
+                "fitness" -> fitnessMessages.any { it.matches(message) }
+                else -> false
+            }
+            return if (allowed) "[$tag] $message" else "[REDACTED]"
+        }
     }
 }
 
@@ -315,7 +337,7 @@ internal fun StorageSecurityPage(
 private val FullOriginalPrivacySections: List<Pair<String, String>> = listOf(
     "1. 本地优先与零教务中转服务器" to "科小喵是一款纯本地运行的开源校园助手。你的教务课表、考试安排、成绩与绩点、体测成绩、通知缓存、电费读数、校园卡余额与学习通待办均由本机直接与河南科技大学官方系统或超星官方接口通信，不经过开发者或任何第三方中转服务器，开发者在物理上无法接触、查看或存储你的任何校园账号与个人业务数据。",
     "2. 账号凭据本机硬件加密存储" to "当你主动勾选「保存密码」时，统一身份认证账号密码与学习通凭据仅保存在本机 Android Keystore（AES-256-GCM）硬件加密存储区中，且应用已禁用系统云备份（allowBackup=false），仅用于断网重连、应用升级后静默续登与电费认证换票。未勾选保存密码时，凭据仅用于当次登录流程，不落盘留存。",
-    "3. 联网访问范围说明" to "应用仅在必要时访问以下合法域名：学校官方教务/通知/统一认证/统一支付/体测平台（*.haust.edu.cn）、校园电控平台（17wanxiao.com）、超星学习通官方接口（*.chaoxing.com）、充电桩聚合接口（charge.qianze.top，仅使用独立匿名设备凭证，与校园账号完全隔离）、河科汇公开资料库与投稿服务（files.luoyangcampus.cn / ugc.luoyangcampus.cn，仅主动投稿时发送投稿内容）、匿名日活与功能热度统计（cloud.umami.is，不含任何学号/Cookie/设备号，可在下方随时关闭）、用户确认的 AI 服务接口，以及 GitHub / jsDelivr 公开版本更新清单。",
+    "3. 联网访问范围说明" to "应用仅在必要时访问以下合法域名：学校官方教务/通知/统一认证/统一支付/体测平台（*.haust.edu.cn）、校园电控平台（17wanxiao.com）、超星学习通官方接口（*.chaoxing.com）、充电桩聚合接口（charge.qianze.top，仅使用独立匿名设备凭证，与校园账号完全隔离）、河科汇公开资料库与投稿服务（files.luoyangcampus.cn / ugc.luoyangcampus.cn，仅主动投稿时发送投稿内容）、用户确认的 AI 服务接口，以及 GitHub / jsDelivr 公开版本更新清单。匿名日活统计默认开启，可在下方关闭。统计请求仅发送固定启动事件和应用版本到 Umami（gateway.umami.is），服务端可见网络连接的来源 IP。应用不发送校园账号、页面访问记录、搜索词或诊断日志。",
     "4. AI 对话与密钥" to "应用不收集 AI 提问和回复，不做 AI 行为统计。自定义模型密钥仅在本机加密保存，可在 AI 对话页随时删除。连接测试与对话须先确认，内容直接发送给所选服务商，对方可能计费并留存。对话不写入磁盘，离开页面后清空。",
     "5. 顺路取件码与权限最小化原则" to "应用不申请通讯录、短信、通话记录、相机或麦克风等敏感权限。顺路取件码仅在本机离线解析用户粘贴的短信或授权读取的菜鸟/淘宝取件通知，自动剔除验证码与聊天记录，绝不上传云端。定位权限仅在你主动点击地图定位或充电桩步行测距时按需请求，且绝不上传位置坐标；相册写入、通知提醒与未知来源安装权限仅在使用对应功能时按系统规范申请。",
     "6. 零错误日志自动上报" to "应用不在后台静默收集或自动上传崩溃日志与诊断信息。诊断报告已自动脱敏剔除学号、密码、Cookie、Token 与 URL 参数，仅在你主动点击复制或分享时由你决定是否发送。",
@@ -328,7 +350,7 @@ internal fun AboutAppPage(
     versionTag: String,
     termWeek: Int?,
     onReplayOnboarding: () -> Unit,
-    onPreviewNewYearSplash: () -> Unit,
+    onPreviewNewYearSplash: (() -> Unit)? = null,
     onOpenUpdate: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -336,6 +358,7 @@ internal fun AboutAppPage(
     val iris = IrisKeepsake.palette
     val services = LocalProfileServices.current
     var showPrivacyPage by rememberSaveable { mutableStateOf(false) }
+    var showSplash by rememberSaveable { mutableStateOf(false) }
     val hasNewUpdate = services.update.available != null
 
     Box(Modifier.fillMaxSize()) {
@@ -456,7 +479,10 @@ internal fun AboutAppPage(
                     HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = iris.hairline)
                     AboutActionRow(
                         title = "跨年开屏预览",
-                        onClick = onPreviewNewYearSplash,
+                        onClick = {
+                            val external = onPreviewNewYearSplash
+                            if (external != null) external() else showSplash = true
+                        },
                     )
                 }
             }
@@ -532,13 +558,13 @@ internal fun AboutAppPage(
                     IrisCard(Modifier.fillMaxWidth()) {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                             ProfileToggle(
-                                title = "匿名使用统计",
+                                title = "匿名日活统计",
                                 checked = dauEnabled,
                                 onChange = { checked ->
                                     dauEnabled = checked
                                     AnonymousDauTracker.setEnabled(context, checked)
                                 },
-                                description = "仅统计匿名日活与核心页面访问热度，绝不上传学号、姓名、Cookie 或设备硬件号；关闭后零请求。",
+                                description = "每天首次打开时向 Umami 发送启动事件和应用版本，不含校园账号、页面记录或设备编号。关闭后停止发送。",
                             )
                         }
                     }
@@ -578,6 +604,7 @@ internal fun AboutAppPage(
             }
         }
     }
+    if (showSplash) NewYearSplashOverlay(autoTriggered = false, previewMode = true) { showSplash = false }
 }
 
 @Composable
@@ -654,63 +681,6 @@ private fun ProfileCatIcon(modifier: Modifier) {
 }
 
 @Composable
-internal fun NewYearSplashOverlay(autoTriggered: Boolean = false, onDismiss: () -> Unit) {
-    var burst by remember { mutableIntStateOf(0) }
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(burst) {
-        progress.snapTo(0f)
-        progress.animateTo(1f, tween(1300))
-    }
-    Dialog(onDismissRequest = onDismiss) {
-        val shape = CouiShape(24.dp, 2.5f)
-        val gold = Color(0xFFFFD68B)
-        Box(
-            Modifier.fillMaxWidth().height(460.dp).clip(shape)
-                .background(Color.Black).border(0.75.dp, gold.copy(alpha = 0.55f), shape),
-        ) {
-            Image(
-                painterResource(R.drawable.profile_new_year_palace), null,
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(295.dp), contentScale = ContentScale.Crop,
-            )
-            Canvas(Modifier.fillMaxSize()) {
-                val fraction = progress.value
-                val origin = Offset(size.width * if (burst % 2 == 0) 0.74f else 0.27f, size.height * 0.32f)
-                for (i in 0 until 32) {
-                    val angle = i * Math.PI / 16
-                    val distance = size.width * 0.42f * fraction * (0.62f + (i % 5) * 0.08f)
-                    drawCircle(
-                        color = (if (i % 3 == 0) Color(0xFFF9778F) else gold).copy(alpha = (1f - fraction) * 0.9f),
-                        radius = (2.5f - fraction).dp.toPx(),
-                        center = origin + Offset(cos(angle).toFloat() * distance, sin(angle).toFloat() * distance),
-                    )
-                }
-            }
-            Image(
-                painterResource(R.drawable.profile_new_year_title), "2027 新年快乐",
-                Modifier.align(Alignment.TopCenter).padding(top = 48.dp).fillMaxWidth(0.8f).height(118.dp),
-                contentScale = ContentScale.Fit,
-            )
-            ProfileIconButton(Icons.Rounded.Close, "关闭跨年预览", onDismiss, Modifier.align(Alignment.TopEnd).padding(10.dp))
-            Row(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                LiquidButton(
-                    "点亮烟花", { burst++ },
-                    accentColor = Color(0xFF9A391D),
-                )
-                if (autoTriggered) {
-                    LiquidButton(
-                        "进入科小喵", onDismiss,
-                        primary = false,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUpdate: () -> Unit, onBack: () -> Unit) {
     val iris = IrisKeepsake.palette
     val runtime = LocalProfileServices.current
@@ -718,11 +688,34 @@ internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUp
     val dark = LocalIsDarkTheme.current
     var showMenu by rememberSaveable { mutableStateOf(false) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
-    BackHandler(showHistory) { showHistory = false }
+    val historyBackScope = rememberCoroutineScope()
+    val historyBackProgress = remember { Animatable(0f) }
+    PredictiveBackHandler(enabled = showHistory) { progressFlow ->
+        try {
+            progressFlow.collect { event ->
+                historyBackProgress.snapTo(event.progress.coerceIn(0f, 1f))
+            }
+            showHistory = false
+            historyBackScope.launch { historyBackProgress.snapTo(0f) }
+        } catch (_: CancellationException) {
+            historyBackScope.launch {
+                historyBackProgress.animateTo(0f, spring(dampingRatio = 0.82f, stiffness = 560f))
+            }
+        }
+    }
     AnimatedContent(
         targetState = showHistory,
         transitionSpec = { fadeIn(tween(230)) togetherWith fadeOut(tween(120)) },
         label = "发布日志切换",
+        modifier = Modifier.graphicsLayer {
+            val p = historyBackProgress.value.coerceIn(0f, 1f)
+            if (p > 0.001f) {
+                val s = 1f - p * 0.10f
+                scaleX = s
+                scaleY = s
+                translationX = p * size.width * 0.10f
+            }
+        },
     ) { history ->
         if (history) {
             ChangelogHistoryPage(runtime.includeBetaUpdates) { showHistory = false }
@@ -771,19 +764,23 @@ internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUp
                         ProfileCatIcon(Modifier.offset(y = bob.dp).size(92.dp))
                     }
                     Text("科小喵", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = iris.ink)
-                    val channelLabel = when {
+                    val channelBadge = when {
                         cn.edu.haust.campusassistant.BuildConfig.IS_TEST_PREVIEW -> "独立预览测试版（手动获取更新）"
                         cn.edu.haust.campusassistant.BuildConfig.IS_HEKEHUI_TEST_CHANNEL ->
-                            if (runtime.includeBetaUpdates) "测试版推送渠道 · 含 Beta" else "测试版推送渠道"
+                            if (runtime.includeBetaUpdates) "测试推送渠道 · 含 Beta" else "测试推送渠道"
                         else ->
                             if (runtime.includeBetaUpdates) "正式发布渠道 · 含 Beta" else "正式发布渠道"
                     }
-                    UpdateChannelBadge(channelLabel)
+                    UpdateChannelBadge(channelBadge)
                     Text("本地版本 v$versionName ($versionCode)", color = iris.ink, style = MaterialTheme.typography.titleMedium)
                     update.stable?.let {
                         val remoteLabel = if (cn.edu.haust.campusassistant.BuildConfig.IS_HEKEHUI_TEST_CHANNEL ||
                             cn.edu.haust.campusassistant.BuildConfig.IS_TEST_PREVIEW
-                        ) "远端测试版" else "远端正式版"
+                        ) {
+                            "远端测试版"
+                        } else {
+                            "远端正式版"
+                        }
                         Text("$remoteLabel v${it.versionName}", color = iris.body, style = MaterialTheme.typography.bodyMedium)
                     }
                     if (update.message != null) {
@@ -796,6 +793,11 @@ internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUp
                     if (release != null) {
                         ProfileSection {
                             ProfileSectionTitle("发现${if (update.beta) " Beta " else ""}新版 v${release.versionName}")
+                            if (update.readyToInstall) {
+                                ProfileDescription("安装包已在 Wi-Fi 下预下载并完成 SHA-256 校验，点击即可 0 秒拉起安装。")
+                            } else if (update.preloading && !update.installing) {
+                                ProfileDescription("正在 Wi-Fi 下后台预下载安装包，也可直接点击立即安装。")
+                            }
                             if (release.releaseNotes.isNotBlank()) ProfileDescription(release.releaseNotes)
                             if (update.installing) {
                                 val pct = update.downloadProgress
@@ -803,27 +805,22 @@ internal fun SoftwareUpdatePage(versionName: String, versionCode: Int, onCheckUp
                                     LinearProgressIndicator(
                                         progress = { pct / 100f },
                                         modifier = Modifier.fillMaxWidth(),
-                                        color = iris.iris,
-                                        trackColor = iris.chip,
                                     )
                                 } else {
-                                    LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = iris.iris,
-                                        trackColor = iris.chip,
-                                    )
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                 }
                             }
                             LiquidButton(
-                                if (update.installing && update.downloadProgress != null && update.downloadProgress in 1..99) {
-                                    "正在下载 ${update.downloadProgress}%"
-                                } else {
-                                    "下载并安装"
+                                text = when {
+                                    update.installing && update.readyToInstall -> "正在校验并打开安装器…"
+                                    update.installing -> "正在下载更新…"
+                                    update.readyToInstall -> "已就绪，立即安装"
+                                    else -> "下载并安装"
                                 },
-                                { runtime.onInstallUpdate(release) },
-                                Modifier.fillMaxWidth(),
+                                onClick = { runtime.onInstallUpdate(release) },
+                                modifier = Modifier.fillMaxWidth(),
                                 loading = update.installing,
-                                enabled = !update.checking,
+                                enabled = !update.checking && !update.installing,
                             )
                         }
                     }
@@ -876,9 +873,10 @@ internal fun ChangelogHistoryPage(includeBeta: Boolean, onBack: () -> Unit) {
         }
     }
     ProfileDetailPage("历史发布日志", onBack) {
+        val releasesUrl = "https://github.com/${cn.edu.haust.campusassistant.BuildConfig.UPDATE_REPO}/releases"
         LiquidButton(
-            "查看 GitHub Releases", { context.openProfileLink("$RepositoryUrl/releases") }, Modifier.fillMaxWidth(),
-            primary = false, trailingIcon = Icons.Outlined.Launch,
+            "查看 GitHub Releases", { context.openProfileLink(releasesUrl) }, Modifier.fillMaxWidth(),
+            primary = false, trailingIcon = Icons.AutoMirrored.Outlined.Launch,
         )
         val history = entries
         when {
@@ -954,7 +952,7 @@ internal fun FeedbackExchangePage(onOpenDiagnostics: () -> Unit, onBack: () -> U
                 )
             }
         }
-        LiquidButton("打开 GitHub Issues", { context.openProfileLink("$RepositoryUrl/issues") }, Modifier.fillMaxWidth(), primary = false, trailingIcon = Icons.Outlined.Launch)
+        LiquidButton("打开 GitHub Issues", { context.openProfileLink("$RepositoryUrl/issues") }, Modifier.fillMaxWidth(), primary = false, trailingIcon = Icons.AutoMirrored.Outlined.Launch)
     }
 }
 
@@ -1044,7 +1042,7 @@ internal fun SupportDeveloperPage(onBack: () -> Unit) {
         ProfileSection {
             ProfileSectionTitle("开源与社区致谢")
             ProfileDescription("感谢 COUI-Kit (MPL-2.0)、Kyant Backdrop (Apache-2.0)、SleepDown-Schedule 视觉启发、HAUST-guide 以及每一位提交适配反馈与资料的河科大同学。")
-            LiquidButton("前往 GitHub 开源仓库", { context.openProfileLink(RepositoryUrl) }, Modifier.fillMaxWidth(), primary = false, trailingIcon = Icons.Outlined.Launch)
+            LiquidButton("前往 GitHub 开源仓库", { context.openProfileLink(RepositoryUrl) }, Modifier.fillMaxWidth(), primary = false, trailingIcon = Icons.AutoMirrored.Outlined.Launch)
         }
     }
 
@@ -1166,7 +1164,7 @@ internal fun InAppWebGuidePage(onBack: () -> Unit) {
             { context.openProfileLink(GuideUrl) },
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             primary = false,
-            trailingIcon = Icons.Outlined.Launch,
+            trailingIcon = Icons.AutoMirrored.Outlined.Launch,
         )
     }
 }
@@ -1236,7 +1234,7 @@ internal fun ProfileToggle(title: String, checked: Boolean, onChange: (Boolean) 
             Text(title, style = MaterialTheme.typography.titleSmall, color = IrisKeepsake.palette.ink)
             if (description != null) ProfileDescription(description)
         }
-        Switch(checked, onChange)
+        LiquidSwitch(checked, onChange)
     }
 }
 

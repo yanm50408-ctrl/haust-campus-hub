@@ -1,18 +1,21 @@
 package cn.edu.haust.campusassistant.feature.home
 
 import android.content.Context
-import android.view.HapticFeedbackConstants
-import androidx.compose.animation.animateColorAsState
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.AlertDialog
@@ -45,18 +46,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import cn.edu.haust.campusassistant.core.designsystem.MotionBottomPanel
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,23 +76,34 @@ import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSelectionTrack
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
+import cn.edu.haust.campusassistant.core.designsystem.SleepDownMotionSpecs
+import cn.edu.haust.campusassistant.core.designsystem.irisPress
+import cn.edu.haust.campusassistant.core.designsystem.pressScale
+import cn.edu.haust.campusassistant.core.designsystem.readableInk
 import cn.edu.haust.campusassistant.core.fitness.FitnessRecords
 import cn.edu.haust.campusassistant.data.CampusSnapshot
 import cn.edu.haust.campusassistant.data.readLegacyCampusCardBalance
-import cn.edu.haust.campusassistant.feature.schedule.cleanCourseName
 import cn.edu.haust.campusassistant.feature.schedule.SchoolLocalStorage
+import cn.edu.haust.campusassistant.feature.schedule.cleanCourseName
 import cn.edu.haust.scraper.eams.CourseItem
 import cn.edu.haust.scraper.eams.PeriodSchedule
 import com.itos.coui.shape.CouiShape
-import org.json.JSONArray
 import java.time.LocalDate
 import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal data class HomePowerSummary(
     val headline: String,
     val detail: String,
     val isLow: Boolean = false,
+    val amount: String? = null,
+    val unit: String = "",
+    val roomLabel: String = "",
+    val statusLabel: String = "",
+    val progress: Float? = null,
 )
 
 internal data class HomeCardSummary(
@@ -160,6 +176,21 @@ internal fun rememberHomeSchoolData(
     )
 }
 
+private fun extractPowerRoomLabel(roomJson: String?): String {
+    val raw = roomJson?.trim().orEmpty()
+    if (raw.isEmpty()) return ""
+    return runCatching {
+        val obj = JSONObject(raw)
+        listOf(
+            obj.optString("buildingName"),
+            obj.optString("building"),
+            obj.optString("roomName"),
+            obj.optString("room"),
+            obj.optString("label"),
+        ).map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(2).joinToString(" ")
+    }.getOrDefault("")
+}
+
 private fun powerSummary(
     username: String,
     tab: HomePowerTab,
@@ -169,6 +200,8 @@ private fun powerSummary(
     val label = if (tab == HomePowerTab.AIRCON) "空调电费" else "照明电费"
     val yuan = balance?.yuan
     val kwh = balance?.kwh
+    val roomLabel = extractPowerRoomLabel(roomJson)
+    val isLow = (kwh != null && kwh <= 30.0) || (kwh == null && yuan != null && yuan <= 20.0)
     val headline = when {
         yuan != null -> "$label ${formatHomeAmount(yuan)} 元"
         kwh != null -> "${label}余量 ${formatHomeAmount(kwh)} kWh"
@@ -177,13 +210,43 @@ private fun powerSummary(
         roomJson.isBlank() -> "尚未绑定宿舍"
         else -> "${label}未同步"
     }
-    val detail = when {
-        yuan != null && kwh != null -> "上次读数 · 余 ${formatHomeAmount(kwh)} kWh"
-        yuan != null || kwh != null -> "上次读数"
-        username.isBlank() -> label
-        else -> "点击查看与绑定"
+    val amount = when {
+        yuan != null -> formatHomeAmount(yuan)
+        kwh != null -> formatHomeAmount(kwh)
+        else -> null
     }
-    return HomePowerSummary(headline, detail, isLow = kwh != null && kwh <= 30.0)
+    val unit = when {
+        yuan != null -> "元"
+        kwh != null -> "kWh"
+        else -> ""
+    }
+    val statusLabel = when {
+        amount == null -> ""
+        isLow -> "余量偏低"
+        (kwh != null && kwh >= 60.0) || (yuan != null && yuan >= 50.0) -> "余量充裕"
+        else -> "余量正常"
+    }
+    val progress = when {
+        kwh != null -> (kwh / 100.0).toFloat().coerceIn(0.06f, 1f)
+        yuan != null -> (yuan / 100.0).toFloat().coerceIn(0.06f, 1f)
+        else -> null
+    }
+    val detail = when {
+        yuan != null && kwh != null -> "上次读数 · 剩余 ${formatHomeAmount(kwh)} kWh"
+        yuan != null || kwh != null -> "上次读数 · 点击查看明细或充值"
+        username.isBlank() -> "登录教务后自动同步宿舍电费"
+        else -> "点击绑定宿舍并查询电费"
+    }
+    return HomePowerSummary(
+        headline = headline,
+        detail = detail,
+        isLow = isLow,
+        amount = amount,
+        unit = unit,
+        roomLabel = roomLabel,
+        statusLabel = statusLabel,
+        progress = progress,
+    )
 }
 
 private fun formatHomeAmount(value: Double): String = String.format(Locale.SIMPLIFIED_CHINESE, "%.1f", value)
@@ -251,55 +314,49 @@ internal fun homeRecentNotices(): List<HomeNoticePreview> {
 @Composable
 internal fun HomeDropletSwitcher(
     selectedPage: Int,
+    pagePosition: Float = selectedPage.toFloat(),
     onSelect: (Int) -> Unit,
 ) {
+    val labels = remember { listOf("常用", "工具") }
     val iris = IrisKeepsake.palette
-    val dark = LocalIsDarkTheme.current
-    val labels = listOf("常用", "工具")
-    Surface(
-        shape = CircleShape,
-        color = if (dark) iris.chip.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.055f),
-        border = BorderStroke(0.5.dp, iris.hairline),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            labels.forEachIndexed { idx, label ->
-                val active = idx == selectedPage
-                val pillWidth by animateDpAsState(
-                    targetValue = if (active) 70.dp else 56.dp,
-                    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
-                    label = "dropletWidth",
-                )
-                val bg by animateColorAsState(
-                    targetValue = if (active) iris.card else Color.Transparent,
-                    label = "dropletBg",
-                )
-                Box(
-                    modifier = Modifier
-                        .width(pillWidth)
-                        .height(28.dp)
-                        .clip(CircleShape)
-                        .background(bg)
-                        .then(
-                            if (active) Modifier.border(0.5.dp, iris.hairline, CircleShape) else Modifier,
-                        )
-                        .clickable { onSelect(idx) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (active) iris.ink else iris.grey,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+    LiquidSelectionTrack(
+        labels = labels,
+        selectedIndex = selectedPage,
+        onSelect = onSelect,
+        modifier = Modifier.width(168.dp),
+        itemHeight = 38.dp,
+        pagerPosition = pagePosition,
+    ) { index ->
+        Text(
+            labels[index],
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selectedPage == index) iris.ink else iris.grey,
+            fontWeight = if (selectedPage == index) FontWeight.SemiBold else FontWeight.Medium,
+        )
     }
+}
+
+@Composable
+internal fun Modifier.homeModuleGesture(
+    open: () -> Unit,
+    longLabel: String,
+    customize: () -> Unit,
+): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val feedback = LocalHapticFeedback.current
+    val scale = animateFloatAsState(if (pressed) 1f else 0f, SleepDownMotionSpecs.press, label = "Home card press")
+    return graphicsLayer { pressScale(scale.value, 0.024f) }.combinedClickable(
+        interactionSource = source,
+        indication = null,
+        role = Role.Button,
+        onClick = open,
+        onLongClickLabel = longLabel,
+        onLongClick = {
+            feedback.performHapticFeedback(HapticFeedbackType.LongPress)
+            customize()
+        },
+    )
 }
 
 @Composable
@@ -409,7 +466,7 @@ internal fun HomeBentoTileCard(
                         LiquidChip(text = actionLabel, selected = false, onClick = onAction)
                     }
                     entry.accessory.isNotBlank() -> {
-                        val badgeTint = if (dark) lerp(module.color, Color.White, 0.22f) else module.color
+                        val badgeTint = iris.card.readableInk(if (dark) lerp(module.color, Color.White, 0.34f) else module.color)
                         Surface(shape = CircleShape, color = module.color.copy(alpha = if (dark) 0.18f else 0.11f)) {
                             Text(
                                 text = entry.accessory,
@@ -458,7 +515,7 @@ internal fun HomeBentoTileCard(
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = iris.chip,
-                            modifier = Modifier.clickable { onQuickBuilding(b) },
+                            modifier = Modifier.irisPress({ onQuickBuilding(b) }),
                         ) {
                             Text(
                                 text = b,
@@ -499,8 +556,8 @@ internal fun HomeBentoTileCard(
 }
 
 /**
- * Apple Maps / iOS 26 soft-tinted squircle icon medallion:
- * subtle translucent category tint + hairline rim + crisp saturated vector glyph.
+ * 与「我的」页统一的无框纯净实心圆角图标风格：
+ * 去除厚重小方框边框，直接以高饱和圆角实心图标呈现，深色模式下自动提亮保证通透感。
  */
 @Composable
 internal fun HomeToolBadge(
@@ -508,38 +565,102 @@ internal fun HomeToolBadge(
     size: Dp = 44.dp,
 ) {
     val dark = LocalIsDarkTheme.current
-    val shape = CouiShape(size * 0.34f, 2.5f)
     val iconTint = if (dark) lerp(module.color, Color.White, 0.24f) else module.color
-    val bgModifier = if (dark) {
-        Modifier.background(
-            Brush.linearGradient(
-                listOf(
-                    module.color.copy(alpha = 0.24f),
-                    module.color.copy(alpha = 0.13f),
-                ),
-            ),
-        )
-    } else {
-        Modifier.background(module.color.copy(alpha = 0.12f))
-    }
     Box(
-        modifier = Modifier
-            .size(size)
-            .clip(shape)
-            .then(bgModifier)
-            .border(
-                width = 0.5.dp,
-                color = module.color.copy(alpha = if (dark) 0.26f else 0.16f),
-                shape = shape,
-            ),
+        modifier = Modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = module.icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(size * 0.50f),
+            modifier = Modifier.size((size * 0.54f).coerceIn(18.dp, 24.dp)),
         )
+    }
+}
+
+/**
+ * 分组聚合大白卡 + 组内 4 列清爽实心图标矩阵：
+ * 对齐「我的」页分组质感，告别平铺小卡片套娃与视觉割裂，一眼直达学业/生活/资讯工具。
+ */
+@Composable
+internal fun HomeToolGroupCard(
+    title: String,
+    modules: List<HomeModule>,
+    columns: Int,
+    entryOf: (HomeModule) -> HomeCardData,
+    pinnedModules: List<HomeModule>,
+    onLongClick: (HomeModule) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val iris = IrisKeepsake.palette
+    val rows = remember(modules, columns) { modules.chunked(columns.coerceAtLeast(1)) }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = iris.grey,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+        IrisCard(modifier = Modifier.fillMaxWidth(), shape = CouiShape(22.dp, 2.5f)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                rows.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        row.forEach { module ->
+                            val entry = entryOf(module)
+                            val isPinned = module in pinnedModules
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .homeModuleGesture(entry.onOpen, if (isPinned) "移出常用" else "添加到常用") {
+                                        onLongClick(module)
+                                    }
+                                    .padding(vertical = 6.dp, horizontal = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                HomeToolBadge(module, 38.dp)
+                                Text(
+                                    text = module.title,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 14.sp,
+                                    ),
+                                    fontWeight = FontWeight.Medium,
+                                    color = iris.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                )
+                                if (module == HomeModule.EXAM && entry.accessory.isNotBlank()) {
+                                    Text(
+                                        text = entry.accessory,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        color = iris.iris,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            }
+                        }
+                        repeat(columns - row.size) {
+                            Box(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -551,41 +672,31 @@ internal fun HomeToolTile(
     onLongClick: () -> Unit,
 ) {
     val iris = IrisKeepsake.palette
-    val view = LocalView.current
     IrisCard(
-        modifier = modifier.height(114.dp),
+        modifier = modifier.heightIn(min = 104.dp).homeModuleGesture(entry.onOpen, "自定义常用", onLongClick),
         shape = CouiShape(20.dp, 2.5f),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .combinedClickable(
-                    role = Role.Button,
-                    onClick = entry.onOpen,
-                    onLongClick = {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        onLongClick()
-                    },
-                    onLongClickLabel = "自定义常用",
-                )
-                .padding(vertical = 11.dp, horizontal = 8.dp),
+                .padding(vertical = 12.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
-            HomeToolBadge(module, 42.dp)
+            HomeToolBadge(module, 38.dp)
             Text(
                 text = module.title,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Medium,
                 color = iris.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
             if (entry.accessory.isNotBlank()) {
                 Text(
                     text = entry.accessory,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall,
                     color = iris.grey,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -678,139 +789,177 @@ internal fun HomePowerCard(
 ) {
     val iris = IrisKeepsake.palette
     val dark = LocalIsDarkTheme.current
-    val accent = if (summary.isLow) iris.hueRose else Color(0xFF10967D)
-    val accentText = if (dark) lerp(accent, Color.White, 0.24f) else accent
-    var swipeAccum by remember(tab) { mutableFloatStateOf(0f) }
+    val accent = if (summary.isLow) iris.hueRose else Color(0xFF00B894)
+    val accentText = iris.card.readableInk(if (dark) lerp(accent, Color.White, 0.28f) else accent)
+    val haptic = LocalHapticFeedback.current
+    val change by rememberUpdatedState(onTabChange)
+    val subLabel = if (tab == HomePowerTab.AIRCON) "空调电费" else "照明电费"
 
     IrisCard(
         modifier = modifier
             .fillMaxWidth()
             .pointerInput(tab) {
+                var distance = 0f
+                val threshold = 42.dp.toPx()
                 detectHorizontalDragGestures(
-                    onDragStart = { swipeAccum = 0f },
-                    onHorizontalDrag = { _, dragAmount -> swipeAccum += dragAmount },
+                    onDragStart = { distance = 0f },
+                    onHorizontalDrag = { _, delta -> distance += delta },
                     onDragEnd = {
-                        if (swipeAccum <= -48f && tab == HomePowerTab.AIRCON) {
-                            onTabChange(HomePowerTab.DORM)
-                        } else if (swipeAccum >= 48f && tab == HomePowerTab.DORM) {
-                            onTabChange(HomePowerTab.AIRCON)
+                        val next = when {
+                            distance <= -threshold -> HomePowerTab.DORM
+                            distance >= threshold -> HomePowerTab.AIRCON
+                            else -> tab
                         }
-                        swipeAccum = 0f
+                        if (next != tab) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            change(next)
+                        }
                     },
                 )
             },
         shape = CouiShape(22.dp, 2.5f),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // 顶行：纯净图标 + 标题/宿舍名 + 右侧紧凑小胶囊切换
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val iconShape = CouiShape(12.dp, 2.5f)
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(iconShape)
-                            .background(accent.copy(alpha = if (dark) 0.20f else 0.12f))
-                            .border(0.5.dp, accent.copy(alpha = if (dark) 0.28f else 0.18f), iconShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = HomeModule.POWER.icon,
-                            contentDescription = null,
-                            tint = accentText,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
+                HomeToolBadge(HomeModule.POWER, 28.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "宿舍电费",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = iris.ink,
+                        maxLines = 1,
+                    )
+                    if (summary.roomLabel.isNotBlank()) {
                         Text(
-                            text = "宿舍电费",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = iris.ink,
+                            summary.roomLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = iris.grey,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (summary.isLow) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(iris.hueRose.copy(alpha = if (dark) 0.20f else 0.12f))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                            ) {
-                                Text(
-                                    text = "余量偏低",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (dark) lerp(iris.hueRose, Color.White, 0.22f) else iris.hueRose,
-                                )
-                            }
-                        }
                     }
                 }
-
-                // Crisp iOS 26 segmented "空调 / 照明" pill
-                Surface(
-                    shape = CircleShape,
-                    color = if (dark) iris.chip else Color.Black.copy(alpha = 0.05f),
-                    border = BorderStroke(0.5.dp, iris.hairline),
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(iris.chip)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(2.5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        HomePowerTab.entries.forEach { item ->
-                            val selected = item == tab
-                            val pillBg by animateColorAsState(
-                                targetValue = if (selected) iris.card else Color.Transparent,
-                                label = "powerTabBg",
+                    HomePowerTab.entries.forEach { item ->
+                        val active = item == tab
+                        val itemLabel = if (item == HomePowerTab.AIRCON) "空调" else "照明"
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (active) iris.card else Color.Transparent)
+                                .clickable {
+                                    if (!active) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onTabChange(item)
+                                    }
+                                }
+                                .padding(horizontal = 11.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = itemLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (active) iris.iris else iris.grey,
+                                maxLines = 1,
                             )
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(pillBg)
-                                    .then(
-                                        if (selected) Modifier.border(0.5.dp, iris.hairline, CircleShape) else Modifier,
-                                    )
-                                    .clickable(role = Role.Tab) { onTabChange(item) }
-                                    .padding(horizontal = 11.dp, vertical = 4.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = if (item == HomePowerTab.AIRCON) "空调" else "照明",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (selected) accentText else iris.grey,
-                                    maxLines = 1,
-                                )
-                            }
                         }
                     }
                 }
             }
 
-            Text(
-                text = summary.headline,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFeatureSettings = "tnum",
-                    letterSpacing = (-0.4).sp,
-                ),
-                fontWeight = FontWeight.Bold,
-                color = if (summary.isLow) accentText else iris.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // 中段：超大等宽数字焦点 + 轻盈单位 + 状态胶囊 + 极简余量条
+            if (summary.amount != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Text(
+                                text = summary.amount,
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontSize = 32.sp,
+                                    lineHeight = 36.sp,
+                                    fontFeatureSettings = "tnum",
+                                    letterSpacing = (-0.8).sp,
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                color = if (summary.isLow) accentText else iris.ink,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = summary.unit,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = iris.grey,
+                                modifier = Modifier.padding(bottom = 4.dp),
+                            )
+                        }
+                        if (summary.statusLabel.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(accent.copy(alpha = if (dark) 0.20f else 0.12f))
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = "$subLabel · ${summary.statusLabel}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = accentText,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                    summary.progress?.let { p ->
+                        LinearProgressIndicator(
+                            progress = { p },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(CircleShape),
+                            color = accent,
+                            trackColor = iris.chip,
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = summary.headline,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = (-0.3).sp,
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = iris.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
+            // 底行：读数说明 + 滑动切换指示点
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -927,18 +1076,29 @@ internal fun HomeScheduleCard(
 internal fun HomeCampusCardDialog(
     summary: HomeCardSummary,
     onDismiss: () -> Unit,
+    source: Rect? = null,
 ) {
     val iris = IrisKeepsake.palette
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { HomeToolBadge(HomeModule.CARD, 46.dp) },
-        title = { Text("校园卡", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(summary.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = iris.ink)
-                Text(summary.detail, style = MaterialTheme.typography.bodySmall, color = iris.grey, lineHeight = 20.sp)
-            }
-        },
-        confirmButton = { LiquidButton(text = "知道了", onClick = onDismiss) },
-    )
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    MotionBottomPanel(source, onDismiss, fraction = 0.48f) { close ->
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HomeToolBadge(HomeModule.CARD, 46.dp)
+            Text("校园卡", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(summary.headline, style = MaterialTheme.typography.titleMedium, color = iris.ink)
+            Text(summary.detail, style = MaterialTheme.typography.bodySmall, color = iris.grey, lineHeight = 20.sp)
+            LiquidButton(
+                text = "打开我i科大",
+                onClick = {
+                    runCatching { uriHandler.openUri("https://i.haust.edu.cn") }
+                        .onFailure { Toast.makeText(context, "无法打开我i科大，请检查浏览器", Toast.LENGTH_SHORT).show() }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            LiquidButton(text = "关闭", onClick = close, primary = false, modifier = Modifier.fillMaxWidth())
+        }
+    }
 }

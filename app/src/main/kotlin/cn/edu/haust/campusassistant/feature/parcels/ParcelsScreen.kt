@@ -1,5 +1,6 @@
 package cn.edu.haust.campusassistant.feature.parcels
 
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSwitch
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -37,8 +38,6 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -272,13 +271,11 @@ fun ParcelsScreen(
                                     color = if (listenerGranted && captureEnabled) iris.hueTeal else iris.grey,
                                 )
                             }
-                            Switch(
+                            LiquidSwitch(
                                 checked = captureEnabled,
                                 onCheckedChange = { enabled ->
-                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                     viewModel.setCaptureEnabled(enabled)
                                 },
-                                colors = SwitchDefaults.colors(checkedTrackColor = iris.iris),
                             )
                         }
 
@@ -315,13 +312,11 @@ fun ParcelsScreen(
                                     color = iris.grey,
                                 )
                             }
-                            Switch(
+                            LiquidSwitch(
                                 checked = remindersEnabled,
                                 onCheckedChange = { enabled ->
-                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                     viewModel.setReminders(enabled)
                                 },
-                                colors = SwitchDefaults.colors(checkedTrackColor = iris.iris),
                             )
                         }
                     }

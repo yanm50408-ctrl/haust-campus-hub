@@ -42,11 +42,13 @@ class AppShortcutsTest {
                         assertEquals(route.label, xml.getAttributeResourceValue(android, "shortcutShortLabel", 0))
                     }
                     "intent" -> {
-                        val intent = Intent.parseIntent(context.resources, xml, xml)
-                        assertEquals(Intent.ACTION_VIEW, intent.action)
-                        assertEquals(ComponentName(context, MainActivity::class.java), intent.component)
-                        assertEquals(setOf(PushContract.EXTRA_ROUTE), intent.extras?.keySet())
-                        val value = requireNotNull(intent.getStringExtra(PushContract.EXTRA_ROUTE))
+                        assertEquals(Intent.ACTION_VIEW, xml.getAttributeValue(android, "action"))
+                        assertEquals(context.packageName, xml.getAttributeValue(android, "targetPackage"))
+                        assertEquals(MainActivity::class.java.name, xml.getAttributeValue(android, "targetClass"))
+                    }
+                    "extra" -> {
+                        assertEquals(PushContract.EXTRA_ROUTE, xml.getAttributeValue(android, "name"))
+                        val value = xml.getAttributeValue(android, "value")
                         assertEquals(route?.route, value)
                         routeExtras += value
                     }

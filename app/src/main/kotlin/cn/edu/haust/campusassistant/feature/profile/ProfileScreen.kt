@@ -1,34 +1,64 @@
 package cn.edu.haust.campusassistant.feature.profile
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import cn.edu.haust.campusassistant.core.designsystem.LocalAccentPalette
+import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
+import cn.edu.haust.campusassistant.feature.onboarding.PermissionPage
+import androidx.compose.ui.unit.sp
+import java.time.LocalTime
+import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
+import cn.edu.haust.campusassistant.core.designsystem.WinterSearchBar
+import cn.edu.haust.campusassistant.core.designsystem.WinterPanel
+import cn.edu.haust.campusassistant.core.designsystem.WinterIconTile
+import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
+import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.Pets
+import cn.edu.haust.campusassistant.data.CampusDirectory
+import cn.edu.haust.scraper.campusmap.MapCampusId
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalView
+import cn.edu.haust.campusassistant.core.designsystem.LocalThemeRevealController
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import cn.edu.haust.campusassistant.core.designsystem.LocalMiuixNavBackdrop
+import cn.edu.haust.campusassistant.core.designsystem.MiuixNavBackdropState
+import cn.edu.haust.campusassistant.core.designsystem.MiuixNavSpecs
+import cn.edu.haust.campusassistant.core.designsystem.computeMiuixSlideFrame
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Alarm
@@ -38,14 +68,11 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.ElectricBolt
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -55,24 +82,24 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.outlined.Search
+import cn.edu.haust.campusassistant.core.designsystem.MotionBottomPanel
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -89,7 +116,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import cn.edu.haust.campusassistant.BuildConfig
 import cn.edu.haust.campusassistant.core.database.AppSettings
-import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
+import cn.edu.haust.campusassistant.core.designsystem.LocalUiStyle
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
 import cn.edu.haust.campusassistant.core.designsystem.AmbientGlassBackground
 import cn.edu.haust.campusassistant.core.designsystem.FluidSubpageOverlay
 import cn.edu.haust.campusassistant.core.designsystem.IosDivider
@@ -100,29 +130,20 @@ import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
+import cn.edu.haust.campusassistant.core.designsystem.rememberLazyListCollapseProgress
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
+import cn.edu.haust.campusassistant.core.designsystem.LocalAdaptiveLayout
 import cn.edu.haust.campusassistant.core.designsystem.LocalLiquidBackdrop
+import cn.edu.haust.campusassistant.core.designsystem.SideRailPosition
 import cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode
-import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
-import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
-import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
-import cn.edu.haust.campusassistant.core.designsystem.WinterIconTile
-import cn.edu.haust.campusassistant.core.designsystem.WinterPageHeader
-import cn.edu.haust.campusassistant.core.designsystem.WinterPanel
-import cn.edu.haust.campusassistant.core.designsystem.WinterSearchBar
 import cn.edu.haust.campusassistant.core.designsystem.rememberOpticalBackdrop
-import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
 import cn.edu.haust.campusassistant.core.network.RouteMode
-import cn.edu.haust.campusassistant.data.CampusDirectory
 import cn.edu.haust.campusassistant.data.CampusSnapshot
-import cn.edu.haust.scraper.campusmap.MapCampusId
-import java.time.LocalTime
-import androidx.compose.ui.unit.sp
 import com.itos.coui.shape.CouiShape
 import com.kyant.backdrop.backdrops.layerBackdrop
 
 enum class ProfileModal {
-    ACCOUNT, THEME, CAMPUS, PUSH, NETWORK, ABOUT, COURSE_ALARM, DDL, TERM_REPORT, WIDGETS, CHARGER_DEVICE, SUPPORT, FEEDBACK, GUIDE, UPDATE,
+    ACCOUNT, CAMPUS, THEME, PUSH, NETWORK, PERMISSIONS, ABOUT, COURSE_ALARM, DDL, TERM_REPORT, WIDGETS, CHARGER_DEVICE, SUPPORT, FEEDBACK, GUIDE, UPDATE,
 }
 
 private enum class ProfileGroup(val title: String) {
@@ -163,16 +184,19 @@ fun ProfileScreen(
     bottomPadding: Dp,
     themeMode: String,
     visualEffectMode: VisualEffectMode = VisualEffectMode.LIQUID_GLASS,
-    accentPaletteMode: AccentPaletteMode = AccentPaletteMode.WINTER_NIGHT,
+    sideRailPosition: SideRailPosition = SideRailPosition.LEFT,
     selectedCampus: MapCampusId = MapCampusId.XIYUAN,
     onSelectCampus: (MapCampusId) -> Unit = {},
     floatingCatVisible: Boolean = true,
     onToggleFloatingCat: (() -> Unit)? = null,
+    onOpenFocus: (() -> Unit)? = null,
     onThemeModeChange: (String) -> Unit,
     onVisualEffectModeChange: (VisualEffectMode) -> Unit = {},
-    onAccentPaletteModeChange: (AccentPaletteMode) -> Unit = {},
+    onSideRailPositionChange: (SideRailPosition) -> Unit = {},
+    onUiStyleChange: (UiStyle) -> Unit = {},
+    onAccentChange: (AccentPaletteMode) -> Unit = {},
     onReplayOnboarding: () -> Unit = {},
-    onPreviewNewYearSplash: () -> Unit = {},
+    onPreviewNewYearSplash: (() -> Unit)? = null,
     onLogin: () -> Unit,
     onSwitch: () -> Unit,
     onLogout: () -> Unit,
@@ -190,6 +214,7 @@ fun ProfileScreen(
     onDetailVisibilityChange: (Boolean) -> Unit = {},
     detailBackEnabled: Boolean = true,
 ) {
+    val uiStyle = LocalUiStyle.current
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val iris = IrisKeepsake.palette
@@ -223,10 +248,12 @@ fun ProfileScreen(
         if (activeModal == ProfileModal.ACCOUNT) activeModal = null
     }
     val showDetail = when (activeModal) {
-        ProfileModal.NETWORK, ProfileModal.PUSH, ProfileModal.WIDGETS, ProfileModal.CHARGER_DEVICE,
+        ProfileModal.PERMISSIONS, ProfileModal.NETWORK, ProfileModal.PUSH, ProfileModal.WIDGETS, ProfileModal.CHARGER_DEVICE,
         ProfileModal.SUPPORT, ProfileModal.FEEDBACK, ProfileModal.GUIDE, ProfileModal.UPDATE, ProfileModal.ABOUT -> true
         else -> false
     }
+    val adaptive = LocalAdaptiveLayout.current
+    val splitPane = adaptive.isExpanded
     var lastDetailModal by rememberSaveable { mutableStateOf<ProfileModal?>(null) }
     LaunchedEffect(activeModal, showDetail) {
         if (showDetail && activeModal != null) {
@@ -234,7 +261,8 @@ fun ProfileScreen(
         }
     }
     val reportDetailVisibility by rememberUpdatedState(onDetailVisibilityChange)
-    LaunchedEffect(showDetail) { reportDetailVisibility(showDetail) }
+    // 宽屏双栏模式下不遮盖左侧悬浮导航栏，仅单栏手机模式弹出全屏详情时隐藏底栏
+    LaunchedEffect(showDetail, splitPane) { reportDetailVisibility(showDetail && !splitPane) }
     DisposableEffect(Unit) {
         onDispose { reportDetailVisibility(false) }
     }
@@ -272,14 +300,19 @@ fun ProfileScreen(
                 syncing = services.refreshing,
             ),
             ProfileRowModel(
+                ProfileGroup.ACCOUNT, "权限管理", Icons.Rounded.Shield, Color(0xFF4285F4),
+                onClick = { open(ProfileModal.PERMISSIONS) },
+                keywords = "授权 位置 定位 通知 取件 闹钟 锁屏 实况 电池 后台 勿扰 安装",
+            ),
+            ProfileRowModel(
                 ProfileGroup.ACCOUNT, "存储与安全", Icons.Rounded.Shield, Color(0xFF0EA5E9),
                 onClick = { open(ProfileModal.NETWORK) }, value = "缓存与凭据",
                 keywords = "隐私 密码 线路 清除 会话",
             ),
             ProfileRowModel(
                 ProfileGroup.PREFERENCES, "外观主题", Icons.Rounded.Palette, Color(0xFFF59E0B),
-                onClick = { open(ProfileModal.THEME) }, value = appearance.label,
-                keywords = "跟随系统 浅色模式 深色纯黑 液态玻璃 凝光流光 低功耗",
+                onClick = { open(ProfileModal.THEME) }, value = "${uiStyle.title} · ${appearance.label}",
+                keywords = "界面风格 经典 UI 冬夜 跟随系统 浅色模式 深色纯黑 液态玻璃 凝光流光 低功耗",
             ),
             ProfileRowModel(
                 ProfileGroup.PREFERENCES, "默认校区", Icons.Rounded.LocationCity, Color(0xFF10B981),
@@ -301,13 +334,26 @@ fun ProfileScreen(
                 keywords = "小猫 科小喵 AI 悬浮 精灵 气泡 助手",
             ),
             ProfileRowModel(
+                ProfileGroup.PREFERENCES, "自习专注", Icons.Rounded.Timer, Color(0xFF6366F1),
+                onClick = { onOpenFocus?.invoke() },
+                keywords = "番茄钟 白噪音 自习 专注",
+            ),
+            ProfileRowModel(
                 ProfileGroup.PREFERENCES, "推送与提醒", Icons.Rounded.Notifications, Color(0xFFEF4444),
                 onClick = { open(ProfileModal.PUSH) },
-                keywords = "通知 课程实况窗 课前提醒 勿扰 考试 3h DDL 学习通",
+                keywords = "通知 课程实况窗 课前提醒 勿扰",
             ),
             ProfileRowModel(
                 ProfileGroup.PREFERENCES, "真响铃闹钟", Icons.Rounded.Alarm, Color(0xFF3B82F6),
                 onClick = { open(ProfileModal.COURSE_ALARM) }, keywords = "课表 铃声",
+            ),
+            ProfileRowModel(
+                ProfileGroup.PREFERENCES, "学习通 3h DDL", Icons.Rounded.Warning, Color(0xFFF97316),
+                onClick = { open(ProfileModal.DDL) }, keywords = "超星 截止 作业 强提醒",
+            ),
+            ProfileRowModel(
+                ProfileGroup.CAMPUS, "学期小报告", Icons.Rounded.BarChart, Color(0xFF8B5CF6),
+                onClick = { open(ProfileModal.TERM_REPORT) }, value = "本机足迹", keywords = "统计 总结",
             ),
             ProfileRowModel(
                 ProfileGroup.CAMPUS, "桌面小组件", Icons.Rounded.Dashboard, Color(0xFF1E88E5),
@@ -344,102 +390,10 @@ fun ProfileScreen(
         val filteredRows = rows.filter { it.matches(terms) }
         val rowsByGroup = filteredRows.groupBy(ProfileRowModel::group)
         val showBrand = terms.all { "科小喵 关于应用 隐私 开源许可 新手引导 $versionTag".contains(it, ignoreCase = true) }
-        val campusLabel = if (selectedCampus == MapCampusId.XIYUAN) "西苑校区" else "开元校区"
-        val hour = LocalTime.now().hour
-        val greeting = when (hour) {
-            in 5..10 -> "早上好"
-            in 11..13 -> "中午好"
-            in 14..18 -> "下午好"
-            else -> "晚上好"
-        }
-        val greetingName = studentName ?: "同学"
-        val bannerEyebrow = "科小喵 · $versionTag"
-        val bannerSub = buildString {
-            append("河南科技大学 · ")
-            append(campusLabel)
-            if (signedIn) append(" · ${data.username}") else append(" · 点击查看关于")
-        }
 
-        Column(Modifier.fillMaxSize().background(iris.ground)) {
-            WinterPageHeader(
-                title = "我的",
-                actions = {
-                    WinterCircleIconButton(
-                        icon = if (searchOpen) Icons.Rounded.Close else Icons.Outlined.Search,
-                        contentDescription = if (searchOpen) "收起搜索" else "搜索设置项",
-                        active = searchOpen || searchQuery.isNotEmpty(),
-                        onClick = {
-                            if (searchOpen) {
-                                searchQuery = ""
-                                focus.clearFocus()
-                            }
-                            searchOpen = !searchOpen
-                        },
-                    )
-                },
-            )
-            AnimatedVisibility(
-                visible = searchOpen || searchQuery.isNotEmpty(),
-                enter = expandVertically(),
-                exit = shrinkVertically(),
-            ) {
-                WinterSearchBar(
-                    query = searchQuery,
-                    onQueryChange = {
-                        searchQuery = it
-                        listState.requestScrollToItem(0)
-                    },
-                    placeholder = "搜索设置项（外观、闹钟、校区、更新…）",
-                    modifier = Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp),
-                )
-            }
-
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                state = listState,
-                contentPadding = PaddingValues(
-                    start = 18.dp,
-                    top = 2.dp,
-                    end = 18.dp,
-                    bottom = bottomPadding + 20.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (showBrand) {
-                    item(key = "app_identity") {
-                        WinterCatHeroBanner(
-                            scene = WinterCatScene.PROFILE,
-                            eyebrow = bannerEyebrow,
-                            showAppIcon = true,
-                            headline = "$greeting，$greetingName",
-                            subtitle = bannerSub,
-                            minHeight = 152.dp,
-                            onClick = { open(ProfileModal.ABOUT) },
-                        )
-                    }
-                }
-                ProfileGroup.entries.forEach { group ->
-                    val groupRows = rowsByGroup[group].orEmpty()
-                    if (groupRows.isNotEmpty()) {
-                        item(key = group.name) { ProfileGroupCard(group.title, groupRows) }
-                    }
-                }
-                if (filteredRows.isEmpty() && !showBrand) {
-                    item {
-                        Text("没有匹配的设置项", style = MaterialTheme.typography.bodyMedium, color = iris.grey)
-                    }
-                }
-            }
-        }
-
-        FluidSubpageOverlay(
-            visible = showDetail,
-            onDismiss = closeDetail,
-            enableEdgeSwipeBack = true,
-            backEnabled = showDetail && detailBackEnabled && !accountActionsOpen,
-        ) {
-            AmbientGlassBackground {
-                when (lastDetailModal) {
+        val renderDetailContent: @Composable (ProfileModal, () -> Unit) -> Unit = { modal, onDetailBack ->
+            AmbientGlassBackground(recordBackdrop = false) {
+                when (modal) {
                     ProfileModal.NETWORK -> CompositionLocalProvider(
                         LocalProfileServices provides services.copy(
                             onManageSchoolAccount = if (signedIn) ({ manageSchoolAccount = true }) else null,
@@ -454,9 +408,10 @@ fun ProfileScreen(
                             onClearCache = services.onClearCache ?: { context.profileToast("暂时无法清除本地业务缓存") },
                             onLogoutChaoxing = services.onLogoutChaoxing ?: { context.profileToast("暂时无法退出学习通会话") },
                             onClearAllCredentials = services.onClearAllCredentials ?: { context.profileToast("暂时无法清除登录凭据") },
-                            onBack = closeDetail,
+                            onBack = onDetailBack,
                         )
                     }
+                    ProfileModal.PERMISSIONS -> PermissionPage(onClose = onDetailBack)
                     ProfileModal.PUSH -> PushRemindersPage(
                         liveEnabled = settings.liveCourseEnabled,
                         leadMinutes = settings.remindLeadMinutes,
@@ -464,24 +419,24 @@ fun ProfileScreen(
                         onLeadChange = onLeadChange,
                         onTestAlarm = onTestAlarm,
                         onLivePreview = onLivePreview,
-                        onBack = closeDetail,
+                        onBack = onDetailBack,
                     )
-                    ProfileModal.WIDGETS -> WidgetsConfigPage(onBack = closeDetail)
-                    ProfileModal.CHARGER_DEVICE -> ChargerDeviceStatusPage(onBack = closeDetail)
-                    ProfileModal.SUPPORT -> SupportDeveloperPage(onBack = closeDetail)
-                    ProfileModal.FEEDBACK -> FeedbackExchangePage(onOpenDiagnostics = onDiagnostics, onBack = closeDetail)
-                    ProfileModal.GUIDE -> InAppWebGuidePage(onBack = closeDetail)
+                    ProfileModal.WIDGETS -> WidgetsConfigPage(onBack = onDetailBack)
+                    ProfileModal.CHARGER_DEVICE -> ChargerDeviceStatusPage(onBack = onDetailBack)
+                    ProfileModal.SUPPORT -> SupportDeveloperPage(onBack = onDetailBack)
+                    ProfileModal.FEEDBACK -> FeedbackExchangePage(onOpenDiagnostics = onDiagnostics, onBack = onDetailBack)
+                    ProfileModal.GUIDE -> InAppWebGuidePage(onBack = onDetailBack)
                     ProfileModal.UPDATE -> SoftwareUpdatePage(
                         versionName = BuildConfig.VERSION_NAME,
                         versionCode = BuildConfig.VERSION_CODE,
                         onCheckUpdate = onCheckUpdate,
-                        onBack = closeDetail,
+                        onBack = onDetailBack,
                     )
                     ProfileModal.ABOUT -> AboutAppPage(
                         versionTag = versionTag,
                         termWeek = services.termWeek,
                         onReplayOnboarding = {
-                            closeDetail()
+                            onDetailBack()
                             onReplayOnboarding()
                         },
                         onPreviewNewYearSplash = onPreviewNewYearSplash,
@@ -489,16 +444,173 @@ fun ProfileScreen(
                             updateOpenedFromAbout = true
                             open(ProfileModal.UPDATE)
                         },
-                        onBack = closeDetail,
+                        onBack = onDetailBack,
                     )
                     else -> Unit
+                }
+            }
+        }
+
+        val masterList: @Composable (Modifier) -> Unit = { listModifier ->
+            val headerCollapse = rememberLazyListCollapseProgress(listState)
+            LiquidDetailScaffold(
+                title = "我的",
+                winterHeader = uiStyle == UiStyle.WINTER,
+                actions = {
+                    if (uiStyle == UiStyle.WINTER) WinterCircleIconButton(
+                        icon = if (searchOpen || searchQuery.isNotEmpty()) Icons.Rounded.Close else Icons.Outlined.Search,
+                        contentDescription = if (searchOpen || searchQuery.isNotEmpty()) "收起搜索" else "搜索设置项",
+                        active = searchOpen || searchQuery.isNotEmpty(),
+                        onClick = {
+                            searchOpen = !searchOpen && searchQuery.isEmpty()
+                            if (!searchOpen) {
+                                searchQuery = ""
+                                focus.clearFocus()
+                                listState.requestScrollToItem(0)
+                            }
+                        },
+                    )
+                },
+                titleStyle = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                scrollCollapseProgress = { headerCollapse.value },
+                modifier = listModifier.background(iris.ground),
+                headerExtra = {
+                    if (uiStyle != UiStyle.WINTER || searchOpen || searchQuery.isNotEmpty()) {
+                        WinterSearchBar(
+                            query = searchQuery,
+                            onQueryChange = {
+                                searchQuery = it
+                                listState.requestScrollToItem(0)
+                            },
+                            placeholder = if (uiStyle == UiStyle.WINTER) "搜索设置项（外观、闹钟、校区、更新…）" else "搜索设置项",
+                            accessibilityLabel = "搜索设置项",
+                        )
+                    }
+                },
+            ) { headerInsets ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding = PaddingValues(
+                        start = IrisDimens.SidePadding,
+                        top = headerInsets.calculateTopPadding() + 8.dp,
+                        end = IrisDimens.SidePadding,
+                        bottom = bottomPadding + 16.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (showBrand) {
+                        item(key = "app_identity") {
+                            if (uiStyle == UiStyle.WINTER) {
+                                val campusLabel = if (selectedCampus == MapCampusId.XIYUAN) "西苑校区" else "开元校区"
+                                val hour = LocalTime.now().hour
+                                val greeting = when (hour) {
+                                    in 5..10 -> "早上好"
+                                    in 11..13 -> "中午好"
+                                    in 14..18 -> "下午好"
+                                    else -> "晚上好"
+                                }
+                                val greetingName = studentName ?: "同学"
+                                WinterCatHeroBanner(
+                                    scene = WinterCatScene.PROFILE,
+                                    eyebrow = "科小喵 · $versionTag",
+                                    showAppIcon = true,
+                                    headline = "$greeting，$greetingName",
+                                    subtitle = "河南科技大学 · $campusLabel",
+                                    minHeight = 140.dp,
+                                    onClick = { open(ProfileModal.ABOUT) },
+                                )
+                            } else ProfileBrandCard(versionTag, onClick = { open(ProfileModal.ABOUT) })
+                        }
+                    }
+                    ProfileGroup.entries.forEach { group ->
+                        val rowsInGroup = rowsByGroup[group].orEmpty()
+                        if (rowsInGroup.isNotEmpty()) {
+                            item(key = group.name) { ProfileGroupCard(group.title, rowsInGroup) }
+                        }
+                    }
+                    if (filteredRows.isEmpty() && !showBrand) {
+                        item {
+                            Text("没有匹配的设置项", style = MaterialTheme.typography.bodyMedium, color = iris.grey)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (splitPane) {
+            val masterWidth by animateDpAsState(
+                targetValue = 356.dp + adaptive.contentStartInset,
+                animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+                label = "profileMasterW",
+            )
+            val detailEndPad by animateDpAsState(
+                targetValue = adaptive.contentEndInset,
+                animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+                label = "profileDetailEndPad",
+            )
+            Row(Modifier.fillMaxSize().background(iris.ground)) {
+                // 左侧设置栏（左手侧栏时自动避让，收起时顺滑归零）
+                Box(Modifier.width(masterWidth.coerceAtLeast(320.dp)).fillMaxHeight()) {
+                    CompositionLocalProvider(
+                        LocalAdaptiveLayout provides adaptive.copy(
+                            sideRailPosition = SideRailPosition.LEFT,
+                            sideRailCollapsed = adaptive.sideRailCollapsed || adaptive.sideRailPosition == SideRailPosition.RIGHT,
+                        ),
+                    ) {
+                        masterList(Modifier.fillMaxSize())
+                    }
+                }
+                Box(Modifier.width(0.5.dp).fillMaxHeight().background(iris.hairline))
+                // 右侧详情面板（实时切换，右手侧栏时自动避让右缘）
+                Box(Modifier.weight(1f).fillMaxHeight().padding(end = detailEndPad.coerceAtLeast(0.dp))) {
+                    CompositionLocalProvider(LocalAdaptiveLayout provides adaptive.copy(isTablet = false, isExpanded = false)) {
+                        renderDetailContent(lastDetailModal ?: ProfileModal.ABOUT) {
+                            activeModal = ProfileModal.ABOUT
+                            lastDetailModal = ProfileModal.ABOUT
+                        }
+                    }
+                }
+            }
+        } else {
+            val profileBackdropState = remember { MiuixNavBackdropState() }
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val frame = computeMiuixSlideFrame(
+                                depth = profileBackdropState.coverage,
+                                widthPx = size.width,
+                                rtl = isRtl,
+                                dimAmount = MiuixNavSpecs.DIM_AMOUNT,
+                            )
+                            translationX = frame.coveredTranslationX
+                            translationY = 0f
+                            scaleX = 1f
+                            scaleY = 1f
+                            alpha = frame.coveredAlpha
+                        },
+                ) {
+                    masterList(Modifier.fillMaxSize())
+                }
+                CompositionLocalProvider(LocalMiuixNavBackdrop provides profileBackdropState) {
+                    FluidSubpageOverlay(
+                        visible = showDetail,
+                        onDismiss = closeDetail,
+                        enableEdgeSwipeBack = true,
+                        backEnabled = showDetail && detailBackEnabled && !accountActionsOpen,
+                    ) {
+                        lastDetailModal?.let { renderDetailContent(it, closeDetail) }
+                    }
                 }
             }
         }
     }
 
     when (activeModal) {
-        ProfileModal.THEME -> ProfileSheet(onDismiss = closeSheet) {
+        ProfileModal.THEME -> ProfileSheet(onDismiss = closeSheet) { close ->
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -510,9 +622,27 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                LiquidCircleButton(onClick = closeSheet, contentDescription = "关闭", size = 44.dp) {
+                LiquidCircleButton(onClick = close, contentDescription = "关闭", size = 44.dp) {
                     Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.align(Alignment.Center), tint = iris.ink)
                 }
+            }
+            ProfileSettingCard {
+                Text("界面风格", style = MaterialTheme.typography.titleSmall, color = iris.body)
+                LiquidSegmentedControl(
+                    items = UiStyle.entries.map { it.title },
+                    selectedIndex = uiStyle.ordinal,
+                    onSelect = { onUiStyleChange(UiStyle.entries[it]) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (uiStyle == UiStyle.WINTER) ProfileSettingCard {
+                Text("主题配色", style = MaterialTheme.typography.titleSmall, color = iris.body)
+                LiquidSegmentedControl(
+                    items = AccentPaletteMode.entries.map { it.title },
+                    selectedIndex = LocalAccentPalette.current.ordinal,
+                    onSelect = { onAccentChange(AccentPaletteMode.entries[it]) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             ProfileSettingCard {
                 ProfileAppearanceCards(appearance, onThemeModeChange)
@@ -525,20 +655,18 @@ fun ProfileScreen(
                     onSelect = { onVisualEffectModeChange(VisualEffectMode.entries[it]) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(visualEffectMode.subtitle, style = MaterialTheme.typography.bodySmall, color = iris.grey)
             }
             ProfileSettingCard {
-                Text("主题配色", style = MaterialTheme.typography.titleSmall, color = iris.body)
+                Text("平板侧边栏位置", style = MaterialTheme.typography.titleSmall, color = iris.body)
                 LiquidSegmentedControl(
-                    items = AccentPaletteMode.entries.map { it.title },
-                    selectedIndex = accentPaletteMode.ordinal,
-                    onSelect = { onAccentPaletteModeChange(AccentPaletteMode.entries[it]) },
+                    items = SideRailPosition.entries.map { it.label },
+                    selectedIndex = sideRailPosition.ordinal,
+                    onSelect = { onSideRailPositionChange(SideRailPosition.entries[it]) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(accentPaletteMode.subtitle, style = MaterialTheme.typography.bodySmall, color = iris.grey)
             }
         }
-        ProfileModal.CAMPUS -> ProfileSheet(onDismiss = closeSheet) {
+        ProfileModal.CAMPUS -> ProfileSheet(onDismiss = closeSheet, fraction = 0.52f) { close ->
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -550,15 +678,10 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                LiquidCircleButton(onClick = closeSheet, contentDescription = "关闭", size = 44.dp) {
+                LiquidCircleButton(onClick = close, contentDescription = "关闭", size = 44.dp) {
                     Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.align(Alignment.Center), tint = iris.ink)
                 }
             }
-            Text(
-                "切换后将联动首页导览、3D 地图、空教室、充电桩、今天吃啥、取件码、电费选楼与校园消息。",
-                style = MaterialTheme.typography.bodySmall,
-                color = iris.grey,
-            )
             listOf(MapCampusId.XIYUAN, MapCampusId.KAIYUAN).forEach { campusItem ->
                 val profile = CampusDirectory.profile(campusItem)
                 val active = campusItem == selectedCampus
@@ -574,7 +697,7 @@ fun ProfileScreen(
                             closeSheet()
                         }
                         .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -596,9 +719,7 @@ fun ProfileScreen(
                             )
                         }
                     }
-                    Text("片区：${profile.zoneSummary}", style = MaterialTheme.typography.bodySmall, color = iris.body)
-                    Text("教学：${profile.teachingBuildingsSummary}", style = MaterialTheme.typography.bodySmall, color = iris.grey)
-                    Text("餐饮：${profile.diningSummary}", style = MaterialTheme.typography.bodySmall, color = iris.grey)
+                    Text(profile.zoneSummary, style = MaterialTheme.typography.bodySmall, color = iris.grey)
                 }
             }
         }
@@ -609,7 +730,7 @@ fun ProfileScreen(
     }
 
     if (accountActionsOpen) {
-        ProfileSheet(onDismiss = closeAccountActions) {
+        ProfileSheet(onDismiss = closeAccountActions, fraction = 0.53f) { _ ->
             Text("教务账号", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (signedIn) {
                 Text(
@@ -712,16 +833,11 @@ fun ProfileScreen(
 @Composable
 private fun ProfileSheet(
     onDismiss: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+    fraction: Float = 0.82f,
+    content: @Composable ColumnScope.(() -> Unit) -> Unit,
 ) {
     val iris = IrisKeepsake.palette
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = iris.ground,
-        contentColor = iris.ink,
-        shape = CouiShape(26.dp, 2.5f),
-    ) {
+    MotionBottomPanel(source = null, onDismiss = onDismiss, fraction = fraction) { close ->
         val backdrop = rememberOpticalBackdrop()
         Box(Modifier.fillMaxWidth()) {
             Box(
@@ -734,15 +850,14 @@ private fun ProfileSheet(
                     modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                         .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
-                    content = content,
-                )
+                ) { content(close) }
             }
         }
     }
 }
 
 @Composable
-private fun ProfileGroupCard(title: String, rows: List<ProfileRowModel>) {
+private fun WinterProfileGroupCard(title: String, rows: List<ProfileRowModel>) {
     val iris = IrisKeepsake.palette
     val colors = rememberWinterColors()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -811,19 +926,127 @@ private fun ProfileGroupCard(title: String, rows: List<ProfileRowModel>) {
 }
 
 @Composable
+private fun ProfileGroupCard(title: String, rows: List<ProfileRowModel>) {
+    if (LocalUiStyle.current == UiStyle.WINTER) {
+        WinterProfileGroupCard(title, rows)
+        return
+    }
+    val iris = IrisKeepsake.palette
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        IosSectionHeader(title, modifier = Modifier.semantics { heading() })
+        IrisCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                rows.forEachIndexed { index, row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .clickable(role = Role.Button, onClick = row.onClick)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        // 1:1 SleepDown 设置页轻量彩色矢量图标（无厚重方块底衬，清透统一）
+                        Box(
+                            modifier = Modifier.size(26.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = row.icon,
+                                contentDescription = null,
+                                tint = row.badgeBg,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                row.title,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = iris.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        row.value?.let {
+                            Text(
+                                it,
+                                modifier = Modifier.widthIn(max = 128.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = iris.grey,
+                                textAlign = TextAlign.End,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (row.syncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(17.dp),
+                                color = iris.iris,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = iris.faint, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    if (index < rows.lastIndex) {
+                        IosDivider(startIndent = 58.dp, endIndent = 0.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ProfileAppearanceCards(selected: ProfileAppearance, onSelect: (String) -> Unit) {
     val iris = IrisKeepsake.palette
     val shape = CouiShape(14.dp, 2.5f)
+    val revealController = LocalThemeRevealController.current
+    val view = LocalView.current
+    val locationBuffer = remember { IntArray(2) }
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ProfileAppearance.entries.forEach { appearance ->
             val active = appearance == selected
             val color = if (active) iris.iris else iris.ink
+            var cardRootOrigin by remember { mutableStateOf(Offset.Zero) }
+            var cardCenterOffset by remember { mutableStateOf(Offset.Zero) }
+            var lastTapLocal by remember { mutableStateOf<Offset?>(null) }
             Column(
                 modifier = Modifier.weight(1f).heightIn(min = 80.dp)
+                    .onGloballyPositioned { coords ->
+                        if (coords.isAttached) {
+                            cardRootOrigin = coords.positionInRoot()
+                            cardCenterOffset = Offset(coords.size.width / 2f, coords.size.height / 2f)
+                        }
+                    }
+                    .pointerInput(appearance.key) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            lastTapLocal = down.position
+                        }
+                    }
                     .clip(shape)
                     .background(if (active) iris.irisTint else iris.ground)
                     .border(Dp.Hairline, if (active) iris.iris else iris.outline, shape)
-                    .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(appearance.key) })
+                    .selectable(
+                        selected = active,
+                        role = Role.RadioButton,
+                        onClick = {
+                            view.getLocationOnScreen(locationBuffer)
+                            val localPoint = lastTapLocal ?: cardCenterOffset
+                            val screenOrigin = Offset(
+                                x = locationBuffer[0] + cardRootOrigin.x + localPoint.x,
+                                y = locationBuffer[1] + cardRootOrigin.y + localPoint.y,
+                            )
+                            if (revealController != null) {
+                                revealController.requestThemeModeChange(appearance.key, screenOrigin) {
+                                    onSelect(appearance.key)
+                                }
+                            } else {
+                                onSelect(appearance.key)
+                            }
+                        },
+                    )
                     .padding(horizontal = 4.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),

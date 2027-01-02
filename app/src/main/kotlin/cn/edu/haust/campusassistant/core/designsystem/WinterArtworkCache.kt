@@ -34,8 +34,8 @@ enum class KxmPetFrame {
 
 /**
  * Asynchronous, process-wide bitmap cache for the 0.08 winter snow campus hero,
- * 2x2 cat sprite sheet, and 2x2 floating AI pet sprite sheet. Preloaded on [Dispatchers.IO]
- * in Application.onCreate so tab transitions and floating pet rendering perform zero main-thread decoding.
+ * 2x2 cat sprite sheet, and 2x2 floating AI pet sprite sheet. Decoded lazily on [Dispatchers.IO]
+ * when the winter style requests them; classic startup does not load these bitmaps.
  */
 object WinterArtworkCache {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -177,9 +177,7 @@ fun rememberWinterCampusBitmap(campusId: MapCampusId): ImageBitmap? {
     val context = LocalContext.current
     val initial = WinterArtworkCache.peekCampus(campusId)
     return produceState(initialValue = initial, key1 = campusId) {
-        if (value == null) {
-            value = WinterArtworkCache.getCampus(context, campusId)
-        }
+        value = initial ?: WinterArtworkCache.getCampus(context, campusId)
     }.value
 }
 
@@ -188,9 +186,7 @@ fun rememberWinterCatBitmap(scene: WinterCatScene): ImageBitmap? {
     val context = LocalContext.current
     val initial = WinterArtworkCache.peekCat(scene)
     return produceState(initialValue = initial, key1 = scene) {
-        if (value == null) {
-            value = WinterArtworkCache.getCat(context, scene)
-        }
+        value = initial ?: WinterArtworkCache.getCat(context, scene)
     }.value
 }
 
@@ -199,8 +195,6 @@ fun rememberKxmPetBitmap(frame: KxmPetFrame): ImageBitmap? {
     val context = LocalContext.current
     val initial = WinterArtworkCache.peekPet(frame)
     return produceState(initialValue = initial, key1 = frame) {
-        if (value == null) {
-            value = WinterArtworkCache.getPet(context, frame)
-        }
+        value = initial ?: WinterArtworkCache.getPet(context, frame)
     }.value
 }

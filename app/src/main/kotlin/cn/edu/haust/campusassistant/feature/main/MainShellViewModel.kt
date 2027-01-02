@@ -1,5 +1,6 @@
 package cn.edu.haust.campusassistant.feature.main
 
+import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.edu.haust.campusassistant.BuildConfig
@@ -22,6 +23,8 @@ import cn.edu.haust.campusassistant.data.ChaoxingRepository
 import cn.edu.haust.campusassistant.data.ChargerRepository
 import cn.edu.haust.campusassistant.data.ClassroomRepository
 import cn.edu.haust.campusassistant.data.UpdateCheckResult
+import cn.edu.haust.campusassistant.feature.electives.EamsElectivesClient
+import cn.edu.haust.campusassistant.feature.evaluation.EamsEvaluationClient
 import cn.edu.haust.campusassistant.feature.map.CampusMapRepository
 import cn.edu.haust.campusassistant.feature.profile.ProfileDiagnosticLog
 import cn.edu.haust.campusassistant.feature.profile.ProfileUpdateState
@@ -40,6 +43,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -60,6 +65,8 @@ data class CampusLoginState(
     val submitting: Boolean = false,
     val statusText: String? = null,
     val error: String? = null,
+    val hasSavedPassword: Boolean = false,
+    val savedUsername: String = "",
 )
 
 class AutomatedWebAuth(
@@ -101,7 +108,7 @@ class MainShellViewModel @Inject constructor(
     val settings = repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
     val selectedCampus = preferences.selectedCampus
         .map { if (it == "kaiyuan") cn.edu.haust.scraper.campusmap.MapCampusId.KAIYUAN else cn.edu.haust.scraper.campusmap.MapCampusId.XIYUAN }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, cn.edu.haust.scraper.campusmap.MapCampusId.XIYUAN)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, cn.edu.haust.scraper.campusmap.MapCampusId.KAIYUAN)
     val pendingRoute = push.pendingRoute
     val hideFromRecents = push.changes.map { push.hideFromRecents }
         .stateIn(viewModelScope, SharingStarted.Eagerly, push.hideFromRecents)
@@ -115,12 +122,23 @@ class MainShellViewModel @Inject constructor(
     val webAuth = webAuthState.asStateFlow()
     private val updateState = MutableStateFlow(ProfileUpdateState())
     internal val update = updateState.asStateFlow()
+    private val authSessionVersionState = MutableStateFlow(0)
+    val authSessionVersion = authSessionVersionState.asStateFlow()
     internal val profileDiagnosticLog = ProfileDiagnosticLog()
+
+    private fun notifyAuthSessionRefreshed() {
+        EamsElectivesClient.onAuthSessionRefreshed()
+        EamsEvaluationClient.onAuthSessionRefreshed()
+        authSessionVersionState.update { it + 1 }
+    }
 
     private var work: Job? = null
     private var interactive: InteractiveLogin? = null
 
     init {
+        viewModelScope.launch {
+            data.map { it.username }.distinctUntilChanged().drop(1).collect { profileDiagnosticLog.clear() }
+        }
         repository.silentWebViewRecover = { outcome ->
             val creds = outcome.savedCredentials
             if (creds == null || login.value.visible || webAuth.value != null || activity.value.changingAccount) {
@@ -181,6 +199,7 @@ class MainShellViewModel @Inject constructor(
         when (outcome) {
             is SchoolLoginOutcome.Success -> {
                 profileDiagnosticLog.recordNote("auth", "silent relogin ok (okHttp)")
+                notifyAuthSessionRefreshed()
                 refreshData(showResult = showResultOnComplete)
             }
             is SchoolLoginOutcome.NeedsInteractiveAuth -> {
@@ -258,6 +277,17 @@ class MainShellViewModel @Inject constructor(
         if (activity.value.changingAccount) return
         cancelSilentWebAuthIfActive()
         loginState.value = CampusLoginState(visible = true, username = data.value.username)
+        viewModelScope.launch {
+            val savedUser = repository.readSavedSchoolUsername() ?: return@launch
+            loginState.update { cur ->
+                if (!cur.visible) cur
+                else cur.copy(
+                    username = cur.username.ifBlank { savedUser },
+                    hasSavedPassword = true,
+                    savedUsername = savedUser,
+                )
+            }
+        }
     }
 
     fun closeLogin() {
@@ -277,22 +307,41 @@ class MainShellViewModel @Inject constructor(
         cancelSilentWebAuthIfActive()
         if (!login.value.visible || login.value.submitting || webAuth.value != null) return
         val trimmed = username.trim()
-        if (trimmed.isBlank() || password.isEmpty()) {
+        val useSavedPassword = password.isEmpty() && login.value.hasSavedPassword && trimmed == login.value.savedUsername
+        if (trimmed.isBlank() || (password.isEmpty() && !useSavedPassword)) {
             loginState.update { it.copy(error = "请输入学号和密码") }
             return
         }
-        loginState.update { it.copy(username = trimmed, submitting = true, statusText = "正在连接统一身份认证…", error = null) }
+        loginState.update {
+            it.copy(
+                username = trimmed,
+                submitting = true,
+                statusText = if (useSavedPassword) "正在使用已记住密码认证…" else "正在连接统一身份认证…",
+                error = null,
+            )
+        }
         replaceWork {
             var keepSubmitting = false
             try {
-                val result = repository.login(trimmed, password, remember)
+                val effectivePassword = if (useSavedPassword) {
+                    repository.readSavedSchoolCredentials(trimmed)?.password.orEmpty()
+                } else {
+                    password
+                }
+                if (effectivePassword.isEmpty()) {
+                    loginState.update {
+                        it.copy(error = "未读取到已记住的密码，请重新输入", hasSavedPassword = false)
+                    }
+                    return@replaceWork
+                }
+                val result = repository.login(trimmed, effectivePassword, remember)
                 if (result is SchoolLoginOutcome.NeedsInteractiveAuth) {
                     keepSubmitting = true
-                    interactive = InteractiveLogin(trimmed, if (remember) password else "", remember, silent = false)
+                    interactive = InteractiveLogin(trimmed, if (remember) effectivePassword else "", remember, silent = false)
                     loginState.update { it.copy(statusText = result.reason.ifBlank { "正在自动通过校园网关认证…" }) }
                     webAuthState.value = AutomatedWebAuth(
                         startUrl = result.startUrl,
-                        credentials = SavedCredentials(trimmed, password),
+                        credentials = SavedCredentials(trimmed, effectivePassword),
                         idToken = result.idToken,
                         silentOnly = false,
                     )
@@ -381,13 +430,14 @@ class MainShellViewModel @Inject constructor(
                         if (pending.silent) {
                             if (outcome is SchoolLoginOutcome.Success) {
                                 profileDiagnosticLog.recordNote("auth", "silent webview relogin ok")
+                                notifyAuthSessionRefreshed()
                                 if (pending.onSilentComplete != null) {
                                     pending.onSilentComplete.invoke(true)
                                 } else {
                                     refreshData(showResult = pending.showResultOnComplete)
                                 }
                             } else {
-                                profileDiagnosticLog.recordNote("auth", "silent webview finish failed: ${outcome.javaClass.simpleName}")
+                                profileDiagnosticLog.recordNote("auth", "silent webview finish failed")
                                 pending.onSilentComplete?.invoke(false)
                                 if (outcome is SchoolLoginOutcome.InvalidCredentials || outcome is SchoolLoginOutcome.AccountLocked) {
                                     val msg = when (outcome) {
@@ -410,7 +460,7 @@ class MainShellViewModel @Inject constructor(
                         if (pending.silent) {
                             repository.clearPendingSilentInteractive()
                             val reason = (result as? SchoolAuthResult.Failed)?.message ?: "cancelled/risk"
-                            profileDiagnosticLog.recordNote("auth", "silent webview failed (cookies preserved): $reason")
+                            profileDiagnosticLog.recordNote("auth", "silent webview failed (cookies preserved)")
                             pending.onSilentComplete?.invoke(false)
                             val confirmedAuthFailure = result is SchoolAuthResult.Failed &&
                                 Regex("密码错误|锁定|冻结").containsMatchIn(result.message)
@@ -460,6 +510,7 @@ class MainShellViewModel @Inject constructor(
         when (result) {
             is SchoolLoginOutcome.Success -> {
                 loginState.value = CampusLoginState()
+                notifyAuthSessionRefreshed()
                 refreshData()
             }
             is SchoolLoginOutcome.InvalidCredentials -> loginState.update { it.copy(error = result.message) }
@@ -474,6 +525,7 @@ class MainShellViewModel @Inject constructor(
         replaceWork {
             activityState.update { it.copy(changingAccount = true, message = null) }
             try {
+                profileDiagnosticLog.clear()
                 repository.logout()
                 if (switchIdentity) loginState.value = CampusLoginState(visible = true)
             } finally {
@@ -502,6 +554,7 @@ class MainShellViewModel @Inject constructor(
     internal fun clearAllCredentials(clearStudy: suspend () -> Unit) =
         maintainLocalData("已清除教务与学习通登录凭据及会话") {
             try {
+                profileDiagnosticLog.clear()
                 repository.logout()
             } finally {
                 clearStudy()
@@ -531,11 +584,16 @@ class MainShellViewModel @Inject constructor(
 
     internal fun checkStartupUpdate() = checkAppUpdate(automatic = true)
 
+    internal fun checkForegroundUpdate() = checkAppUpdate(automatic = true)
+
     private var lastAutoCheckElapsedMs = 0L
     private var dismissedPromptVersionCode: Int? = null
+    private var preloadJob: Job? = null
+    private var preloadingVersionCode: Int? = null
 
     internal fun dismissUpdatePrompt(ignoreVersion: Boolean = false) {
         val current = updateState.value.available
+        if (current?.forceUpdate == true) return
         if (current != null) {
             dismissedPromptVersionCode = current.versionCode
             if (ignoreVersion) {
@@ -545,11 +603,34 @@ class MainShellViewModel @Inject constructor(
         updateState.update { it.copy(promptVisible = false) }
     }
 
+    private fun startWifiPreloadIfEligible(manifest: UpdateManifest) {
+        if (preloadJob?.isActive == true && preloadingVersionCode == manifest.versionCode) return
+        if (!updater.isUnmeteredWifi()) return
+        preloadingVersionCode = manifest.versionCode
+        preloadJob = viewModelScope.launch {
+            updateState.update { current ->
+                if (current.available == manifest && !current.readyToInstall) {
+                    current.copy(preloading = true)
+                } else current
+            }
+            val result = updater.preloadApkOnWifiIfNeeded(manifest)
+            val ready = result?.isSuccess == true
+            updateState.update { current ->
+                if (current.available == manifest) {
+                    current.copy(
+                        preloading = false,
+                        readyToInstall = current.readyToInstall || ready,
+                    )
+                } else current
+            }
+        }
+    }
+
     private fun checkAppUpdate(automatic: Boolean) {
         if (BuildConfig.IS_TEST_PREVIEW) {
             if (!automatic) {
                 updateState.value = ProfileUpdateState(
-                    message = "当前为独立签名测试版 v${BuildConfig.VERSION_NAME}，请在测试版 Release 渠道获取更新",
+                    message = "当前为独立预览测试版 v${BuildConfig.VERSION_NAME}，不自动拉取正式版更新。",
                 )
             }
             return
@@ -569,21 +650,31 @@ class MainShellViewModel @Inject constructor(
             }
             when (val res = updater.checkUpdate(config.includeBetaUpdates)) {
                 is UpdateCheckResult.Available -> {
+                    val cachedReady = updater.findVerifiedCachedApk(res.manifest) != null
+                    val alreadyPreloadingSame = preloadJob?.isActive == true &&
+                        preloadingVersionCode == res.manifest.versionCode
                     val ignoredCode = updater.readIgnoredVersionCode()
                     val shouldShowPrompt = !automatic || shouldAutoShowUpdatePrompt(
                         availableVersionCode = res.manifest.versionCode,
                         ignoredVersionCode = ignoredCode,
                         dismissedInSession = dismissedPromptVersionCode == res.manifest.versionCode,
+                        forceUpdate = res.manifest.forceUpdate,
                     )
                     updateState.value = ProfileUpdateState(
                         stable = res.stable,
                         available = res.manifest,
                         beta = res.isBeta,
-                        promptVisible = automatic && shouldShowPrompt,
+                        preloading = !cachedReady && alreadyPreloadingSame,
+                        readyToInstall = cachedReady,
+                        promptVisible = (automatic && shouldShowPrompt) || res.manifest.forceUpdate,
                     )
+                    if (!cachedReady && config.autoCheckUpdates) {
+                        startWifiPreloadIfEligible(res.manifest)
+                    }
                 }
                 is UpdateCheckResult.UpToDate -> {
-                    val channelWord = if (BuildConfig.IS_HEKEHUI_TEST_CHANNEL) "远端版本" else "远端正式版"
+                    updater.cleanupOutdatedCachedApks(BuildConfig.VERSION_CODE)
+                    val channelWord = if (BuildConfig.IS_HEKEHUI_TEST_CHANNEL) "远端测试版" else "远端正式版"
                     updateState.value = ProfileUpdateState(
                         stable = res.stable,
                         message = res.stable?.let { "当前本地 v${BuildConfig.VERSION_NAME}（$channelWord v${it.versionName}），已是最新" }
@@ -603,16 +694,40 @@ class MainShellViewModel @Inject constructor(
     internal fun installUpdate(manifest: UpdateManifest) {
         val current = updateState.value
         if (current.checking || current.installing || current.available != manifest) return
-        updateState.update { it.copy(installing = true, downloadProgress = 0, message = "正在下载并校验安装包…") }
+        val startFromCache = current.readyToInstall
+        updateState.update {
+            it.copy(
+                installing = true,
+                preloading = false,
+                downloadProgress = if (startFromCache) 100 else 0,
+                message = if (startFromCache) "正在校验本地安装包…" else "正在下载并校验安装包…",
+            )
+        }
         viewModelScope.launch {
             val result = updater.downloadAndVerifyApk(manifest) { pct ->
                 updateState.update { it.copy(downloadProgress = pct) }
             }
+            var verifiedOnDisk = startFromCache
             val message = result.fold(
-                onSuccess = { if (updater.installApk(it)) "已打开系统安装器" else "无法打开安装器，请检查安装未知应用权限" },
+                onSuccess = { file ->
+                    verifiedOnDisk = true
+                    if (updater.installApk(file)) {
+                        "已打开系统安装器"
+                    } else {
+                        "请在系统设置中允许安装未知应用后，返回再次点击「立即安装」"
+                    }
+                },
                 onFailure = { "下载更新失败：${it.message ?: "请稍后重试"}" },
             )
-            updateState.update { it.copy(installing = false, downloadProgress = null, message = message) }
+            updateState.update {
+                it.copy(
+                    installing = false,
+                    preloading = false,
+                    readyToInstall = verifiedOnDisk,
+                    downloadProgress = null,
+                    message = message,
+                )
+            }
         }
     }
 
@@ -635,11 +750,17 @@ class MainShellViewModel @Inject constructor(
     fun consumeRoute() = push.consumePendingRoute()
     fun clearMessage() = activityState.update { it.copy(message = null) }
 
+    fun setAccentPalette(accent: AccentPaletteMode) =
+        updateSettings(requiresStableAccount = false) { preferences.setAccentPalette(accent) }
+
+    fun setUiStyle(style: cn.edu.haust.campusassistant.core.designsystem.UiStyle) =
+        updateSettings(requiresStableAccount = false) { preferences.setUiStyle(style) }
+
     fun setVisualEffectMode(mode: cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode) =
         updateSettings(requiresStableAccount = false) { preferences.setVisualEffectMode(mode.key) }
 
-    fun setAccentPaletteMode(mode: cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode) =
-        updateSettings(requiresStableAccount = false) { preferences.setAccentPaletteMode(mode.key) }
+    fun setSideRailPosition(pos: cn.edu.haust.campusassistant.core.designsystem.SideRailPosition) =
+        updateSettings(requiresStableAccount = false) { preferences.setSideRailPosition(pos) }
 
     fun setSelectedCampus(campus: cn.edu.haust.scraper.campusmap.MapCampusId) =
         updateSettings(requiresStableAccount = false) {
@@ -658,8 +779,17 @@ class MainShellViewModel @Inject constructor(
     fun setOnboardingCompleted(completed: Boolean) =
         updateSettings(requiresStableAccount = false) { preferences.setOnboardingCompleted(completed) }
 
+    fun syncPublicElectiveSelectionsInBackground(force: Boolean = false) {
+        if (data.value.username.isBlank() || data.value.authExpired) return
+        viewModelScope.launch {
+            runCatching { EamsElectivesClient.syncPublicElectiveSelectionsInMemory(force = force) }
+        }
+    }
     fun setHomePinnedToolIds(ids: List<String>) =
         updateSettings(requiresStableAccount = false) { preferences.setHomePinnedToolIds(ids) }
+
+    fun setHomeWidgetsRaw(raw: String) =
+        updateSettings(requiresStableAccount = false) { preferences.setHomeWidgetsRaw(raw) }
 
     private suspend fun refreshData(showResult: Boolean = false) {
         activityState.update { it.copy(refreshing = true, message = null) }
@@ -669,6 +799,9 @@ class MainShellViewModel @Inject constructor(
                 profileDiagnosticLog.recordNote("auth", "refresh silent relogin switching to webview")
                 handleSilentAttempt(repository.trySilentAutoLogin(), showResultOnComplete = showResult)
                 return
+            }
+            if (!data.value.authExpired && data.value.username.isNotBlank()) {
+                syncPublicElectiveSelectionsInBackground(force = false)
             }
             if (showResult) {
                 val snapshot = data.value

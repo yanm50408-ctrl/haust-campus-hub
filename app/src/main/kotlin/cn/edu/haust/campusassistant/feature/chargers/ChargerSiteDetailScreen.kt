@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -31,17 +30,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,6 +50,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import cn.edu.haust.campusassistant.core.designsystem.MotionImage
+import cn.edu.haust.campusassistant.core.designsystem.MotionImageViewer
+import cn.edu.haust.campusassistant.core.designsystem.fitMotionImage
+import cn.edu.haust.campusassistant.core.designsystem.motionBoundsOnScreen
+import cn.edu.haust.campusassistant.core.designsystem.RollingCounterText
+import cn.edu.haust.campusassistant.core.designsystem.MorphingFavoriteIcon
+import cn.edu.haust.campusassistant.core.designsystem.IrisLoadingState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,8 +72,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.edu.haust.campusassistant.core.designsystem.HapticKind
 import cn.edu.haust.campusassistant.core.designsystem.IrisCard
@@ -81,6 +83,7 @@ import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
 import cn.edu.haust.campusassistant.core.designsystem.PredictiveBackContainer
+import cn.edu.haust.campusassistant.core.designsystem.sharedDetailBounds
 import cn.edu.haust.campusassistant.core.designsystem.rememberNativeHaptics
 import cn.edu.haust.scraper.chargers.ChargerConnector
 import cn.edu.haust.scraper.chargers.ChargerCore
@@ -106,6 +109,7 @@ internal fun ChargerSiteDetailScreen(
     bottomPadding: Dp = 16.dp,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    predictiveBackEnabled: Boolean = true,
     onToggleFavorite: () -> Unit,
     onToggleWatch: () -> Unit,
     onLocateMap: () -> Unit,
@@ -122,11 +126,9 @@ internal fun ChargerSiteDetailScreen(
     val context = LocalContext.current
     val haptics = rememberNativeHaptics()
     var zone by rememberSaveable(row.key) { mutableStateOf("all") }
-    var zoomedNoticeImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    var zoomedNoticeImage by remember { mutableStateOf<MotionImage?>(null) }
     val activeLive by ChargeLiveIslandController.activeTarget.collectAsStateWithLifecycle()
     LaunchedEffect(context) { ChargeLiveIslandController.loadTarget(context) }
-
-    BackHandler(enabled = zoomedNoticeImage != null) { zoomedNoticeImage = null }
 
     val allConnectors = remember(detail) { detail?.devices?.flatMap { it.connectors.orEmpty() }.orEmpty() }
     val totalCount = detail?.totalPorts ?: row.totalPorts
@@ -154,7 +156,7 @@ internal fun ChargerSiteDetailScreen(
         ids.ifEmpty { row.stationIds }
     }
     val navTarget = "${row.campus().fullName} ${row.name}"
-    val navPoint = remember(row.lat, row.lng) { stationNavigationPoint(row.lat, row.lng) }
+    val navPoint = remember(row.name, row.lat, row.lng) { stationNavigationPoint(row.lat, row.lng, row.name) }
 
     val zones = listOf("all", "north", "south")
     val splitZones = remember(detail) {
@@ -173,20 +175,18 @@ internal fun ChargerSiteDetailScreen(
         row.distanceMeters?.let { ChargerCore.shortDistanceLabel(it) },
     ).joinToString(" · ")
 
-    val siteCardSharedMod = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = "charger_site_card_${row.key}"),
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        }
-    } else Modifier
+    val siteCardSharedMod = Modifier.sharedDetailBounds(
+        sharedTransitionScope, animatedVisibilityScope, "charger_site_card_${row.key}",
+    )
+    val providerSharedMod = Modifier.sharedDetailBounds(
+        sharedTransitionScope, animatedVisibilityScope, "charger_provider_${row.key}", badge = true,
+    )
 
     PredictiveBackContainer(
-        enabled = zoomedNoticeImage == null,
+        enabled = predictiveBackEnabled && zoomedNoticeImage == null,
         onBack = onBack,
         modifier = Modifier.fillMaxSize().background(iris.ground),
-    ) { _ ->
+    ) {
         LiquidDetailScaffold(
             title = row.name,
             subtitle = subtitleText,
@@ -232,7 +232,7 @@ internal fun ChargerSiteDetailScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    ProviderTag(row.provider, row.providerName)
+                                    ProviderTag(row.provider, row.providerName, modifier = providerSharedMod)
                                     if (row.provider == "isfdz") {
                                         Box(
                                             modifier = Modifier
@@ -327,7 +327,8 @@ internal fun ChargerSiteDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         SiteActionChip(
-                            icon = if (favorited) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            icon = null,
+                            favorite = row.key to favorited,
                             label = if (favorited) "已收藏" else "收藏楼栋",
                             filledIris = favorited,
                             onClick = onToggleFavorite,
@@ -444,15 +445,10 @@ internal fun ChargerSiteDetailScreen(
                 when {
                     loading -> {
                         item(key = "site_loading") {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(
-                                    color = iris.iris,
-                                    modifier = Modifier.size(30.dp),
-                                    strokeWidth = 2.5.dp,
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                repeat(2) { index ->
+                                    IrisLoadingState(if (index == 0) "正在读取设备和充电口…" else "正在同步设备状态…")
+                                }
                             }
                         }
                     }
@@ -553,7 +549,9 @@ internal fun ChargerSiteDetailScreen(
                         } else {
                             items(visibleDevices, key = { "${it.provider}|${it.stationId}" }) { device ->
                                 DevicePortCard(
+                                    siteKey = row.key,
                                     device = device,
+                                    modifier = Modifier.animateItem(),
                                     activeLive = activeLive,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
@@ -623,34 +621,8 @@ internal fun ChargerSiteDetailScreen(
         }
     }
 
-    zoomedNoticeImage?.let { bmp ->
-        Dialog(
-            onDismissRequest = { zoomedNoticeImage = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.92f))
-                    .clickable { zoomedNoticeImage = null },
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    bitmap = bmp,
-                    contentDescription = "充电须知大图",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                )
-                LiquidCircleButton(
-                    onClick = { zoomedNoticeImage = null },
-                    contentDescription = "关闭预览",
-                    size = 40.dp,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(20.dp),
-                ) {
-                    Icon(Icons.Outlined.Close, null, Modifier.align(Alignment.Center).size(20.dp), tint = iris.ink)
-                }
-            }
-        }
+    zoomedNoticeImage?.let { image ->
+        MotionImageViewer(image, "充电须知大图", onDismiss = { zoomedNoticeImage = null })
     }
 }
 
@@ -671,7 +643,7 @@ private fun TintedSiteKpi(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(
+        RollingCounterText(
             text = value,
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontSize = 24.sp,
@@ -802,9 +774,10 @@ private fun SiteNoticeCard(
     title: String,
     lines: List<String>,
     noticeImageUrl: String,
-    onZoomImage: (ImageBitmap) -> Unit,
+    onZoomImage: (MotionImage) -> Unit,
 ) {
     val iris = IrisKeepsake.palette
+    val imageCoordinates = remember(noticeImageUrl) { arrayOfNulls<LayoutCoordinates>(1) }
     var thumb by remember(noticeImageUrl) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(noticeImageUrl) {
         if (noticeImageUrl.startsWith("https://", ignoreCase = true)) {
@@ -837,7 +810,10 @@ private fun SiteNoticeCard(
                         .height(124.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(iris.ground)
-                        .clickable { onZoomImage(bmp) },
+                        .onGloballyPositioned { imageCoordinates[0] = it }
+                        .clickable {
+                            onZoomImage(MotionImage(bmp, imageCoordinates[0]?.motionBoundsOnScreen()?.let { fitMotionImage(it, bmp) }))
+                        },
                 ) {
                     Image(
                         bitmap = bmp,
@@ -873,6 +849,7 @@ private fun SiteActionChip(
     icon: ImageVector?,
     label: String,
     filledIris: Boolean = false,
+    favorite: Pair<String, Boolean>? = null,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
@@ -895,7 +872,16 @@ private fun SiteActionChip(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) {
+            if (favorite != null) {
+                MorphingFavoriteIcon(
+                    itemId = favorite.first,
+                    selected = favorite.second,
+                    onToggle = null,
+                    activeTint = fg,
+                    inactiveTint = fg,
+                    iconSize = 15.dp,
+                )
+            } else if (icon != null) {
                 Icon(icon, null, tint = fg, modifier = Modifier.size(15.dp))
             }
             Text(

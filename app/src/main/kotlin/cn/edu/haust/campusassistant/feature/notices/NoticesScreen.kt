@@ -1,5 +1,6 @@
 package cn.edu.haust.campusassistant.feature.notices
 
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSwitch
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
@@ -19,19 +20,32 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.rememberCoroutineScope
-import cn.edu.haust.campusassistant.core.network.SchoolHttpClient
+import cn.edu.haust.campusassistant.core.network.CampusDownloads
+import cn.edu.haust.campusassistant.core.network.campusHttpsUrl
+import cn.edu.haust.campusassistant.core.network.copyBoundedTo
+import cn.edu.haust.campusassistant.core.network.noticeFileName
+import cn.edu.haust.campusassistant.core.network.readBounded
+import cn.edu.haust.campusassistant.core.network.recoverable
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import cn.edu.haust.campusassistant.core.designsystem.LocalVisualEffectMode
+import cn.edu.haust.campusassistant.core.designsystem.VisualEffectMode
 import androidx.compose.animation.expandVertically
+import cn.edu.haust.campusassistant.core.designsystem.MiuixNavSpecs
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +55,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.imeNestedScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -48,7 +63,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import cn.edu.haust.campusassistant.core.designsystem.CatPullToRefreshContainer
+import cn.edu.haust.campusassistant.core.designsystem.CatRefreshOutcome
+import cn.edu.haust.campusassistant.core.designsystem.IrisRefreshStatus
+import cn.edu.haust.campusassistant.core.designsystem.IrisRefreshStatusBar
+import cn.edu.haust.campusassistant.core.designsystem.rememberLazyListCollapseProgress
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -57,20 +78,19 @@ import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import cn.edu.haust.campusassistant.core.designsystem.IrisLoadingState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -84,14 +104,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.geometry.Rect
+import cn.edu.haust.campusassistant.core.designsystem.MotionBottomPanel
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import cn.edu.haust.campusassistant.core.designsystem.MotionImage
+import cn.edu.haust.campusassistant.core.designsystem.MotionImageViewer
+import cn.edu.haust.campusassistant.core.designsystem.fitMotionImage
+import cn.edu.haust.campusassistant.core.designsystem.motionBoundsOnScreen
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -107,8 +133,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import cn.edu.haust.scraper.notices.NoticeParser
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -219,6 +243,8 @@ fun NoticesEmbeddedContent(
     viewModel: NoticesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var readerSource by remember { mutableStateOf<Rect?>(null) }
+    val listState = rememberLazyListState()
     val iris = IrisKeepsake.palette
     val colors = rememberWinterColors()
     val context = LocalContext.current
@@ -322,7 +348,8 @@ fun NoticesEmbeddedContent(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize().hapticOverscroll(),
+        state = listState,
+        modifier = modifier.fillMaxSize().hapticOverscroll().imeNestedScroll(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(
             start = 18.dp,
@@ -536,12 +563,15 @@ fun NoticesEmbeddedContent(
                 item(key = "emb_panel:$groupLabel") {
                     WinterPanel {
                         notices.forEachIndexed { idx, notice ->
+                            val anchor = remember(notice.key) { arrayOfNulls<LayoutCoordinates>(1) }
                             val unread = notice.key !in readKeys
                             if (idx > 0) IosDivider(startIndent = 16.dp, endIndent = 0.dp)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .onGloballyPositioned { anchor[0] = it }
                                     .clickable(role = Role.Button) {
+                                        readerSource = anchor[0]?.motionBoundsOnScreen()
                                         markRead(listOf(notice.key))
                                         viewModel.openNotice(notice)
                                     }
@@ -651,123 +681,23 @@ fun NoticesEmbeddedContent(
     }
 
     if (showFilterSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showFilterSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = iris.ground,
-            contentColor = iris.ink,
-            shape = sheetShape,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "筛选校园信息",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = iris.ink,
-                    )
-                    Text(
-                        text = "当前命中 ${visible.size} 条",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = iris.grey,
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("校区范围", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NoticeCampusScope.entries.forEach { scope ->
-                            WinterFilterPill(
-                                label = scope.label,
-                                selected = campusScope == scope,
-                                onClick = { campusScope = scope },
-                            )
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("信息主题", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NoticeTopicFilter.entries.forEach { topic ->
-                            WinterFilterPill(
-                                label = topic.label,
-                                selected = topicFilter == topic,
-                                onClick = { topicFilter = topic },
-                            )
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("发布时间", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NoticeTimeRange.entries.forEach { range ->
-                            WinterFilterPill(
-                                label = range.label,
-                                selected = timeRange == range,
-                                onClick = { timeRange = range },
-                            )
-                        }
-                    }
-                }
-
-                WinterPanel {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Switch) { unreadOnly = !unreadOnly }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("仅看未读消息（$unreadCount 条）", style = MaterialTheme.typography.bodyMedium, color = iris.ink)
-                        Switch(checked = unreadOnly, onCheckedChange = { unreadOnly = it })
-                    }
-                    IosDivider(startIndent = 14.dp, endIndent = 0.dp)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Switch) { toggleStudentOnly() }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("仅看学生相关公告", style = MaterialTheme.typography.bodyMedium, color = iris.ink)
-                            if (hiddenCount > 0) {
-                                Text("开启可自动屏蔽 $hiddenCount 条纯教工/招标类公告", style = MaterialTheme.typography.labelSmall, color = iris.grey)
-                            }
-                        }
-                        Switch(checked = studentOnly, onCheckedChange = { toggleStudentOnly() })
-                    }
-                }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LiquidButton(
-                        text = "重置筛选",
-                        onClick = { resetFilters() },
-                        primary = false,
-                        modifier = Modifier.weight(1f),
-                    )
-                    LiquidButton(
-                        text = "查看 ${visible.size} 条结果",
-                        onClick = { showFilterSheet = false },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
+        CampusNoticeFilterSheet(
+            visibleCount = visible.size,
+            unreadCount = unreadCount,
+            hiddenCount = hiddenCount,
+            campusScope = campusScope,
+            onCampusScopeChange = { campusScope = it },
+            topicFilter = topicFilter,
+            onTopicFilterChange = { topicFilter = it },
+            timeRange = timeRange,
+            onTimeRangeChange = { timeRange = it },
+            unreadOnly = unreadOnly,
+            onUnreadOnlyChange = { unreadOnly = it },
+            studentOnly = studentOnly,
+            onToggleStudentOnly = ::toggleStudentOnly,
+            onReset = ::resetFilters,
+            onDismiss = { showFilterSheet = false },
+        )
     }
 
     if (showColleges) {
@@ -797,18 +727,20 @@ fun NoticesEmbeddedContent(
         DigestSettingsSheet(state, viewModel::setDigestEnabled, viewModel::previewDigest) { showDigest = false }
     }
     state.detail?.let { detail ->
-        NoticeReaderSheet(detail, onDismiss = viewModel::closeNotice, onRetry = { viewModel.openNotice(detail.item) })
+        NoticeReaderSheet(detail, onDismiss = viewModel::closeNotice, onRetry = { viewModel.openNotice(detail.item) }, source = readerSource)
     }
 }
 
 @Composable
 fun NoticesScreen(
     modifier: Modifier = Modifier,
+    selectedCampus: MapCampusId = MapCampusId.KAIYUAN,
     onBack: (() -> Unit)? = null,
     viewModel: NoticesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val iris = IrisKeepsake.palette
+    var readerSource by remember { mutableStateOf<Rect?>(null) }
     val context = LocalContext.current
     val preferences = remember(context) {
         context.applicationContext.getSharedPreferences("haust_notice_display", Context.MODE_PRIVATE)
@@ -818,10 +750,17 @@ fun NoticesScreen(
         mutableStateOf(preferences.getStringSet(readNoticesKey, null).orEmpty().toSet())
     }
     var showColleges by rememberSaveable { mutableStateOf(false) }
+    var showKeywordsSheet by rememberSaveable { mutableStateOf(false) }
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     var showDigest by rememberSaveable { mutableStateOf(false) }
     var unreadOnly by rememberSaveable { mutableStateOf(false) }
+    var keywordHitsOnly by rememberSaveable { mutableStateOf(false) }
+    var campusScope by rememberSaveable { mutableStateOf(NoticeCampusScope.ALL) }
+    var topicFilter by rememberSaveable { mutableStateOf(NoticeTopicFilter.ALL) }
+    var timeRange by rememberSaveable { mutableStateOf(NoticeTimeRange.ALL) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var collegeId by rememberSaveable { mutableStateOf<String?>(null) }
+    val preferredCampusScope = if (selectedCampus == MapCampusId.XIYUAN) NoticeCampusScope.XIYUAN else NoticeCampusScope.KAIYUAN
     val colleges = remember(state.subscribedCollegeIds) {
         state.subscribedCollegeIds.mapNotNull(CollegeCatalog::findById)
     }
@@ -830,19 +769,43 @@ fun NoticesScreen(
     val available = if (studentOnly) studentNotices else state.notices
     val hiddenCount = state.notices.size - studentNotices.size
     val unreadCount = remember(available, readKeys) { available.count { it.key !in readKeys } }
-    val visible = remember(available, readKeys, unreadOnly, state.category, selectedCollege, state.query) {
+    val campusMentionCount = remember(available, selectedCampus) {
+        available.count { CampusDirectory.inferNoticeCampus(it.title, it.sourceName) == selectedCampus }
+    }
+    val keywordMatchMap = remember(available, state.subscribedKeywords) {
+        if (state.subscribedKeywords.isEmpty()) emptyMap()
+        else available.associate { n ->
+            n.key to NoticeKeywordMatcher.matchedKeywords(n.title, n.sourceName, state.subscribedKeywords)
+        }.filterValues { it.isNotEmpty() }
+    }
+    val activeFilterCount = remember(campusScope, topicFilter, timeRange, unreadOnly, keywordHitsOnly, studentOnly) {
+        var count = 0
+        if (campusScope != NoticeCampusScope.ALL) count++
+        if (topicFilter != NoticeTopicFilter.ALL) count++
+        if (timeRange != NoticeTimeRange.ALL) count++
+        if (unreadOnly) count++
+        if (keywordHitsOnly) count++
+        if (!studentOnly) count++
+        count
+    }
+    val today = LocalDate.now(CampusZone)
+    val visible = remember(
+        available, readKeys, unreadOnly, keywordHitsOnly, keywordMatchMap,
+        campusScope, topicFilter, timeRange, today, state.category, selectedCollege, state.query,
+    ) {
         val query = state.query.trim()
         val kind = state.category.kind
         available.filter { notice ->
             (kind == null || notice.sourceKind == kind) &&
                 (kind != NoticeSourceKind.COLLEGE || selectedCollege == null || notice.sourceId == selectedCollege) &&
                 (!unreadOnly || notice.key !in readKeys) &&
+                (!keywordHitsOnly || notice.key in keywordMatchMap) &&
+                notice.matchesCampusNoticeFilters(campusScope, topicFilter, timeRange, today) &&
                 (query.isEmpty() || notice.title.contains(query, ignoreCase = true) ||
                     notice.sourceName.contains(query, ignoreCase = true) ||
                     CollegeCatalog.findById(notice.sourceId)?.name?.contains(query, ignoreCase = true) == true)
         }
     }
-    val today = LocalDate.now(CampusZone)
     val groups = remember(visible, today) { visible.groupBy { it.dateGroup(today) } }
 
     fun markRead(keys: Collection<String>) {
@@ -857,24 +820,39 @@ fun NoticesScreen(
 
     fun clearFilters() {
         unreadOnly = false
+        keywordHitsOnly = false
+        campusScope = NoticeCampusScope.ALL
+        topicFilter = NoticeTopicFilter.ALL
+        timeRange = NoticeTimeRange.ALL
+        if (!studentOnly) {
+            studentOnly = true
+            preferences.edit().putBoolean(studentOnlyKey, true).apply()
+        }
         collegeId = null
         viewModel.setCategory(NoticeCategory.ALL)
         viewModel.setQuery("")
     }
 
     val activeFilterSummary = buildList {
+        if (campusScope != NoticeCampusScope.ALL) add(campusScope.label)
+        if (topicFilter != NoticeTopicFilter.ALL) add(topicFilter.label)
+        if (timeRange != NoticeTimeRange.ALL) add(timeRange.label)
+        if (keywordHitsOnly) add("命中订阅")
         if (unreadOnly) add("仅未读")
-        if (!studentOnly) add("含全部教工公告")
+        if (!studentOnly) add("含教工")
     }.joinToString(" · ")
     val subtitle = buildString {
         append("未读 $unreadCount 条 · 订阅 ${state.subscribedCollegeIds.size}/$MAX_NOTICE_COLLEGES")
         if (activeFilterSummary.isNotEmpty()) append(" · $activeFilterSummary")
     }
 
+    val listState = rememberLazyListState()
+    val collapseProgress = rememberLazyListCollapseProgress(listState)
     LiquidDetailScaffold(
         title = "校园通知",
         subtitle = subtitle,
         onBack = onBack,
+        scrollCollapseProgress = { collapseProgress.value },
         modifier = modifier,
         actions = {
             LiquidCircleButton(
@@ -896,7 +874,7 @@ fun NoticesScreen(
             }
             LiquidMorphMenuButton(
                 buttonSize = 42.dp,
-                badgeDot = unreadOnly || !studentOnly,
+                badgeDot = activeFilterCount > 0 || state.subscribedKeywords.isNotEmpty(),
                 items = listOf(
                     LiquidMorphMenuItem(
                         label = "刷新通知",
@@ -904,6 +882,12 @@ fun NoticesScreen(
                         badge = if (state.loading) "同步中" else null,
                         enabled = !state.loading,
                         onClick = viewModel::refresh,
+                    ),
+                    LiquidMorphMenuItem(
+                        label = "关键词订阅",
+                        icon = Icons.Outlined.NotificationsActive,
+                        badge = state.subscribedKeywords.size.takeIf { it > 0 }?.toString(),
+                        onClick = { showKeywordsSheet = true },
                     ),
                     LiquidMorphMenuItem(
                         label = "订阅学院",
@@ -919,11 +903,18 @@ fun NoticesScreen(
                         onClick = { showDigest = true },
                     ),
                     LiquidMorphMenuItem(
+                        label = "高级筛选（校区/主题/时间）",
+                        icon = Icons.Outlined.FilterAlt,
+                        badge = activeFilterCount.takeIf { it > 0 }?.toString(),
+                        selected = activeFilterCount > 0,
+                        dividerBefore = true,
+                        onClick = { showFilterSheet = true },
+                    ),
+                    LiquidMorphMenuItem(
                         label = "仅看学生相关",
                         icon = Icons.Outlined.FilterAlt,
                         badge = hiddenCount.takeIf { studentOnly && it > 0 }?.let { "蔽 $it" },
                         selected = studentOnly,
-                        dividerBefore = true,
                         onClick = ::toggleStudentOnly,
                     ),
                     LiquidMorphMenuItem(
@@ -952,7 +943,12 @@ fun NoticesScreen(
                     LiquidExpandableSearchBar(
                         query = state.query,
                         onQueryChange = viewModel::setQuery,
-                        placeholder = "搜索标题或来源",
+                        placeholder = "搜索标题、来源或订阅关键词",
+                        expanded = searchOpen || state.query.isNotBlank(),
+                        onExpandedChange = { next ->
+                            searchOpen = next
+                            if (!next) viewModel.setQuery("")
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -962,6 +958,49 @@ fun NoticesScreen(
                     onSelect = { viewModel.setCategory(NoticeCategory.entries[it]) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LiquidChip(
+                        text = if (activeFilterCount > 0) "筛选" else "筛选",
+                        badge = activeFilterCount.takeIf { it > 0 }?.toString(),
+                        selected = activeFilterCount > 0,
+                        onClick = { showFilterSheet = true },
+                    )
+                    LiquidChip(
+                        text = "关键词",
+                        badge = state.subscribedKeywords.size.takeIf { it > 0 }?.toString(),
+                        selected = state.subscribedKeywords.isNotEmpty() && !keywordHitsOnly,
+                        onClick = { showKeywordsSheet = true },
+                    )
+                    if (state.subscribedKeywords.isNotEmpty()) {
+                        LiquidChip(
+                            text = "命中订阅",
+                            badge = keywordMatchMap.size.toString(),
+                            selected = keywordHitsOnly,
+                            onClick = { keywordHitsOnly = !keywordHitsOnly },
+                        )
+                    }
+                    LiquidChip(
+                        text = "${selectedCampus.shortLabel}相关",
+                        badge = campusMentionCount.takeIf { it > 0 }?.toString(),
+                        selected = campusScope == preferredCampusScope,
+                        onClick = {
+                            campusScope = if (campusScope == preferredCampusScope) NoticeCampusScope.ALL else preferredCampusScope
+                        },
+                    )
+                    if (topicFilter != NoticeTopicFilter.ALL) {
+                        LiquidChip(text = topicFilter.label, selected = true, onClick = { showFilterSheet = true })
+                    }
+                    if (timeRange != NoticeTimeRange.ALL) {
+                        LiquidChip(text = timeRange.label, selected = true, onClick = { showFilterSheet = true })
+                    }
+                    if (activeFilterCount > 0) {
+                        LiquidChip(text = "重置", selected = false, onClick = ::clearFilters)
+                    }
+                }
                 if (state.category == NoticeCategory.COLLEGE && colleges.isNotEmpty()) {
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -980,7 +1019,26 @@ fun NoticesScreen(
             }
         },
     ) { insets ->
+        var prevLoading by remember { mutableStateOf(state.loading) }
+        var catOutcome by remember { mutableStateOf(CatRefreshOutcome.IDLE) }
+        LaunchedEffect(state.loading, state.listError) {
+            if (state.loading && !prevLoading) {
+                catOutcome = CatRefreshOutcome.REFRESHING
+            } else if (!state.loading && prevLoading) {
+                catOutcome = if (state.listError != null) CatRefreshOutcome.FAILURE else CatRefreshOutcome.SUCCESS
+            }
+            prevLoading = state.loading
+        }
+        CatPullToRefreshContainer(
+            refreshing = state.loading,
+            enabled = !state.loading,
+            outcome = catOutcome,
+            indicatorTopPadding = insets.calculateTopPadding() + 4.dp,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().hapticOverscroll(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(
@@ -990,6 +1048,14 @@ fun NoticesScreen(
                 bottom = 24.dp,
             ),
         ) {
+            item("notice_refresh_status") {
+                val status = when {
+                    state.loading -> IrisRefreshStatus.Syncing
+                    state.listError != null -> IrisRefreshStatus.Notice("通知同步失败，显示上次内容")
+                    else -> IrisRefreshStatus.Hidden
+                }
+                IrisRefreshStatusBar(status, noticeColor = iris.hueRose, topPadding = 0.dp)
+            }
             state.subscriptionError?.let { err -> item("sub_err") { NoticeError(err) } }
             if (state.loading) {
                 item("loading_bar") {
@@ -1012,16 +1078,32 @@ fun NoticesScreen(
                         )
                     }
                     items(notices, key = NoticeListItem::key) { notice ->
-                        NoticeCard(notice, unread = notice.key !in readKeys, today = today) {
-                            markRead(listOf(notice.key))
-                            viewModel.openNotice(notice)
+                        val anchor = remember(notice.key) { arrayOfNulls<LayoutCoordinates>(1) }
+                        Box(
+                            Modifier.onGloballyPositioned { anchor[0] = it }.animateItem(
+                                fadeInSpec = tween(260),
+                                placementSpec = MiuixNavSpecs.listPlacementSpring,
+                                fadeOutSpec = tween(220),
+                            ),
+                        ) {
+                            NoticeCard(
+                                notice = notice,
+                                unread = notice.key !in readKeys,
+                                today = today,
+                                matchedKeywords = keywordMatchMap[notice.key].orEmpty(),
+                                selectedCampus = selectedCampus,
+                            ) {
+                                readerSource = anchor[0]?.motionBoundsOnScreen()
+                                markRead(listOf(notice.key))
+                                viewModel.openNotice(notice)
+                            }
                         }
                     }
                 }
             } else if (!state.loading && state.listError == null) {
                 item {
                     Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val filtered = state.query.isNotBlank() || unreadOnly || state.category != NoticeCategory.ALL
+                        val filtered = state.query.isNotBlank() || activeFilterCount > 0 || state.category != NoticeCategory.ALL
                         val allHidden = studentOnly && hiddenCount > 0 && available.isEmpty()
                         Text(
                             text = when {
@@ -1045,8 +1127,28 @@ fun NoticesScreen(
                 }
             }
         }
+        }
     }
 
+    if (showFilterSheet) {
+        CampusNoticeFilterSheet(
+            visibleCount = visible.size,
+            unreadCount = unreadCount,
+            hiddenCount = hiddenCount,
+            campusScope = campusScope,
+            onCampusScopeChange = { campusScope = it },
+            topicFilter = topicFilter,
+            onTopicFilterChange = { topicFilter = it },
+            timeRange = timeRange,
+            onTimeRangeChange = { timeRange = it },
+            unreadOnly = unreadOnly,
+            onUnreadOnlyChange = { unreadOnly = it },
+            studentOnly = studentOnly,
+            onToggleStudentOnly = ::toggleStudentOnly,
+            onReset = ::clearFilters,
+            onDismiss = { showFilterSheet = false },
+        )
+    }
     if (showColleges) {
         CollegePickerSheet(
             subscribedIds = state.subscribedCollegeIds,
@@ -1058,18 +1160,41 @@ fun NoticesScreen(
             },
         )
     }
+    if (showKeywordsSheet) {
+        NoticeKeywordSubscriptionSheet(
+            subscribedKeywords = state.subscribedKeywords,
+            matchCount = keywordMatchMap.size,
+            onToggleKeyword = viewModel::toggleSubscribedKeyword,
+            onClearAll = {
+                keywordHitsOnly = false
+                viewModel.setSubscribedKeywords(emptySet())
+            },
+            onDismiss = { showKeywordsSheet = false },
+        )
+    }
     if (showDigest) {
         DigestSettingsSheet(state, viewModel::setDigestEnabled, viewModel::previewDigest) { showDigest = false }
     }
     state.detail?.let { detail ->
-        NoticeReaderSheet(detail, onDismiss = viewModel::closeNotice, onRetry = { viewModel.openNotice(detail.item) })
+        NoticeReaderSheet(detail, onDismiss = viewModel::closeNotice, onRetry = { viewModel.openNotice(detail.item) }, source = readerSource)
     }
 }
 
 @Composable
-private fun NoticeCard(notice: NoticeListItem, unread: Boolean, today: LocalDate, onClick: () -> Unit) {
+private fun NoticeCard(
+    notice: NoticeListItem,
+    unread: Boolean,
+    today: LocalDate,
+    matchedKeywords: List<String> = emptyList(),
+    selectedCampus: MapCampusId = MapCampusId.KAIYUAN,
+    onClick: () -> Unit,
+) {
     val iris = IrisKeepsake.palette
+    val colors = rememberWinterColors()
     val academic = remember(notice.title) { academicNotice.containsMatchIn(notice.title) && notice.isStudentRelevant() }
+    val inferredCampus = remember(notice.title, notice.sourceName) {
+        CampusDirectory.inferNoticeCampus(notice.title, notice.sourceName)
+    }
     val dot by animateColorAsState(
         targetValue = if (unread) iris.iris else Color.Transparent,
         label = "Notice unread dot",
@@ -1088,9 +1213,36 @@ private fun NoticeCard(notice: NoticeListItem, unread: Boolean, today: LocalDate
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     NoticeSourceBadge(notice)
+                    matchedKeywords.take(2).forEach { kw ->
+                        Text(
+                            text = "#$kw",
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.amber.copy(alpha = 0.18f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.amber,
+                            maxLines = 1,
+                        )
+                    }
+                    inferredCampus?.let { nCampus ->
+                        val tagColor = if (nCampus == selectedCampus) colors.mint else colors.amber
+                        Text(
+                            text = nCampus.shortLabel,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(tagColor.copy(alpha = 0.16f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tagColor,
+                            maxLines = 1,
+                        )
+                    }
                     Box(Modifier.weight(1f))
                     Text(
                         text = notice.displayDate(today),
@@ -1213,7 +1365,7 @@ private fun DigestSettingsSheet(
             Text("午报设置", style = MaterialTheme.typography.titleLarge)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("每日 ${state.digestTime} 校园通知午报", Modifier.weight(1f))
-                Switch(checked = state.digestEnabled, onCheckedChange = onEnabledChange, enabled = !state.testingDigest)
+                LiquidSwitch(checked = state.digestEnabled, onCheckedChange = onEnabledChange, enabled = !state.testingDigest)
             }
             LiquidButton(
                 text = if (state.testingDigest) "正在测试午报…" else "立即测试午报",
@@ -1229,7 +1381,12 @@ private fun DigestSettingsSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, onRetry: () -> Unit) {
+private fun NoticeReaderSheet(
+    detail: NoticeDetailState,
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit,
+    source: Rect? = null,
+) {
     val context = LocalContext.current
     val iris = IrisKeepsake.palette
     val result = detail.result
@@ -1239,18 +1396,17 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
         else -> null
     }
     val originalUrl = body?.originalUrl.orEmpty().ifBlank { detail.item.url.ifBlank { detail.item.fallbackUrl } }
-    var lightboxUrl by remember { mutableStateOf<String?>(null) }
+    var lightbox by remember { mutableStateOf<Pair<String, MotionImage>?>(null) }
     var inAppWebUrl by remember { mutableStateOf<String?>(null) }
+    fun openReader(raw: String) {
+        val school = campusHttpsUrl(raw)
+        if (school == null) context.openNoticeUrl(raw)
+        else inAppWebUrl = NoticeParser.toWebVpnUrl(school.toString())
+    }
     var downloadingUrl by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = sheetShape,
-        containerColor = iris.ground,
-        contentColor = iris.ink,
-    ) {
-        AmbientGlassBackground(Modifier.fillMaxHeight(0.82f)) {
+    MotionBottomPanel(source, onDismiss, covered = lightbox != null || inAppWebUrl != null) { close ->
+        AmbientGlassBackground(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -1264,7 +1420,7 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = iris.slate,
                     )
-                    LiquidCircleButton(onClick = onDismiss, contentDescription = "关闭通知正文") {
+                    LiquidCircleButton(onClick = close, contentDescription = "关闭通知正文") {
                         Icon(Icons.Rounded.Close, null, Modifier.align(Alignment.Center).size(19.dp), tint = iris.ink)
                     }
                 }
@@ -1298,8 +1454,8 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
                             NoticeInlineImageCard(
                                 url = url,
                                 refererUrl = originalUrl,
-                                onZoom = { lightboxUrl = url },
-                                onOpenInApp = { inAppWebUrl = NoticeParser.toWebVpnUrl(url) },
+                                onZoom = { lightbox = url to it },
+                                onOpenInApp = { openReader(url) },
                                 onOpenExternal = { context.openNoticeUrl(url) },
                             )
                         }
@@ -1331,7 +1487,7 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
                                             }
                                         }.onFailure { err ->
                                             Toast.makeText(context, err.message ?: "附件下载失败，尝试在应用内打开", Toast.LENGTH_SHORT).show()
-                                            inAppWebUrl = NoticeParser.toWebVpnUrl(attachment.url)
+                                            openReader(attachment.url)
                                         }
                                     }
                                 },
@@ -1360,7 +1516,7 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
                     ) {
                         LiquidButton(
                             text = "应用内阅读原文",
-                            onClick = { inAppWebUrl = NoticeParser.toWebVpnUrl(originalUrl) },
+                            onClick = { openReader(originalUrl) },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 8.dp),
                         )
@@ -1368,7 +1524,7 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
                             text = "浏览器打开",
                             onClick = { context.openNoticeUrl(originalUrl) },
                             primary = false,
-                            trailingIcon = Icons.Outlined.OpenInNew,
+                            trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 8.dp),
                         )
@@ -1377,12 +1533,11 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
             }
         }
     }
-    lightboxUrl?.let { activeUrl ->
-        NoticeImageLightboxDialog(
-            url = activeUrl,
-            refererUrl = originalUrl,
-            onOpenExternal = { context.openNoticeUrl(activeUrl) },
-            onDismiss = { lightboxUrl = null },
+    lightbox?.let { (url, image) ->
+        MotionImageViewer(
+            image, "通知原图预览",
+            onDismiss = { lightbox = null },
+            onOpenExternal = { context.openNoticeUrl(url) },
         )
     }
     inAppWebUrl?.let { targetUrl ->
@@ -1399,11 +1554,12 @@ private fun NoticeReaderSheet(detail: NoticeDetailState, onDismiss: () -> Unit, 
 private fun NoticeInlineImageCard(
     url: String,
     refererUrl: String,
-    onZoom: () -> Unit,
+    onZoom: (MotionImage) -> Unit,
     onOpenInApp: () -> Unit,
     onOpenExternal: () -> Unit,
 ) {
     val iris = IrisKeepsake.palette
+    val imageCoordinates = remember(url) { arrayOfNulls<LayoutCoordinates>(1) }
     var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
     var loading by remember(url) { mutableStateOf(true) }
     LaunchedEffect(url, refererUrl) {
@@ -1418,144 +1574,54 @@ private fun NoticeInlineImageCard(
             .clip(shape)
             .background(iris.card)
             .border(0.75.dp, iris.outline, shape)
-            .clickable(enabled = bitmap != null, onClick = onZoom)
+            .clickable(enabled = bitmap != null) {
+                bitmap?.let { image ->
+                    onZoom(MotionImage(image, imageCoordinates[0]?.motionBoundsOnScreen()?.let { fitMotionImage(it, image) }))
+                }
+            }
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        when {
-            loading -> {
-                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = iris.iris, modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
+        val duration = if (LocalVisualEffectMode.current == VisualEffectMode.LOW_POWER) 0 else 170
+        AnimatedContent(
+            targetState = loading to bitmap,
+            transitionSpec = { fadeIn(tween(duration)) togetherWith fadeOut(tween(duration / 2)) },
+            label = "通知图片加载",
+        ) { (busy, image) ->
+            when {
+                busy -> {
+                    IrisLoadingState("正在读取通知图片…", Modifier.heightIn(min = 120.dp))
                 }
-            }
-            bitmap != null -> {
-                Image(
-                    bitmap = bitmap!!,
-                    contentDescription = "通知图片，点击全屏缩放查看",
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(CouiShape(12.dp, 2.5f)),
-                    contentScale = ContentScale.Fit,
-                )
-                Text("点击图片可全屏双指缩放 / 双击放大", style = MaterialTheme.typography.labelSmall, color = iris.grey)
-            }
-            else -> {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LiquidButton(
-                        text = "应用内查看图片",
-                        onClick = onOpenInApp,
-                        primary = false,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
+                image != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Image(
+                        bitmap = image,
+                        contentDescription = "通知图片，点击全屏缩放查看",
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 360.dp)
+                            .onGloballyPositioned { imageCoordinates[0] = it }.clip(CouiShape(12.dp, 2.5f)),
+                        contentScale = ContentScale.Fit,
                     )
-                    LiquidButton(
-                        text = "浏览器打开",
-                        onClick = onOpenExternal,
-                        primary = false,
-                        trailingIcon = Icons.Outlined.OpenInNew,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    )
+                    Text("点击图片可全屏双指缩放 / 双击放大", style = MaterialTheme.typography.labelSmall, color = iris.grey)
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NoticeImageLightboxDialog(
-    url: String,
-    refererUrl: String,
-    onOpenExternal: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
-    var loading by remember(url) { mutableStateOf(true) }
-    var scale by remember(url) { mutableFloatStateOf(1f) }
-    var offset by remember(url) { mutableStateOf(Offset.Zero) }
-
-    LaunchedEffect(url, refererUrl) {
-        loading = true
-        bitmap = loadRemoteImageBitmap(url, refererUrl)
-        loading = false
-    }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.96f)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(url) {
-                        detectTapGestures(
-                            onDoubleTap = {
-                                if (scale > 1.1f) {
-                                    scale = 1f
-                                    offset = Offset.Zero
-                                } else {
-                                    scale = 2.5f
-                                }
-                            },
-                            onTap = { if (scale <= 1.05f) onDismiss() },
+                else -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LiquidButton(
+                            text = "应用内查看图片",
+                            onClick = onOpenInApp,
+                            primary = false,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                        )
+                        LiquidButton(
+                            text = "浏览器打开",
+                            onClick = onOpenExternal,
+                            primary = false,
+                            trailingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
                         )
                     }
-                    .pointerInput(url) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            val nextScale = (scale * zoom).coerceIn(1f, 4.5f)
-                            scale = nextScale
-                            offset = if (nextScale <= 1.02f) Offset.Zero else offset + pan
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    loading -> CircularProgressIndicator(color = Color.White)
-                    bitmap != null -> Image(
-                        bitmap = bitmap!!,
-                        contentDescription = "通知原图预览",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                                translationX = offset.x
-                                translationY = offset.y
-                            },
-                    )
-                    else -> Text("图片加载失败，可点击右上角在浏览器查看", color = Color.White.copy(alpha = 0.85f))
                 }
             }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 42.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LiquidButton(
-                    text = "浏览器打开",
-                    onClick = onOpenExternal,
-                    primary = false,
-                    trailingIcon = Icons.Outlined.OpenInNew,
-                    height = 38.dp,
-                )
-                LiquidCircleButton(onClick = onDismiss, size = 40.dp, contentDescription = "关闭图片预览") {
-                    Icon(Icons.Rounded.Close, null, Modifier.align(Alignment.Center).size(20.dp), tint = Color.White)
-                }
-            }
-            Text(
-                text = "双指捏合缩放 · 双击放大/还原",
-                color = Color.White.copy(alpha = 0.72f),
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp),
-            )
         }
     }
 }
@@ -1620,7 +1686,7 @@ private fun NoticeWebViewDialog(
                 factory = { viewCtx ->
                     WebView(viewCtx).apply {
                         CookieManager.getInstance().setAcceptCookie(true)
-                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
                         settings.apply {
                             javaScriptEnabled = true
                             domStorageEnabled = true
@@ -1630,7 +1696,7 @@ private fun NoticeWebViewDialog(
                             loadWithOverviewMode = true
                             allowFileAccess = false
                             allowContentAccess = false
-                            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         }
                         webChromeClient = object : WebChromeClient() {
                             override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -1639,17 +1705,20 @@ private fun NoticeWebViewDialog(
                         }
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                                val target = request.url
-                                val host = target.host.orEmpty().lowercase()
-                                val isCampus = host == "haust.edu.cn" || host.endsWith(".haust.edu.cn")
-                                if (!isCampus && (target.scheme == "https" || target.scheme == "http")) {
-                                    context.openNoticeUrl(target.toString())
+                                val raw = request.url.toString()
+                                val school = campusHttpsUrl(raw)
+                                if (school == null) {
+                                    if (request.isForMainFrame && request.hasGesture() && request.url.scheme in setOf("https", "http")) {
+                                        context.openNoticeUrl(raw)
+                                    }
                                     return true
                                 }
-                                return false
+                                if (request.url.scheme == "https") return false
+                                if (request.isForMainFrame) view.loadUrl(school.toString())
+                                return true
                             }
                         }
-                        loadUrl(url)
+                        campusHttpsUrl(url)?.let { loadUrl(it.toString()) }
                     }
                 },
                 onRelease = { wv -> wv.stopLoading(); wv.destroy() },
@@ -1663,36 +1732,28 @@ private suspend fun loadRemoteImageBitmap(rawUrl: String, refererUrl: String = "
     if (!safe.startsWith("https://") && !safe.startsWith("http://")) return@withContext null
     val webVpn = NoticeParser.toWebVpnUrl(safe)
     val candidates = listOf(safe, webVpn).distinct()
-    val cookieManager = runCatching { CookieManager.getInstance() }.getOrNull()
 
     for (candidate in candidates) {
-        val loaded = runCatching {
-            val conn = (URL(candidate).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8_000
-                readTimeout = 10_000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36")
-                setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
-                val cookie = cookieManager?.getCookie(candidate).orEmpty()
-                if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
-                val ref = if (refererUrl.isNotBlank()) {
-                    if (candidate == webVpn && webVpn != safe) NoticeParser.toWebVpnUrl(refererUrl) else refererUrl
-                } else ""
-                if (ref.isNotBlank()) setRequestProperty("Referer", ref)
-            }
-            try {
-                if (conn.responseCode !in 200..299) return@runCatching null
-                val contentType = conn.contentType.orEmpty().lowercase()
-                if (contentType.contains("text/html") || contentType.contains("application/xhtml")) {
-                    return@runCatching null
+        val loaded = recoverable {
+            CampusDownloads.shared.read(
+                target = candidate,
+                referer = if (candidate == webVpn && webVpn != safe) NoticeParser.toWebVpnUrl(refererUrl) else refererUrl,
+                connectMs = 8_000, readMs = 10_000,
+                userAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36",
+                accept = "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+            ) { response ->
+                if (!response.isSuccessful) return@read null
+                val contentType = response.header("Content-Type").orEmpty().lowercase()
+                if (contentType.contains("text/html") || contentType.contains("application/xhtml")) return@read null
+                val bytes = response.body?.byteStream()?.readBounded(12 * 1024 * 1024) ?: return@read null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@read null
+                val options = BitmapFactory.Options().apply { inSampleSize = 1 }
+                while (bounds.outWidth.toLong() * bounds.outHeight / options.inSampleSize / options.inSampleSize > 8_000_000L) {
+                    options.inSampleSize *= 2
                 }
-                conn.inputStream.use { stream ->
-                    val bytes = stream.readBytes()
-                    if (bytes.isEmpty() || bytes.size > 12 * 1024 * 1024) return@runCatching null
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                }
-            } finally {
-                conn.disconnect()
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
             }
         }.getOrNull()
         if (loaded != null) return@withContext loaded
@@ -1774,102 +1835,216 @@ private suspend fun downloadNoticeAttachment(
     displayName: String,
     refererUrl: String,
 ): Result<Triple<Uri, String, String>> = withContext(Dispatchers.IO) {
-    runCatching {
-        val normalizedDirect = rawUrl.trim().let {
-            if (it.startsWith("http://") && Uri.parse(it).host?.endsWith(".haust.edu.cn", ignoreCase = true) == true) {
-                "https://" + it.removePrefix("http://")
-            } else it
-        }
+    recoverable download@{
+        val normalizedDirect = campusHttpsUrl(rawUrl)?.toString() ?: rawUrl.trim()
         val vpnCandidate = NoticeParser.toWebVpnUrl(normalizedDirect)
         val candidates = listOf(normalizedDirect, vpnCandidate).filter { it.startsWith("https://") }.distinct()
         if (candidates.isEmpty()) error("附件地址无效")
 
         var lastError = "附件下载失败"
         for (candidate in candidates) {
-            val conn = (java.net.URL(candidate).openConnection() as java.net.HttpURLConnection).apply {
-                connectTimeout = 10_000
-                readTimeout = 25_000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", SchoolHttpClient.USER_AGENT)
-                val host = Uri.parse(candidate).host.orEmpty().lowercase()
-                if (host == "haust.edu.cn" || host.endsWith(".haust.edu.cn")) {
-                    val cookie = runCatching { CookieManager.getInstance().getCookie(candidate) }.getOrNull().orEmpty()
-                    if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
-                }
-                val ref = if (refererUrl.isNotBlank()) {
-                    if (host.contains("-s.haust.edu.cn")) NoticeParser.toWebVpnUrl(refererUrl) else refererUrl
-                } else ""
-                if (ref.isNotBlank()) setRequestProperty("Referer", ref)
-            }
-            try {
-                if (conn.responseCode !in 200..299) {
-                    lastError = "下载失败（HTTP ${conn.responseCode}）"
-                    continue
-                }
-                val contentType = conn.contentType.orEmpty().substringBefore(';').trim().lowercase()
-                if (contentType == "text/html" || contentType == "application/xhtml+xml") {
-                    lastError = "需要登录校园 WebVPN 后再下载此附件"
-                    continue
-                }
-                val safeName = displayName.trim()
-                    .replace(Regex("""[\\/:*?"<>|]"""), "_")
-                    .take(100)
-                    .ifBlank { Uri.parse(candidate).lastPathSegment?.take(80).orEmpty().ifBlank { "通知附件_${System.currentTimeMillis()}" } }
-                val ext = safeName.substringAfterLast('.', "").lowercase()
-                val mime = contentType.takeIf { it.isNotBlank() && it != "application/octet-stream" }
-                    ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
-                    ?: "application/octet-stream"
+            val saved = recoverable {
+                CampusDownloads.shared.read(
+                    target = candidate,
+                    referer = if (candidate == vpnCandidate && vpnCandidate != normalizedDirect) {
+                        NoticeParser.toWebVpnUrl(refererUrl)
+                    } else refererUrl,
+                    connectMs = 10_000, readMs = 25_000,
+                ) { response ->
+                    if (!response.isSuccessful) {
+                        lastError = "下载失败（HTTP ${response.code}）"
+                        return@read null
+                    }
+                    val contentType = response.header("Content-Type").orEmpty().substringBefore(';').trim().lowercase()
+                    if (contentType == "text/html" || contentType == "application/xhtml+xml") {
+                        lastError = "需要登录校园 WebVPN 后再下载此附件"
+                        return@read null
+                    }
+                    val input = response.body?.byteStream() ?: return@read null
+                    val safeName = noticeFileName(displayName, Uri.parse(candidate).lastPathSegment)
+                    val ext = safeName.substringAfterLast('.', "").lowercase()
+                    val mime = contentType.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+                        ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                        ?: "application/octet-stream"
 
-                val savedUri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, safeName)
-                        put(MediaStore.Downloads.MIME_TYPE, mime)
-                        put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/科小喵/通知附件")
-                        put(MediaStore.Downloads.IS_PENDING, 1)
+                    val savedUri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                            put(MediaStore.Downloads.MIME_TYPE, mime)
+                            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/科小喵/通知附件")
+                            put(MediaStore.Downloads.IS_PENDING, 1)
+                        }
+                        val resolver = context.contentResolver
+                        val itemUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                            ?: error("无法创建下载文件")
+                        try {
+                            resolver.openOutputStream(itemUri)?.use { out ->
+                                input.copyBoundedTo(out, 60 * 1024 * 1024)
+                            } ?: error("无法写入下载文件")
+                            values.clear()
+                            values.put(MediaStore.Downloads.IS_PENDING, 0)
+                            resolver.update(itemUri, values, null, null)
+                            itemUri
+                        } catch (t: Throwable) {
+                            runCatching { resolver.delete(itemUri, null, null) }
+                            throw t
+                        }
+                    } else {
+                        @Suppress("DEPRECATION")
+                        val dir = java.io.File(
+                            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir,
+                            "科小喵/通知附件",
+                        ).apply { mkdirs() }
+                        val file = java.io.File(dir, safeName)
+                        val temp = java.io.File.createTempFile("notice-", ".part", dir)
+                        try {
+                            temp.outputStream().use { input.copyBoundedTo(it, 60 * 1024 * 1024) }
+                            if (!temp.renameTo(file)) error("无法保存下载文件")
+                        } finally {
+                            temp.delete()
+                        }
+                        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                     }
-                    val resolver = context.contentResolver
-                    val itemUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                        ?: error("无法创建下载文件")
-                    try {
-                        resolver.openOutputStream(itemUri)?.use { out ->
-                            conn.inputStream.use { input ->
-                                val buf = ByteArray(16 * 1024)
-                                var total = 0L
-                                while (true) {
-                                    val n = input.read(buf)
-                                    if (n <= 0) break
-                                    total += n
-                                    if (total > 60L * 1024L * 1024L) error("附件体积超过 60 MB 限制")
-                                    out.write(buf, 0, n)
-                                }
-                            }
-                        } ?: error("无法写入下载文件")
-                        values.clear()
-                        values.put(MediaStore.Downloads.IS_PENDING, 0)
-                        resolver.update(itemUri, values, null, null)
-                        itemUri
-                    } catch (t: Throwable) {
-                        runCatching { resolver.delete(itemUri, null, null) }
-                        throw t
-                    }
-                } else {
-                    @Suppress("DEPRECATION")
-                    val dir = java.io.File(
-                        context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir,
-                        "科小喵/通知附件",
-                    ).apply { mkdirs() }
-                    val file = java.io.File(dir, safeName)
-                    java.io.FileOutputStream(file).use { out ->
-                        conn.inputStream.use { input -> input.copyTo(out) }
-                    }
-                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                    Triple(savedUri, mime, safeName)
                 }
-                return@runCatching Triple(savedUri, mime, safeName)
-            } finally {
-                conn.disconnect()
-            }
+            }.getOrNull()
+            if (saved != null) return@download saved
         }
         error(lastError)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun CampusNoticeFilterSheet(
+    visibleCount: Int,
+    unreadCount: Int,
+    hiddenCount: Int,
+    campusScope: NoticeCampusScope,
+    onCampusScopeChange: (NoticeCampusScope) -> Unit,
+    topicFilter: NoticeTopicFilter,
+    onTopicFilterChange: (NoticeTopicFilter) -> Unit,
+    timeRange: NoticeTimeRange,
+    onTimeRangeChange: (NoticeTimeRange) -> Unit,
+    unreadOnly: Boolean,
+    onUnreadOnlyChange: (Boolean) -> Unit,
+    studentOnly: Boolean,
+    onToggleStudentOnly: () -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val iris = IrisKeepsake.palette
+    MotionBottomPanel(source = null, onDismiss = onDismiss, fraction = 0.84f) { close ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "筛选校园信息",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = iris.ink,
+                )
+                Text(
+                    text = "当前命中 $visibleCount 条",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = iris.grey,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("校区范围", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NoticeCampusScope.entries.forEach { scope ->
+                        WinterFilterPill(
+                            label = scope.label,
+                            selected = campusScope == scope,
+                            onClick = { onCampusScopeChange(scope) },
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("信息主题", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NoticeTopicFilter.entries.forEach { topic ->
+                        WinterFilterPill(
+                            label = topic.label,
+                            selected = topicFilter == topic,
+                            onClick = { onTopicFilterChange(topic) },
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("发布时间", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NoticeTimeRange.entries.forEach { range ->
+                        WinterFilterPill(
+                            label = range.label,
+                            selected = timeRange == range,
+                            onClick = { onTimeRangeChange(range) },
+                        )
+                    }
+                }
+            }
+
+            WinterPanel {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Switch) { onUnreadOnlyChange(!unreadOnly) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("仅看未读消息（$unreadCount 条）", style = MaterialTheme.typography.bodyMedium, color = iris.ink)
+                    Switch(checked = unreadOnly, onCheckedChange = onUnreadOnlyChange)
+                }
+                IosDivider(startIndent = 14.dp, endIndent = 0.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Switch) { onToggleStudentOnly() }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("仅看学生相关公告", style = MaterialTheme.typography.bodyMedium, color = iris.ink)
+                        if (hiddenCount > 0) {
+                            Text("开启可自动屏蔽 $hiddenCount 条纯教工/招标类公告", style = MaterialTheme.typography.labelSmall, color = iris.grey)
+                        }
+                    }
+                    Switch(checked = studentOnly, onCheckedChange = { onToggleStudentOnly() })
+                }
+            }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LiquidButton(
+                    text = "重置筛选",
+                    onClick = onReset,
+                    primary = false,
+                    modifier = Modifier.weight(1f),
+                )
+                LiquidButton(
+                    text = "查看 $visibleCount 条结果",
+                    onClick = close,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 }
 

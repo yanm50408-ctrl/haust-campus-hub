@@ -18,7 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.edu.haust.campusassistant.core.database.AppSettings
-import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.KeXiaoMiaoTheme
 import cn.edu.haust.campusassistant.data.CampusDirectory
@@ -241,7 +241,7 @@ class CampusDifferentiationTest {
         )
 
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 ChargersContent(
                     state = ChargersUiState(snapshot = snap),
                     selectedCampus = MapCampusId.XIYUAN,
@@ -258,7 +258,7 @@ class CampusDifferentiationTest {
     fun homeDashboard_showsXiyuanSpecificShortcutsAndRoutesBuilding() {
         var located: Pair<MapCampusId, String>? = null
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     WinterHomeDashboardScreen(
                         data = CampusSnapshot(),
@@ -309,7 +309,7 @@ class CampusDifferentiationTest {
     fun homeDashboard_showsKaiyuanSpecificShortcutsAndRoutesBuilding() {
         var located: Pair<MapCampusId, String>? = null
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     WinterHomeDashboardScreen(
                         data = CampusSnapshot(),
@@ -360,7 +360,7 @@ class CampusDifferentiationTest {
     fun profileScreen_allowsSwitchingDefaultCampus() {
         var chosen: MapCampusId? = null
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 CompositionLocalProvider(LocalProfileServices provides ProfileServices()) {
                     ProfileScreen(
                         data = CampusSnapshot(),
@@ -396,7 +396,7 @@ class CampusDifferentiationTest {
     fun floatingKxmCatOverlay_opensCampusAwareBubbleAndAnswersLocally() {
         var hiddenCalled = false
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 var opened by remember { mutableStateOf(false) }
                 FloatingKxmCatOverlay(
                     visible = true,
@@ -468,7 +468,7 @@ class CampusDifferentiationTest {
     fun resourcesHub_hostsMentorsTabAndNoticeFilterTrigger() {
         var filterOpened = false
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 ResourcesContent(
                     state = ResourcesUiState(),
                     initialTab = ResourcesHubTab.RESOURCES,
@@ -479,6 +479,9 @@ class CampusDifferentiationTest {
                 )
             }
         }
+        composeRule.onNodeWithText("资料库").assertIsDisplayed()
+        composeRule.onNodeWithText("AI 资讯").assertIsDisplayed()
+        composeRule.capturePage("winter_hub_tabs")
         composeRule.onNodeWithText("导师").performClick()
         composeRule.onNodeWithText("全校导师名录内嵌区").assertIsDisplayed()
 
@@ -505,7 +508,7 @@ class CampusDifferentiationTest {
             releaseNotes = "1) 双校区功能区分\n2) 补回悬浮 AI 小猫",
         )
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 AutoUpdatePushDialog(
                     manifest = manifest,
                     update = ProfileUpdateState(available = manifest, promptVisible = true),

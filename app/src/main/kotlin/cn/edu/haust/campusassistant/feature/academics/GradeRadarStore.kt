@@ -53,13 +53,12 @@ object GradeRadarEngine {
             val key = courseKey(grade)
             val newScore = grade.scoreText.trim()
             val oldScore = previousFingerprints[key]
-            val isNewlyPublished = oldScore == null ||
-                (oldScore != newScore && newScore.isNotBlank() && newScore != "未公布")
+            val isNewlyPublished = newScore.isNotBlank() && newScore != "未公布" && oldScore != newScore
             if (isNewlyPublished) {
                 GradeRadarAlert(
                     key = key,
                     courseName = grade.courseName.trim().ifBlank { grade.courseCode },
-                    scoreText = newScore.ifBlank { "已出分" },
+                    scoreText = newScore,
                     semester = grade.semester.trim(),
                     credits = grade.credits,
                     passed = grade.passed,
@@ -156,13 +155,15 @@ object GradeRadarStore {
         } else {
             emptyList()
         }
-        val mergedAlerts = (discovered + existingAlerts)
+        val enabled = p.getBoolean(KEY_ENABLED, true)
+        val mergedAlerts = (discovered.filter { enabled } + existingAlerts)
             .distinctBy { it.key }
             .take(12)
 
         p.edit {
             putString(KEY_OWNER, username)
             putLong(KEY_LAST_CHECKED, nowMs)
+            if (!ownerMatches) remove(KEY_BASELINE_JSON)
             if (currentMap.isNotEmpty()) {
                 putString(KEY_BASELINE_JSON, json.encodeToString(currentMap))
             }
@@ -173,7 +174,7 @@ object GradeRadarStore {
             }
         }
 
-        if (discovered.isNotEmpty() && p.getBoolean(KEY_ENABLED, true)) {
+        if (discovered.isNotEmpty() && enabled) {
             postNewGradesNotification(context, discovered)
         }
         return discovered
@@ -182,21 +183,14 @@ object GradeRadarStore {
     private fun postNewGradesNotification(context: Context, alerts: List<GradeRadarAlert>) {
         val appContext = context.applicationContext
         val pushPrefs = PushPrefsBridge.prefs(appContext)
-        // 若用户显式开启了推送总开关或出分雷达，在系统允许发通知时推送本地提醒
+        if (!PushPrefsBridge.isMasterEnabled(pushPrefs)) return
         val notifications = PushNotifications(appContext)
         notifications.ensureChannels()
         if (!notifications.canPost(PushContract.CHANNEL_EXAM)) return
-        // 尊重系统通知授权；若系统通知关闭静默跳过
-        if (!PushPrefsBridge.isMasterEnabled(pushPrefs) && !prefs(appContext).getBoolean(KEY_ENABLED, true)) return
 
-        val first = alerts.first()
-        val title = if (alerts.size == 1) {
-            "新出分：《${first.courseName}》${first.scoreText}"
-        } else {
-            "新出分 ${alerts.size} 门：《${first.courseName}》等"
-        }
-        val body = alerts.take(4).joinToString(" · ") { "${it.courseName} ${it.scoreText}" } +
-            if (alerts.size > 4) " 等共 ${alerts.size} 门，点击查看最新绩点" else "，点击查看最新绩点"
+        // Keep course names and marks off the lock screen.
+        val title = "出分雷达 · ${alerts.size} 门课程有新成绩"
+        val body = "点击查看成绩与绩点"
         notifications.post(
             id = PushContract.GRADE_RADAR_NOTIFICATION_ID,
             channel = PushContract.CHANNEL_EXAM,

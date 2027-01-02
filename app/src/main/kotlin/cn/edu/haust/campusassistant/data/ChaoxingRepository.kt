@@ -167,6 +167,15 @@ class ChaoxingRepository @Inject constructor(
         prefs.edit().putString(KEY_DOWNLOAD_HISTORY, json.encodeToString(next)).apply()
     }
 
+    fun restoreDownloadHistory(records: List<ChaoxingDownloadRecord>) {
+        val next = (_downloadHistory.value + records)
+            .distinctBy { it.id }
+            .sortedByDescending { it.savedAt }
+            .take(50)
+        _downloadHistory.value = next
+        prefs.edit().putString(KEY_DOWNLOAD_HISTORY, json.encodeToString(next)).apply()
+    }
+
     suspend fun fetchDashboard(force: Boolean = false): ScrapeResult<ChaoxingDashboard> {
         if (_settings.value.examSafeMode) {
             cachedDashboard?.let { return ScrapeResult.StaleCache(it, it.fetchedAtEpochMs, "考试安全模式已开启，已暂停同步") }
@@ -201,7 +210,7 @@ class ChaoxingRepository @Inject constructor(
                     )
                     val (namedWorks, namedExams) = ChaoxingParser.enrichCourseNames(works, exams, courses)
                     val fetchedAt = System.currentTimeMillis()
-                    val previous = cachedDashboard
+                    val previous = cachedDashboard?.takeIf { courses.isNotEmpty() }
                     return ChaoxingDashboard(
                         works = namedWorks,
                         exams = namedExams,
@@ -377,6 +386,8 @@ class ChaoxingRepository @Inject constructor(
 
     suspend fun clearBusinessCache() = sessionLock.withLock { clearDashboardCache() }
 
+    // A WebView login has no verified account ID. Clear the previous scope before
+    // opening it, never after the new account has obtained its cookies.
     suspend fun logout(clearCredentials: Boolean = true) = withContext(Dispatchers.IO + NonCancellable) {
         sessionLock.withLock {
             try {
@@ -389,11 +400,28 @@ class ChaoxingRepository @Inject constructor(
                 ).forEach(cookieJar::observeWebViewUrl)
                 cookieJar.clearDomainCookies("chaoxing.com")
             } finally {
-                if (clearCredentials) credentialsStore.clearChaoxing()
-                _manualDone.value = emptyMap()
-                prefs.edit().remove(KEY_MANUAL_DONE).apply()
-                clearDashboardCache()
+                try {
+                    clearAccountData()
+                } finally {
+                    if (clearCredentials) credentialsStore.clearChaoxing()
+                }
             }
+        }
+    }
+
+    private fun clearAccountData() {
+        _manualDone.value = emptyMap()
+        _downloadHistory.value = emptyList()
+        _settings.update { it.copy(ignoredCourses = emptyList()) }
+        try {
+            // Persist the boundary in one edit on IO. Keep device preferences and downloaded files.
+            check(prefs.edit()
+                .remove(KEY_MANUAL_DONE)
+                .remove(KEY_DOWNLOAD_HISTORY)
+                .remove(KEY_IGNORED_COURSES)
+                .commit())
+        } finally {
+            clearDashboardCache()
         }
     }
 

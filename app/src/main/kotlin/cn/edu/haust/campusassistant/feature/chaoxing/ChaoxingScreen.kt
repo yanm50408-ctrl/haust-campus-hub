@@ -1,42 +1,53 @@
 package cn.edu.haust.campusassistant.feature.chaoxing
 
+import androidx.compose.material.icons.outlined.Timer
+import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Login
+import androidx.compose.material.icons.outlined.OpenInNew
+import cn.edu.haust.campusassistant.core.designsystem.WinterFilterPill
+import cn.edu.haust.campusassistant.data.CampusData
+import cn.edu.haust.campusassistant.feature.academics.ExamDismissStore
+import cn.edu.haust.campusassistant.feature.academics.ExamOccurrence
+import cn.edu.haust.campusassistant.feature.academics.examOccurrences
+import cn.edu.haust.campusassistant.feature.main.DataStatus
+import cn.edu.haust.scraper.eams.ExamItem
+import cn.edu.haust.scraper.model.DataTrustLevel
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imeNestedScroll
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -44,32 +55,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,29 +83,36 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.foundation.pager.HorizontalPager
+import cn.edu.haust.campusassistant.core.designsystem.rememberSectionPager
+import cn.edu.haust.campusassistant.core.designsystem.LocalMotionPageVisible
+import cn.edu.haust.campusassistant.core.designsystem.WinterSearchBar
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -107,65 +120,66 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import cn.edu.haust.campusassistant.core.designsystem.LocalUiStyle
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
+import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
+import cn.edu.haust.campusassistant.core.designsystem.WinterUnderlineTabs
+import cn.edu.haust.campusassistant.core.designsystem.WinterTabItem
 import cn.edu.haust.campusassistant.core.designsystem.IrisCard
 import cn.edu.haust.campusassistant.core.designsystem.IrisDimens
+import cn.edu.haust.campusassistant.core.designsystem.IrisEmptyState
+import cn.edu.haust.campusassistant.core.designsystem.IrisIconAction
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
+import cn.edu.haust.campusassistant.core.designsystem.IrisLoadingState
+import cn.edu.haust.campusassistant.core.designsystem.IrisPanelTransition
+import cn.edu.haust.campusassistant.core.designsystem.IrisRetryCard
 import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
 import cn.edu.haust.campusassistant.core.designsystem.LiquidCircleButton
+import cn.edu.haust.campusassistant.core.designsystem.CatPullToRefreshContainer
+import cn.edu.haust.campusassistant.core.designsystem.CatRefreshOutcome
+import cn.edu.haust.campusassistant.core.designsystem.IrisRefreshStatus
+import cn.edu.haust.campusassistant.core.designsystem.IrisRefreshStatusBar
+import cn.edu.haust.campusassistant.core.designsystem.rememberLazyListCollapseProgress
+import cn.edu.haust.campusassistant.feature.assistant.KxmCatFeedbackBus
+import cn.edu.haust.campusassistant.feature.assistant.KxmCatFeedbackEvent
+import cn.edu.haust.campusassistant.feature.assistant.KxmCatReaction
 import cn.edu.haust.campusassistant.core.designsystem.LiquidDetailScaffold
 import cn.edu.haust.campusassistant.core.designsystem.LiquidMorphMenuButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidMorphMenuItem
 import cn.edu.haust.campusassistant.core.designsystem.LiquidPill
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSwitch
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
-import cn.edu.haust.campusassistant.core.designsystem.WinterCatHeroBanner
-import cn.edu.haust.campusassistant.core.designsystem.WinterCatScene
-import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
-import cn.edu.haust.campusassistant.core.designsystem.WinterFilterPill
-import cn.edu.haust.campusassistant.core.designsystem.WinterPageHeader
-import cn.edu.haust.campusassistant.core.designsystem.WinterTabItem
-import cn.edu.haust.campusassistant.core.designsystem.WinterUnderlineTabs
+import cn.edu.haust.campusassistant.core.designsystem.SleepDownMotionSpecs
+import cn.edu.haust.campusassistant.core.designsystem.irisPress
 import cn.edu.haust.campusassistant.core.network.SchoolAuthWebViewDialog
-import cn.edu.haust.campusassistant.data.CampusData
 import cn.edu.haust.campusassistant.data.ChaoxingSettingsState
-import cn.edu.haust.campusassistant.feature.academics.ExamDismissStore
-import cn.edu.haust.campusassistant.feature.academics.ExamOccurrence
-import cn.edu.haust.campusassistant.feature.academics.examOccurrences
-import cn.edu.haust.campusassistant.feature.main.DataStatus
 import cn.edu.haust.scraper.chaoxing.ChaoxingCourse
 import cn.edu.haust.scraper.chaoxing.ChaoxingCourseProgress
 import cn.edu.haust.scraper.chaoxing.ChaoxingDownloadRecord
 import cn.edu.haust.scraper.chaoxing.ChaoxingParser
-import cn.edu.haust.scraper.chaoxing.ChaoxingTodo
 import cn.edu.haust.scraper.chaoxing.ChaoxingTodoKind
-import cn.edu.haust.scraper.chaoxing.CountdownBadge
-import cn.edu.haust.scraper.chaoxing.CountdownLevel
-import cn.edu.haust.scraper.eams.ExamItem
-import cn.edu.haust.scraper.model.DataTrustLevel
 import com.itos.coui.shape.CouiShape
-import java.time.DateTimeException
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 enum class ChaoxingSection { TODO, EXAMS, MATERIALS, PROGRESS }
 enum class ChaoxingTodoFilter { ALL, WORK, EXAM, ACTIVITY }
 
-private const val MINUTE_MS = 60_000L
-private const val CRITICAL_DDL_MS = 3 * 60 * MINUTE_MS
 private val chaoxingCardShape = CouiShape(20.dp, 2.5f)
-private val ddlActivityType = Regex("测验|作业|考试|练习|答题|测试")
-private val dottedDdlDate = Regex("""(\d{4})\.(\d{1,2})\.(\d{1,2})""")
-private val shortDdlDate = Regex("""(\d{1,2})[-/月](\d{1,2})日?\s+(\d{1,2}):(\d{2})""")
 
 @Composable
 fun ChaoxingScreen(
     timetableCourseNames: List<String> = emptyList(),
     bottomPadding: Dp = 96.dp,
+    modifier: Modifier = Modifier,
     requestedSection: ChaoxingSection? = null,
     onRequestedSectionConsumed: () -> Unit = {},
     schoolExams: CampusData<ExamItem> = CampusData(),
@@ -175,7 +189,6 @@ fun ChaoxingScreen(
     onSchoolRefresh: () -> Unit = {},
     onLocateExamRoom: ((String) -> Unit)? = null,
     onOpenExamResources: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
     viewModel: ChaoxingViewModel = hiltViewModel(),
     navigation: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
@@ -184,40 +197,58 @@ fun ChaoxingScreen(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                val now = System.currentTimeMillis()
-                nowMs = now
-                delay(1000L - now % 1000L)
-            }
-        }
-    }
-
     LaunchedEffect(lifecycle, viewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
+                nowMs = System.currentTimeMillis()
                 viewModel.refreshAutomatically()
                 delay(CHAOXING_REFRESH_INTERVAL_MS)
             }
         }
     }
 
-    var inAppBrowser by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    val sessionId = state.sessionId
+    var browserSource by remember(sessionId) { mutableStateOf<Rect?>(null) }
+    var inAppBrowser by remember(sessionId, state.loggingOut, state.showLogin, state.settings.examSafeMode, state.dashboard != null) {
+        mutableStateOf<Triple<String, String, String>?>(null)
+    }
+    val openDownload = remember(context) {
+        { record: ChaoxingDownloadRecord ->
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.parse(record.uri), record.mimeType.ifBlank { "*/*" })
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            if (!context.tryOpen(intent)) {
+                Toast.makeText(context, "未找到可打开该文件的应用", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
-    if (state.showLogin) {
+    if (state.confirmRelogin) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRelogin,
+            title = { Text("重新登录学习通？") },
+            text = { Text("继续会退出当前学习通账号，清除本机的完成标记、忽略课程和下载记录。已下载的文件会保留。") },
+            confirmButton = { TextButton(onClick = viewModel::openLogin) { Text("继续登录") } },
+            dismissButton = { TextButton(onClick = viewModel::dismissRelogin) { Text("取消") } },
+        )
+    }
+    if (state.showLogin) key(sessionId) {
         SchoolAuthWebViewDialog(
             controller = viewModel.authController,
             startUrl = ChaoxingParser.LOGIN_URL,
-            onResult = viewModel::onAuthResult,
+            onResult = { viewModel.onAuthResult(sessionId, it) },
             isCompletionUrl = { url -> url.contains("i.chaoxing.com") && !ChaoxingParser.isLoginUrl(url) },
         )
     }
 
+    CompositionLocalProvider(LocalTaskBrowserSource provides { browserSource = it }) {
     ChaoxingContent(
         state = state,
         timetableCourseNames = timetableCourseNames,
         bottomPadding = bottomPadding,
+        nowMs = nowMs,
+        modifier = modifier,
         requestedSection = requestedSection,
         onRequestedSectionConsumed = onRequestedSectionConsumed,
         schoolExams = schoolExams,
@@ -227,21 +258,20 @@ fun ChaoxingScreen(
         onSchoolRefresh = onSchoolRefresh,
         onLocateExamRoom = onLocateExamRoom,
         onOpenExamResources = onOpenExamResources,
-        nowMs = nowMs,
-        modifier = modifier,
         navigation = navigation,
         onRefresh = { section, todoFilter ->
             when {
                 section == ChaoxingSection.EXAMS -> {
                     if (schoolSignedIn && !schoolBusy) onSchoolRefresh()
-                    if (state.dashboard != null) viewModel.refresh(force = true)
+                    if (state.dashboard != null && !state.settings.examSafeMode) viewModel.refresh(force = true)
                 }
+                state.dashboard == null || state.authExpired || state.error != null -> viewModel.refresh(force = true)
                 section == ChaoxingSection.PROGRESS -> viewModel.loadProgress(force = true)
                 section == ChaoxingSection.TODO && todoFilter == ChaoxingTodoFilter.ACTIVITY -> viewModel.loadActivities(force = true)
                 else -> viewModel.refresh(force = true)
             }
         },
-        onLogin = viewModel::openLogin,
+        onLogin = viewModel::requestLogin,
         onLogout = viewModel::logout,
         onLaunchApp = { context.launchChaoxingApp() },
         onOpenUrl = { url, title ->
@@ -259,54 +289,35 @@ fun ChaoxingScreen(
         onUndoManualDone = viewModel::undoManualDone,
         onLoadActivities = { viewModel.loadActivities(force = false) },
         onLoadProgress = { viewModel.loadProgress(force = false) },
-        onClearDownloadHistory = viewModel::clearDownloadHistory,
-        onRemoveDownloadHistory = viewModel::removeDownloadHistory,
-        onOpenDownload = { record ->
-            runCatching {
-                val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(Uri.parse(record.uri), record.mimeType.ifBlank { "*/*" })
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(intent)
-            }.onFailure {
-                Toast.makeText(context, "未找到可打开该文件的应用", Toast.LENGTH_SHORT).show()
-            }
-        },
+        onClearDownloadHistory = { viewModel.clearDownloadHistory(sessionId) },
+        onRemoveDownloadHistory = { viewModel.removeDownloadHistory(sessionId, it) },
+        onRestoreDownloadHistory = { viewModel.restoreDownloadHistory(sessionId, it) },
+        onOpenDownload = openDownload,
     )
+    }
 
     inAppBrowser?.let { (url, title, courseHint) ->
         ChaoxingBrowserDialog(
             url = url,
             title = title,
             courseName = courseHint,
-            onDownloadSaved = viewModel::recordDownload,
-            onOpenDownload = { record ->
-                runCatching {
-                    val intent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(Uri.parse(record.uri), record.mimeType.ifBlank { "*/*" })
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(intent)
-                }.onFailure {
-                    Toast.makeText(context, "未找到可打开该文件的应用", Toast.LENGTH_SHORT).show()
-                }
-            },
+            source = browserSource,
+            onDownloadSaved = { viewModel.recordDownload(sessionId, it) },
+            onOpenDownload = openDownload,
             onOpenExternal = { externalUrl -> context.openChaoxingLink(externalUrl) },
-            onDismiss = { inAppBrowser = null },
+            onDismiss = { inAppBrowser = null; browserSource = null },
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChaoxingContent(
     state: ChaoxingUiState,
     timetableCourseNames: List<String> = emptyList(),
     bottomPadding: Dp = 96.dp,
-    initialSection: ChaoxingSection = ChaoxingSection.TODO,
     requestedSection: ChaoxingSection? = null,
     onRequestedSectionConsumed: () -> Unit = {},
-    initialTodoFilter: ChaoxingTodoFilter = ChaoxingTodoFilter.ALL,
-    initialSettingsOpen: Boolean = false,
     schoolExams: CampusData<ExamItem> = CampusData(),
     schoolSignedIn: Boolean = false,
     schoolBusy: Boolean = false,
@@ -314,6 +325,9 @@ fun ChaoxingContent(
     onSchoolRefresh: () -> Unit = {},
     onLocateExamRoom: ((String) -> Unit)? = null,
     onOpenExamResources: (() -> Unit)? = null,
+    initialSection: ChaoxingSection = ChaoxingSection.TODO,
+    initialTodoFilter: ChaoxingTodoFilter = ChaoxingTodoFilter.ALL,
+    initialSettingsOpen: Boolean = false,
     nowMs: Long = System.currentTimeMillis(),
     modifier: Modifier = Modifier,
     onRefresh: (ChaoxingSection, ChaoxingTodoFilter) -> Unit = { _, _ -> },
@@ -330,12 +344,12 @@ fun ChaoxingContent(
     onLoadProgress: () -> Unit = {},
     onClearDownloadHistory: () -> Unit = {},
     onRemoveDownloadHistory: (String) -> Unit = {},
+    onRestoreDownloadHistory: (List<ChaoxingDownloadRecord>) -> Unit = {},
     onOpenDownload: (ChaoxingDownloadRecord) -> Unit = {},
     navigation: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val iris = IrisKeepsake.palette
     val dark = LocalIsDarkTheme.current
-    val context = LocalContext.current
     var section by rememberSaveable { mutableStateOf(initialSection) }
     LaunchedEffect(requestedSection) {
         if (requestedSection != null) {
@@ -343,12 +357,7 @@ fun ChaoxingContent(
             onRequestedSectionConsumed()
         }
     }
-    var todoFilter by rememberSaveable { mutableStateOf(initialTodoFilter) }
-    var settingsOpen by rememberSaveable { mutableStateOf(initialSettingsOpen) }
-    var materialQuery by rememberSaveable { mutableStateOf("") }
-    var swipedProgressKey by remember { mutableStateOf<String?>(null) }
-    var confirmIgnoreKey by remember { mutableStateOf<String?>(null) }
-    val foldOpen = remember { mutableStateMapOf<String, Boolean>() }
+    val context = LocalContext.current
     var dismissedExamKeys by remember(schoolExams.items) { mutableStateOf(ExamDismissStore.readKeys(context)) }
     var showDismissedExams by rememberSaveable { mutableStateOf(false) }
 
@@ -370,11 +379,44 @@ fun ChaoxingContent(
         }
     }
 
+    var todoFilter by rememberSaveable { mutableStateOf(initialTodoFilter) }
+    var settingsOpen by rememberSaveable { mutableStateOf(initialSettingsOpen) }
+    var materialQuery by remember(state.sessionId) { mutableStateOf("") }
+    var swipedProgressKey by remember(state.sessionId) { mutableStateOf<String?>(null) }
+    var confirmIgnoreKey by remember(state.sessionId) { mutableStateOf<String?>(null) }
+    val foldOpen = remember(state.sessionId) { mutableStateMapOf<String, Boolean>() }
+
     val dash = state.dashboard
     val loggedIn = dash != null
     val settings = state.settings
     val ignored = settings.ignoredCourses
-    val manualDoneKeys = state.manualDone.keys
+    // Persist on tap. Only removal from this list is deferred until the ring and strike have settled.
+    val scope = rememberCoroutineScope()
+    val historySnackbar = remember(state.sessionId) { SnackbarHostState() }
+    var removedHistory by remember(state.sessionId) { mutableStateOf(emptyList<ChaoxingDownloadRecord>()) }
+    LaunchedEffect(state.sessionId, removedHistory) {
+        if (removedHistory.isEmpty()) return@LaunchedEffect
+        val records = removedHistory
+        val result = historySnackbar.showSnackbar(
+            if (records.size == 1) "已移除下载记录" else "已清空下载记录",
+            "撤销", duration = SnackbarDuration.Short,
+        )
+        removedHistory = emptyList()
+        if (result == SnackbarResult.ActionPerformed) onRestoreDownloadHistory(records)
+    }
+    val finishing = remember(state.sessionId, loggedIn) { mutableStateMapOf<String, Job>() }
+    val manualDoneKeys = remember(state.manualDone, finishing.toMap()) { state.manualDone.keys - finishing.keys }
+    val toggle: (String, String) -> Unit = { key, title ->
+        val existing = finishing.remove(key)
+        existing?.cancel()
+        if (existing == null && key !in state.manualDone) {
+            finishing[key] = scope.launch {
+                delay(480L)
+                finishing.remove(key)
+            }
+        }
+        onToggleManualDone(key, title)
+    }
 
     val works = remember(dash, ignored) {
         ChaoxingParser.filterByIgnoredCourses(dash?.works.orEmpty(), ignored) { listOf(it.course) }
@@ -395,100 +437,70 @@ fun ChaoxingContent(
     }
 
     val fetchedAt = remember(dash) { dash?.fetchedAtEpochMs?.takeIf { it > 0 } ?: nowMs }
-    val deadlines = remember(works, exams, activities, fetchedAt) {
-        buildMap {
-            works.filter { it.uncommitted && !ChaoxingParser.isWorkExpired(it) }.forEach { work ->
-                resolveDdlDeadline(work.leftTime, fetchedAt)?.let { put(ChaoxingParser.getWorkKey(work), it) }
-            }
-            exams.filterNot { it.finished || it.expired }.forEach { exam ->
-                resolveDdlDeadline(exam.timeLeft, fetchedAt)?.let { put(ChaoxingParser.getExamKey(exam), it) }
-            }
-            activities.filter { it.ongoing && !it.finished && ddlActivityType.containsMatchIn("${it.type} ${it.title}") }
-                .forEach { activity ->
-                    val end = activity.endTime.trim()
-                    val timestamp = end.toLongOrNull()?.takeIf { end.length in 10..13 }
-                        ?.let { if (end.length == 10) it * 1000L else it }
-                    val deadline = timestamp ?: resolveDdlDeadline(end, fetchedAt)
-                    if (deadline != null) put(ChaoxingParser.getActivityKey(activity), deadline)
-                }
-        }
+    val timeline = remember(works, exams, activities, fetchedAt) { TaskTimeline(works, exams, activities, fetchedAt) }
+    val clock = rememberTaskTime(nowMs, timeline)
+    val activeExams = remember(exams, manualDoneKeys, clock) {
+        exams.count { ChaoxingParser.getExamKey(it) !in manualDoneKeys && ChaoxingParser.isExamInProgress(it, clock) }
     }
-    val expiredWorks = remember(works, deadlines, nowMs) {
-        works.filter { work ->
-            work.uncommitted && (ChaoxingParser.isWorkExpired(work) ||
-                deadlines[ChaoxingParser.getWorkKey(work)]?.let { it <= nowMs } == true)
-        }
+    val allTodos = remember(works, exams, activities, fetchedAt) {
+        ChaoxingParser.buildTodos(works, exams, activities, hideNonTaskActivities = false, now = fetchedAt)
+            .distinctBy { it.key }
     }
-    val expiredWorkKeys = remember(expiredWorks) { expiredWorks.mapTo(hashSetOf(), ChaoxingParser::getWorkKey) }
-    val minute = nowMs / MINUTE_MS
-    val allTodos = remember(works, exams, activities, settings.hideNonTaskActivities, nowMs) {
-        ChaoxingParser.buildTodos(
-            works = works,
-            exams = exams,
-            activities = activities,
-            hideNonTaskActivities = settings.hideNonTaskActivities,
-            now = nowMs,
+    val nonTaskKeys = remember(activities, settings.hideNonTaskActivities) {
+        if (!settings.hideNonTaskActivities) emptySet()
+        else activities.filter(ChaoxingParser::isNonTaskActivity).mapTo(hashSetOf(), ChaoxingParser::getActivityKey)
+    }
+    val activeTodos = remember(timeline, allTodos, clock) { timeline.active(allTodos, clock) }
+    val (manualTodos, pending) = remember(activeTodos, manualDoneKeys) { activeTodos.partition { it.key in manualDoneKeys } }
+    val todos = remember(pending, nonTaskKeys) { pending.filterNot { it.key in nonTaskKeys } }
+    val hiddenNonTaskCount = pending.size - todos.size
+    val filters = remember(todos, pending) {
+        listOf(
+            Triple(ChaoxingTodoFilter.ALL, "全部", todos.size),
+            Triple(ChaoxingTodoFilter.WORK, "作业", todos.count { it.kind == ChaoxingTodoKind.WORK }),
+            Triple(ChaoxingTodoFilter.EXAM, "考试", todos.count { it.kind == ChaoxingTodoKind.EXAM }),
+            Triple(ChaoxingTodoFilter.ACTIVITY, "活动", pending.count { it.kind == ChaoxingTodoKind.ACTIVITY }),
         )
     }
-    val hiddenNonTaskCount = remember(activities, settings.hideNonTaskActivities, manualDoneKeys) {
-        if (!settings.hideNonTaskActivities) 0
-        else activities.count { it.ongoing && ChaoxingParser.isNonTaskActivity(it) && ChaoxingParser.getActivityKey(it) !in manualDoneKeys }
-    }
-    val activeTodos = remember(allTodos, deadlines, expiredWorkKeys, minute) {
-        allTodos.filterNot { it.key in expiredWorkKeys }.map { todo ->
-            val deadline = deadlines[todo.key]
-            if (deadline == null || (todo.kind == ChaoxingTodoKind.EXAM &&
-                    ChaoxingParser.parseExamWindowMs(todo.rawTimeText) != null)
-            ) {
-                todo
-            } else {
-                val minutes = ((deadline - nowMs + MINUTE_MS - 1) / MINUTE_MS).coerceAtLeast(1L).toInt()
-                todo.copy(minutes = minutes, urgent = minutes <= 24 * 60)
-            }
-        }.sortedBy { it.minutes ?: Int.MAX_VALUE }
-    }
-    val todos = remember(activeTodos, manualDoneKeys) { activeTodos.filterNot { it.key in manualDoneKeys } }
-    val manualDoneTodos = remember(activeTodos, manualDoneKeys) { activeTodos.filter { it.key in manualDoneKeys } }
-
-    val todoWorkCount = remember(todos) { todos.count { it.kind == ChaoxingTodoKind.WORK } }
-    val ongoingActivities = remember(activities, manualDoneKeys) {
-        activities.filter { it.ongoing && ChaoxingParser.getActivityKey(it) !in manualDoneKeys }
-    }
-    val manualDoneActivities = remember(activities, manualDoneKeys) {
-        activities.filter { it.ongoing && ChaoxingParser.getActivityKey(it) in manualDoneKeys }
-    }
-    val endedActivities = remember(activities) { activities.filter { !it.ongoing } }
-
-    val manualDoneWorks = remember(works, expiredWorkKeys, manualDoneKeys) {
-        works.filter { work ->
-            val key = ChaoxingParser.getWorkKey(work)
-            work.uncommitted && key !in expiredWorkKeys && key in manualDoneKeys
-        }
-    }
-    val doneWorks = remember(works) { works.filter { !it.uncommitted } }
-    val manualDoneExams = remember(exams, manualDoneKeys, nowMs) {
-        exams.filter { !it.finished && !ChaoxingParser.isExamExpired(it, nowMs) && ChaoxingParser.getExamKey(it) in manualDoneKeys }
-    }
-    val doneExams = remember(exams, nowMs) {
-        exams.filter { it.finished || ChaoxingParser.isExamExpired(it, nowMs) }
-    }
-
-    val visibleTodos = remember(todos, todoFilter) {
+    val visibleTodos = remember(todos, pending, todoFilter) {
         when (todoFilter) {
             ChaoxingTodoFilter.ALL -> todos
             ChaoxingTodoFilter.WORK -> todos.filter { it.kind == ChaoxingTodoKind.WORK }
             ChaoxingTodoFilter.EXAM -> todos.filter { it.kind == ChaoxingTodoKind.EXAM }
-            ChaoxingTodoFilter.ACTIVITY -> todos.filter { it.kind == ChaoxingTodoKind.ACTIVITY }
+            ChaoxingTodoFilter.ACTIVITY -> pending.filter { it.kind == ChaoxingTodoKind.ACTIVITY }
         }
     }
-    val urgentTodos = remember(visibleTodos) { visibleTodos.filter { it.urgent } }
-    val normalTodos = remember(visibleTodos) { visibleTodos.filter { !it.urgent } }
-    val criticalTodos = remember(visibleTodos, deadlines, nowMs) {
-        visibleTodos.mapNotNull { todo ->
-            val remainingMs = deadlines[todo.key]?.minus(nowMs) ?: return@mapNotNull null
-            if (remainingMs in 1..CRITICAL_DDL_MS) CriticalDdl(todo, remainingMs) else null
-        }.distinctBy { it.todo.key }.sortedBy { it.remainingMs }
+    val (urgentTodos, normalTodos) = remember(visibleTodos) { visibleTodos.partition { it.urgent } }
+    val urgentTitle = remember(urgentTodos, timeline, clock) {
+        if (urgentTodos.any { timeline.opening(it.key, clock) }) "未来 24 小时" else "24 小时内截止"
     }
+    val urgentGroups = remember(urgentTodos) { courseGroups(urgentTodos) }
+    val normalGroups = remember(normalTodos) { courseGroups(normalTodos) }
+    val criticalTodos = remember(visibleTodos, timeline, clock) {
+        visibleTodos.mapNotNull { timeline.critical(it, clock) }.sortedBy { it.at }
+    }
+    val archives = remember(todoFilter, manualTodos, timeline, clock) {
+        taskArchives(todoFilter, manualTodos, timeline, clock, works, exams, activities)
+    }
+    val isCurrent = !state.authExpired && state.error == null && !settings.examSafeMode
+    val activitySection = todoFilter == ChaoxingTodoFilter.ACTIVITY || todoFilter == ChaoxingTodoFilter.ALL
+    val hasActivityError = activitySection && state.activitiesError != null
+    val currentTermKeys = remember(courses, timetableCourseNames) {
+        if (timetableCourseNames.isEmpty()) emptySet() else courses
+            .filter { ChaoxingParser.matchCourseToTimetable(it.courseName, timetableCourseNames) }
+            .mapTo(hashSetOf()) { it.courseId }
+    }
+    val (currentTerm, otherCourses) = remember(courses, materialQuery, currentTermKeys) {
+        val q = materialQuery.trim()
+        val results = if (q.isEmpty()) courses else courses.filter {
+            it.courseName.contains(q, ignoreCase = true) || it.teacher.contains(q, ignoreCase = true)
+        }
+        results.partition { it.courseId in currentTermKeys }
+    }
+    val downloads = remember(state.downloadHistory, foldOpen["allDownloads"]) {
+        if (foldOpen["allDownloads"] == true) state.downloadHistory else state.downloadHistory.take(3)
+    }
+    val winter = LocalUiStyle.current == UiStyle.WINTER
     val hero = todos.firstOrNull()
 
     val inProgressCourses = remember(progress) {
@@ -497,6 +509,7 @@ fun ChaoxingContent(
     }
     val noTaskCourses = remember(progress) { progress.filter { it.totalTasks == 0 } }
     val completedCourses = remember(progress) { progress.filter { it.totalTasks > 0 && it.completedTasks >= it.totalTasks } }
+    val activeProgress = remember(inProgressCourses, noTaskCourses) { inProgressCourses + noTaskCourses }
 
     val discoveredCourses = remember(ignored, dash) {
         val map = linkedMapOf<String, String>()
@@ -515,85 +528,213 @@ fun ChaoxingContent(
         map.values.toList()
     }
 
-    LaunchedEffect(section, todoFilter, loggedIn, settings.examSafeMode) {
-        if (!loggedIn || settings.examSafeMode) return@LaunchedEffect
+    LaunchedEffect(section, todoFilter, loggedIn, state.authExpired, settings.examSafeMode) {
+        swipedProgressKey = null
+        confirmIgnoreKey = null
+        if (!loggedIn || !isCurrent) return@LaunchedEffect
         if (section == ChaoxingSection.PROGRESS) onLoadProgress()
         if (section == ChaoxingSection.TODO && todoFilter == ChaoxingTodoFilter.ACTIVITY) onLoadActivities()
     }
 
-    val todoExamTodos = remember(todos) { todos.filter { it.kind == ChaoxingTodoKind.EXAM } }
-    val totalUpcomingExamBadge = upcomingSchoolExams.size + todoExamTodos.size
-    val isRefreshing = state.loading || state.activitiesLoading || state.progressLoading ||
-        (section == ChaoxingSection.EXAMS && schoolBusy)
+    val isRefreshing = state.loading || state.activitiesLoading || state.progressLoading
+    val lastSync = remember(fetchedAt, clock / MINUTE_MS) { formatSavedTime(fetchedAt, clock) }
 
-    val listState = key(section, todoFilter.takeIf { section == ChaoxingSection.TODO }) {
-        rememberLazyListState()
+    val subtitle = when {
+        settings.examSafeMode -> "同步已暂停"
+        state.loggingOut -> "正在退出"
+        isRefreshing && loggedIn -> "正在同步…"
+        !loggedIn && state.error != null -> "暂时无法同步"
+        !loggedIn -> "作业、考试与课件"
+        state.authExpired || state.error != null -> "上次同步的内容"
+        section == ChaoxingSection.MATERIALS -> "${courses.size} 门课程"
+        section == ChaoxingSection.PROGRESS && state.progressError != null -> "进度未更新"
+        section == ChaoxingSection.PROGRESS && progress.isNotEmpty() -> "已完成 ${completedCourses.size} / ${progress.size} 门"
+        hasActivityError -> "部分内容未同步"
+        else -> "${lastSync}同步"
     }
 
-    Box(modifier = modifier.fillMaxSize().background(iris.ground)) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            WinterPageHeader(
-                title = "学习通",
-                actions = {
-                    WinterCircleIconButton(
-                        icon = Icons.Outlined.Tune,
-                        contentDescription = "学习通设置",
-                        active = settings.examSafeMode || ignored.isNotEmpty(),
-                        onClick = { settingsOpen = true },
-                    )
-                    WinterCircleIconButton(
-                        icon = Icons.Outlined.Refresh,
-                        contentDescription = if (section == ChaoxingSection.EXAMS) "刷新考试安排" else "刷新学习通",
-                        active = isRefreshing,
-                        onClick = { if (!isRefreshing) onRefresh(section, todoFilter) },
-                    )
-                },
-            )
-            navigation?.invoke(this)
-            WinterUnderlineTabs(
-                tabs = listOf(
-                    WinterTabItem("待办", badge = todos.size.takeIf { it > 0 }),
-                    WinterTabItem("考试", badge = totalUpcomingExamBadge.takeIf { it > 0 }),
-                    WinterTabItem("课程资料", badge = state.downloadHistory.size.takeIf { it > 0 }),
-                    WinterTabItem("学习进度"),
-                ),
-                selectedIndex = section.ordinal,
-                onSelect = { section = ChaoxingSection.entries[it] },
-                modifier = Modifier.padding(horizontal = 18.dp),
-            )
-            Spacer(Modifier.height(12.dp))
+    val sectionLists = ChaoxingSection.entries.associateWith { page ->
+        key(page) { rememberLazyListState() }
+    }
+    val todoLists = ChaoxingTodoFilter.entries.associateWith { filter ->
+        key(filter) { rememberLazyListState() }
+    }
+    val listState = if (section == ChaoxingSection.TODO) todoLists.getValue(todoFilter)
+        else sectionLists.getValue(section)
+    val pager = rememberSectionPager(ChaoxingSection.entries.size, section.ordinal) { page ->
+        section = ChaoxingSection.entries[page]
+    }
+    val headerCollapse = rememberLazyListCollapseProgress(listState)
+    var prevRefreshing by remember { mutableStateOf(isRefreshing) }
+    var catOutcome by remember { mutableStateOf(CatRefreshOutcome.IDLE) }
+    LaunchedEffect(isRefreshing, state.error, state.authExpired, fetchedAt) {
+        if (isRefreshing && !prevRefreshing) {
+            catOutcome = CatRefreshOutcome.REFRESHING
+        } else if (!isRefreshing && prevRefreshing) {
+            catOutcome = when {
+                state.authExpired || state.error != null -> CatRefreshOutcome.FAILURE
+                loggedIn && fetchedAt > 0L -> CatRefreshOutcome.SUCCESS
+                else -> CatRefreshOutcome.NEUTRAL_DONE
+            }
+            if (catOutcome == CatRefreshOutcome.FAILURE) {
+                KxmCatFeedbackBus.emit(KxmCatFeedbackEvent("chaoxing_err:${System.currentTimeMillis()}", KxmCatReaction.FAILURE_DROOP))
+            }
+        }
+        prevRefreshing = isRefreshing
+    }
+    val todoExamTodos = remember(todos) { todos.filter { it.kind == ChaoxingTodoKind.EXAM } }
+    val onlineExamGroups = remember(todoExamTodos) { courseGroups(todoExamTodos) }
+    val labels = listOf(
+        if (todos.isNotEmpty()) "待办 ${todos.size}" else "待办",
+        "考试",
+        if (state.downloadHistory.isNotEmpty()) "资料 · ${state.downloadHistory.size}" else "资料",
+        "进度",
+    )
 
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                state = listState,
-                contentPadding = PaddingValues(
-                    start = 18.dp,
-                    end = 18.dp,
-                    top = 4.dp,
-                    bottom = bottomPadding + 20.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+    LiquidDetailScaffold(
+        title = "学习通",
+        winterHeader = winter,
+        subtitle = subtitle,
+        scrollCollapseProgress = { headerCollapse.value },
+        modifier = modifier.background(iris.ground),
+        actions = {
+            if (winter) {
+                WinterCircleIconButton(
+                    icon = Icons.Outlined.Tune,
+                    contentDescription = "学习通设置",
+                    active = settings.examSafeMode || ignored.isNotEmpty(),
+                    onClick = { settingsOpen = true },
+                )
+                if (!settings.examSafeMode && !state.loggingOut) WinterCircleIconButton(
+                    icon = Icons.Outlined.Refresh,
+                    contentDescription = if (section == ChaoxingSection.EXAMS) "刷新考试安排" else "刷新学习通",
+                    active = isRefreshing,
+                    onClick = { if (!state.loggingOut && !settings.examSafeMode && !isRefreshing) onRefresh(section, todoFilter) },
+                )
+            } else {
+                if (!settings.examSafeMode && !state.loggingOut) LiquidCircleButton(
+                    onClick = { if (!isRefreshing) onRefresh(section, todoFilter) },
+                    contentDescription = "刷新",
+                    size = 42.dp,
+                ) {
+                    Icon(
+                        Icons.Outlined.Refresh,
+                        contentDescription = null,
+                        tint = if (isRefreshing) iris.iris else iris.ink,
+                        modifier = Modifier.size(19.dp).align(Alignment.Center),
+                    )
+                }
+            }
+            LiquidMorphMenuButton(
+                buttonSize = 42.dp,
+                badgeDot = settings.examSafeMode || ignored.isNotEmpty(),
+                items = listOf(
+                    if (!winter) LiquidMorphMenuItem(
+                        label = "课程过滤与设置",
+                        icon = Icons.Outlined.Tune,
+                        badge = ignored.size.takeIf { it > 0 }?.let { "忽略 $it" },
+                        onClick = { settingsOpen = true },
+                    ) else null,
+                    LiquidMorphMenuItem(
+                        label = "打开学习通 App",
+                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        onClick = onLaunchApp,
+                    ),
+                    LiquidMorphMenuItem(
+                        label = "考试安全模式",
+                        icon = Icons.Outlined.Shield,
+                        badge = if (settings.examSafeMode) "已开" else "关闭",
+                        selected = settings.examSafeMode,
+                        dividerBefore = true,
+                        onClick = { onToggleExamSafeMode(!settings.examSafeMode) },
+                    ),
+                    if (!settings.examSafeMode) LiquidMorphMenuItem(
+                        label = if (loggedIn) "重新登录学习通" else "登录学习通",
+                        icon = Icons.AutoMirrored.Outlined.Login,
+                        onClick = onLogin,
+                    ) else null,
+                ).filterNotNull(),
+            )
+        },
+        headerExtra = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                navigation?.invoke(this)
+                if (winter) WinterUnderlineTabs(
+                        tabs = listOf(
+                            WinterTabItem("待办", badge = todos.size.takeIf { it > 0 }),
+                            WinterTabItem("考试", badge = (upcomingSchoolExams.size + todoExamTodos.size).takeIf { it > 0 }),
+                            WinterTabItem("课程资料", badge = state.downloadHistory.size.takeIf { it > 0 }),
+                            WinterTabItem("学习进度"),
+                        ),
+                        selectedIndex = section.ordinal,
+                        onSelect = { section = ChaoxingSection.entries[it] },
+                        evenlySpaced = false,
+                        pagerPosition = { pager.currentPage + pager.currentPageOffsetFraction },
+                    ) else LiquidSegmentedControl(
+                        items = labels,
+                        selectedIndex = section.ordinal,
+                        onSelect = { section = ChaoxingSection.entries[it] },
+                        pagerPosition = pager.currentPage + pager.currentPageOffsetFraction,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+            }
+        },
+    ) { insets ->
+        Box(Modifier.fillMaxSize()) {
+        HorizontalPager(pager, Modifier.fillMaxSize(), key = { ChaoxingSection.entries[it].name }) { page ->
+        val section = ChaoxingSection.entries[page]
+        val listState = if (section == ChaoxingSection.TODO) todoLists.getValue(todoFilter) else sectionLists.getValue(section)
+        val active = page == pager.settledPage && LocalMotionPageVisible.current
+        CompositionLocalProvider(LocalMotionPageVisible provides active) {
+        CatPullToRefreshContainer(
+            refreshing = isRefreshing,
+            enabled = active && !settings.examSafeMode && !state.loggingOut && !isRefreshing,
+            outcome = catOutcome,
+            indicatorTopPadding = insets.calculateTopPadding() + 4.dp,
+            onRefresh = { onRefresh(section, todoFilter) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().imePadding().imeNestedScroll(),
+            state = listState,
+            contentPadding = PaddingValues(
+                start = IrisDimens.SidePadding,
+                end = IrisDimens.SidePadding,
+                top = insets.calculateTopPadding() + 10.dp,
+                bottom = bottomPadding + if (state.undoToast != null) 94.dp else 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item(key = "cx_refresh_status", contentType = "cx_refresh_status") {
+                val status = when {
+                    isRefreshing && loggedIn -> IrisRefreshStatus.Syncing
+                    state.authExpired && loggedIn && !settings.examSafeMode -> IrisRefreshStatus.Notice("登录已过期，当前显示缓存")
+                    hasActivityError && loggedIn && !settings.examSafeMode -> IrisRefreshStatus.Notice("部分学习通内容未同步")
+                    else -> IrisRefreshStatus.Hidden
+                }
+                IrisRefreshStatusBar(status, noticeColor = iris.hueRose, topPadding = 0.dp)
+            }
             if (settings.examSafeMode) {
-                item(key = "banner_exam_safe") {
+                item(key = "banner_exam_safe", contentType = "banner_exam_safe") {
                     StatusBanner(
-                        text = "考试安全模式已开启：已暂停学习通同步、无感续登与内嵌打开（教务与电费正常）",
+                        text = "考试安全模式已开启，暂停同步、续登和应用内打开。",
                         actionLabel = "关闭",
                         tone = BannerTone.SAFE,
                         onAction = { onToggleExamSafeMode(false) },
                     )
                 }
-            } else if (state.inProgressExamCount > 0 && loggedIn) {
-                item(key = "banner_exam_warn") {
+            } else if (activeExams > 0 && loggedIn) {
+                item(key = "banner_exam_warn", contentType = "banner_exam_warn") {
                     StatusBanner(
-                        text = "检测到 ${state.inProgressExamCount} 场正在进行/即将开考的考试，已自动暂停学习通无感续登；建议开启考试安全模式防多端异常",
+                        text = "有 $activeExams 场考试临近或正在进行，已暂停自动同步。",
                         actionLabel = "开启保护",
                         tone = BannerTone.WARN,
                         onAction = { onToggleExamSafeMode(true) },
                     )
                 }
-            } else if (state.authExpired && loggedIn) {
-                item(key = "banner_auth") {
+            }
+            if (state.authExpired && loggedIn && !settings.examSafeMode) {
+                item(key = "banner_auth", contentType = "banner_auth") {
                     StatusBanner(
                         text = "学习通登录已过期，当前显示上次缓存",
                         actionLabel = "重新登录",
@@ -601,10 +742,10 @@ fun ChaoxingContent(
                         onAction = onLogin,
                     )
                 }
-            } else if (state.error != null && loggedIn) {
-                item(key = "banner_error") {
+            } else if (state.error != null && loggedIn && !settings.examSafeMode) {
+                item(key = "banner_error", contentType = "banner_error") {
                     StatusBanner(
-                        text = "${state.error}，当前显示上次缓存",
+                        text = "同步未完成，仍显示上次的内容。",
                         actionLabel = "重试",
                         tone = BannerTone.INFO,
                         onAction = { onRefresh(section, todoFilter) },
@@ -612,8 +753,8 @@ fun ChaoxingContent(
                 }
             }
 
-            if (isRefreshing) {
-                item(key = "loading_bar") {
+            if (isRefreshing && loggedIn) {
+                item(key = "loading_bar", contentType = "loading_bar") {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
                         color = iris.iris,
@@ -623,10 +764,11 @@ fun ChaoxingContent(
             }
 
             val criticalDdl = criticalTodos.firstOrNull()
-            if (section == ChaoxingSection.TODO && !settings.examSafeMode && criticalDdl != null) {
-                item(key = "critical_ddl") {
+            if (section == ChaoxingSection.TODO && isCurrent && criticalDdl != null) {
+                item(key = "critical_ddl", contentType = "critical_ddl") {
                     CriticalDdlBanner(
                         item = criticalDdl,
+                        nowMs = clock,
                         count = criticalTodos.size,
                         onOpen = { onOpenUrl(criticalDdl.todo.url, criticalDdl.todo.title) },
                     )
@@ -634,10 +776,9 @@ fun ChaoxingContent(
             }
 
             if (section == ChaoxingSection.EXAMS) {
-                // 最完整的统一考试中心：教务官方考表（考场定位/倒计时/已考完归档）+ 学习通在线考试 + 安全模式与考前资料直达
                 val nextSchoolExam = upcomingSchoolExams.firstOrNull()
                 val nextOnlineExam = todoExamTodos.firstOrNull()
-                item(key = "exams_hero") {
+                if (winter) item(key = "exams_hero") {
                     when {
                         nextSchoolExam != null -> WinterCatHeroBanner(
                             scene = WinterCatScene.STUDY,
@@ -662,20 +803,19 @@ fun ChaoxingContent(
                             eyebrow = "统一考试中心",
                             eyebrowIcon = Icons.Outlined.Timer,
                             headline = "登录教务查看完整考表",
-                            subtitle = "集中查看教务考场/座位倒计时与学习通在线考试",
+                            subtitle = "查看考场与座位",
                             onClick = onSchoolLogin,
                         )
                         else -> WinterCatHeroBanner(
                             scene = WinterCatScene.STUDY,
                             eyebrow = "统一考试中心",
                             eyebrowIcon = Icons.Outlined.Timer,
-                            headline = if (schoolExams.trust == DataTrustLevel.TRUSTED_EMPTY) "当前暂无待考安排" else "考试日程已同步",
-                            subtitle = "教务考表与学习通在线考试统一在此汇总 · 点击刷新核对",
-                            onClick = { if (!isRefreshing) onRefresh(section, todoFilter) },
+                            headline = if (schoolExams.trust == DataTrustLevel.TRUSTED_EMPTY) "当前暂无待考安排" else "查看考试安排",
+                            subtitle = "点击刷新考表",
+                            onClick = { if (!schoolBusy) onSchoolRefresh() },
                         )
                     }
                 }
-
                 item(key = "exams_quick_actions") {
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -838,14 +978,17 @@ fun ChaoxingContent(
                     item(key = "chaoxing_exams_connect_hint") {
                         IrisCard(Modifier.fillMaxWidth()) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("同步学习通在线考试", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                                    Text("连接学习通账号后自动汇总在线考试与截止倒计时", style = MaterialTheme.typography.bodySmall, color = iris.grey)
-                                }
+                                Text(
+                                    "同步学习通在线考试",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = iris.ink,
+                                    modifier = Modifier.weight(1f).padding(end = 10.dp),
+                                )
                                 LiquidChip(
                                     text = "去连接",
                                     selected = true,
@@ -859,7 +1002,7 @@ fun ChaoxingContent(
                         item(key = "chaoxing_exams_empty") {
                             IrisCard(Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = "暂无待考的学习通在线考试",
+                                    text = if (isCurrent) "暂无待考的学习通在线考试" else "请同步学习通后确认考试安排",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = iris.grey,
                                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -867,730 +1010,259 @@ fun ChaoxingContent(
                             }
                         }
                     } else {
-                        item(key = "chaoxing_exams_active_card") {
-                            IrisCard(Modifier.fillMaxWidth()) {
-                                Column(Modifier.fillMaxWidth()) {
-                                    todoExamTodos.forEachIndexed { idx, todo ->
-                                        if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                        TodoCardRow(
-                                            item = todo,
-                                            done = false,
-                                            nowMs = nowMs,
-                                            onToggleManualDone = onToggleManualDone,
-                                            onOpenUrl = onOpenUrl,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (manualDoneExams.isNotEmpty() || doneExams.isNotEmpty()) {
-                        item(key = "chaoxing_exams_fold_done") {
-                            FoldSection(
-                                title = "已完成 / 已过期在线考试 (${manualDoneExams.size + doneExams.size})",
-                                expanded = foldOpen["doneExams"] == true,
-                                onToggle = { foldOpen["doneExams"] = !(foldOpen["doneExams"] ?: false) },
-                            ) {
-                                IrisCard(Modifier.fillMaxWidth()) {
-                                    Column(Modifier.fillMaxWidth()) {
-                                        manualDoneExams.forEachIndexed { idx, ex ->
-                                            if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                            val key = ChaoxingParser.getExamKey(ex)
-                                            TodoItemRow(
-                                                title = ex.title,
-                                                kindLabel = "在线考试",
-                                                kindColor = iris.grey,
-                                                courseName = ex.course.ifBlank { "学习通考试" },
-                                                badgeText = "手动完成",
-                                                badgeLevel = null,
-                                                done = true,
-                                                checkable = true,
-                                                onToggleDone = { onToggleManualDone(key, ex.title) },
-                                                onClick = { onOpenUrl(ex.url, ex.title) },
-                                            )
-                                        }
-                                        doneExams.forEachIndexed { idx, ex ->
-                                            if (idx > 0 || manualDoneExams.isNotEmpty()) {
-                                                HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                            }
-                                            TodoItemRow(
-                                                title = ex.title,
-                                                kindLabel = "在线考试",
-                                                kindColor = iris.grey,
-                                                courseName = ex.course.ifBlank { "学习通考试" },
-                                                badgeText = ex.status.ifBlank { if (ex.finished) "已完成" else "已过期" },
-                                                badgeLevel = null,
-                                                done = true,
-                                                checkable = false,
-                                                onToggleDone = {},
-                                                onClick = { onOpenUrl(ex.url, ex.title) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                        items(onlineExamGroups, key = { "onlineExam:${it.id}" }) { group ->
+                            CourseGroupCard(group, finishing, clock, toggle, onOpenUrl, Modifier.animateItem())
                         }
                     }
                 }
             } else if (!loggedIn) {
-                item(key = "winter_study_connect_banner") {
-                    WinterCatHeroBanner(
-                        scene = WinterCatScene.STUDY,
-                        eyebrow = "超星学习通",
-                        eyebrowIcon = Icons.Outlined.Timer,
-                        headline = "连接超星学习通",
-                        subtitle = if (state.authExpired) "登录会话已过期 · 点击重新验证同步" else "自动汇总作业 DDL、考试倒计时、课件与进度",
-                        onClick = if (!settings.examSafeMode && !state.loggingOut) onLogin else null,
-                    )
-                }
-                item(key = "connect_card") {
-                    ChaoxingConnectCard(
-                        loading = state.loading,
-                        enabled = !settings.examSafeMode && !state.loggingOut,
-                        detail = if (state.authExpired) "会话已过期，登录后可同步最新作业与考试。" else state.error,
-                        onLogin = onLogin,
-                        onLaunchApp = onLaunchApp,
-                    )
-                }
-            } else if (section == ChaoxingSection.TODO && todoFilter == ChaoxingTodoFilter.ALL && criticalDdl == null) {
-                item(key = "hero_card") {
-                    val activeHero = hero
-                    if (activeHero != null) {
-                        val mins = activeHero.minutes
-                        val (bigVal, bigUnit) = when {
-                            mins == null -> todos.size.toString() to "项待办"
-                            mins >= 24 * 60 -> ((mins + 24 * 60 - 1) / (24 * 60)).toString() to "天"
-                            mins >= 60 -> ((mins + 59) / 60).toString() to "小时"
-                            else -> mins.coerceAtLeast(1).toString() to "分钟"
-                        }
-                        val eyebrowText = when (activeHero.kind) {
-                            ChaoxingTodoKind.EXAM -> "距离下场考试"
-                            ChaoxingTodoKind.WORK -> "距离最近作业截止"
-                            ChaoxingTodoKind.ACTIVITY -> "正在进行课堂活动"
-                        }
+                if (winter) {
+                    item(key = "winter_study_connect_banner", contentType = "winter_study_connect_banner") {
                         WinterCatHeroBanner(
                             scene = WinterCatScene.STUDY,
-                            eyebrow = eyebrowText,
-                            eyebrowIcon = Icons.Outlined.Timer,
-                            bigValue = bigVal,
-                            bigUnit = bigUnit,
-                            subtitle = listOf(activeHero.course, activeHero.title).filter { it.isNotBlank() }.joinToString(" · "),
-                            onClick = { onOpenUrl(activeHero.url, activeHero.title) },
+                            eyebrow = "超星学习通",
+                            headline = "连接超星学习通",
+                            subtitle = if (state.authExpired) "会话已过期 · 重新验证" else "作业、考试与课程进度",
+                            onClick = if (!settings.examSafeMode && !state.loggingOut) onLogin else null,
                         )
-                    } else {
-                        val dashFetchedAt = dash?.fetchedAtEpochMs ?: 0L
-                        val cacheStale = dashFetchedAt <= 0L || (nowMs - dashFetchedAt > 30L * MINUTE_MS)
-                        val hasAnyCourseOrTaskRecord = works.isNotEmpty() || exams.isNotEmpty() || courses.isNotEmpty()
-                        when {
-                            isRefreshing -> WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "学习通待办",
-                                eyebrowIcon = Icons.Outlined.Timer,
-                                headline = "正在同步学习通待办",
-                                subtitle = "正在从学习通拉取最新作业与考试列表…",
-                                onClick = null,
-                            )
-                            state.authExpired -> WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "学习通会话已过期",
-                                eyebrowIcon = Icons.Outlined.Timer,
-                                headline = "请重新登录学习通",
-                                subtitle = "当前仅保留历史缓存，无法确认最新待办状态",
-                                onClick = onLogin,
-                            )
-                            state.error != null -> WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "学习通同步失败",
-                                eyebrowIcon = Icons.Outlined.Timer,
-                                headline = "暂未获取最新待办",
-                                subtitle = "${state.error} · 点击重试同步",
-                                onClick = { onRefresh(section, todoFilter) },
-                            )
-                            settings.examSafeMode -> WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "考试安全模式",
-                                eyebrowIcon = Icons.Outlined.Timer,
-                                headline = "已暂停学习通同步",
-                                subtitle = "当前不拉取远端待办，考试结束后可恢复",
-                                onClick = { settingsOpen = true },
-                            )
-                            cacheStale -> WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "学习通缓存待核对",
-                                eyebrowIcon = Icons.Outlined.Timer,
-                                headline = "当前显示较早缓存",
-                                subtitle = "点击刷新拉取最新作业、考试与活动状态",
-                                onClick = { onRefresh(section, todoFilter) },
-                            )
-                            !hasAnyCourseOrTaskRecord -> WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "学习通待办",
-                                eyebrowIcon = Icons.Outlined.Timer,
-                                headline = "暂无待办记录",
-                                subtitle = "未检索到作业或考试任务 · 点击刷新重新确认",
-                                onClick = { onRefresh(section, todoFilter) },
-                            )
-                            else -> WinterCatHeroBanner(
-                                scene = WinterCatScene.STUDY,
-                                eyebrow = "学习通待办",
-                                eyebrowIcon = Icons.Outlined.Timer,
-                                bigValue = "0",
-                                bigUnit = "项",
-                                subtitle = "当前待办已全部完成 · 点击刷新检查新任务",
-                                onClick = { onRefresh(section, todoFilter) },
-                            )
-                        }
                     }
+                }
+                item(key = "connect_card", contentType = "connect_card") {
+                    when {
+                        state.loggingOut -> IrisLoadingState("正在退出学习通…")
+                        state.loading -> IrisLoadingState("正在同步学习通…")
+                        state.error != null && !state.authExpired && !settings.examSafeMode -> IrisRetryCard(
+                            "暂时无法连接学习通", { onRefresh(section, todoFilter) },
+                            detail = "请检查网络，也可以从右上角菜单登录。",
+                        )
+                        else -> ChaoxingConnectCard(
+                            enabled = !settings.examSafeMode,
+                            detail = when {
+                                settings.examSafeMode -> "关闭考试安全模式后即可登录。"
+                                state.error != null -> state.error
+                                state.authExpired -> "请登录后同步最新的作业与考试。"
+                                else -> null
+                            },
+                            onLogin = onLogin,
+                            onLaunchApp = onLaunchApp,
+                        )
+                    }
+                }
+            } else if (winter && section == ChaoxingSection.TODO && todoFilter == ChaoxingTodoFilter.ALL && criticalDdl == null && hero != null) {
+                item(key = "winter_study_hero", contentType = "winter_study_hero") {
+                    WinterCatHeroBanner(
+                        scene = WinterCatScene.STUDY,
+                        eyebrow = "学习通 · 最近待办",
+                        headline = hero.title,
+                        subtitle = hero.course,
+                        onClick = { onOpenUrl(hero.url, hero.title) },
+                    )
                 }
             }
 
-            if (loggedIn && section != ChaoxingSection.EXAMS) {
+            if (loggedIn) {
                 when (section) {
-                    ChaoxingSection.EXAMS -> Unit
+                    ChaoxingSection.EXAMS -> Unit // Also available without a Chaoxing login.
                     ChaoxingSection.TODO -> {
-                        item(key = "todo_subpills") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                val filters = listOf(
-                                    Triple(ChaoxingTodoFilter.ALL, "全部", todos.size),
-                                    Triple(ChaoxingTodoFilter.WORK, "作业", todoWorkCount),
-                                    Triple(ChaoxingTodoFilter.ACTIVITY, "活动", ongoingActivities.size),
-                                )
-                                filters.forEach { (filter, label, count) ->
-                                    WinterFilterPill(
-                                        label = label,
-                                        badge = count.takeIf { it > 0 }?.toString(),
-                                        selected = todoFilter == filter,
-                                        onClick = { todoFilter = filter },
-                                    )
+                        item(key = "todo_subpills", contentType = "todo_subpills") {
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val compact = maxWidth < 346.dp || LocalDensity.current.fontScale > 1.1f
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    filters.forEach { (filter, label, count) ->
+                                        val selected = todoFilter == filter
+                                        val show = count > 0 && (selected || !compact)
+                                        LiquidChip(
+                                            text = label,
+                                            badge = if (show) count.toString() else null,
+                                            selected = selected,
+                                            onClick = { todoFilter = filter },
+                                            modifier = Modifier.semantics { if (!show) stateDescription = "$count 项" },
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        if (todoFilter == ChaoxingTodoFilter.ACTIVITY) {
-                            if (state.activitiesError != null && !state.activitiesLoading) {
-                                item(key = "act_err") {
-                                    StatusBanner(
-                                        text = state.activitiesError,
-                                        actionLabel = "重试",
-                                        tone = BannerTone.INFO,
-                                        onAction = onLoadActivities,
+                        if (hasActivityError && !state.activitiesLoading && isCurrent) {
+                            item(key = "act_err", contentType = "status") {
+                                StatusBanner(
+                                    if (state.activities.isEmpty()) "课堂活动未同步" else "活动未更新，仍显示上次的内容",
+                                    "重试", BannerTone.INFO, { onRefresh(section, ChaoxingTodoFilter.ACTIVITY) },
+                                )
+                            }
+                        }
+                        fun LazyListScope.taskGroups(
+                            id: String, name: String, groups: List<CourseGroup>, count: Int, urgent: Boolean,
+                        ) {
+                            if (groups.isEmpty()) return
+                            item(key = "heading:$id", contentType = "groupTitle") { GroupHeader(name, count, urgent) }
+                            items(groups, key = { "$id:${it.id}" }, contentType = { "tasks" }) { group ->
+                                CourseGroupCard(group, finishing, clock, toggle, onOpenUrl, Modifier.animateItem())
+                            }
+                        }
+                        taskGroups("now", urgentTitle, urgentGroups, urgentTodos.size, true)
+                        taskGroups("later", "接下来", normalGroups, normalTodos.size, false)
+
+                        if (visibleTodos.isEmpty() && isCurrent && !hasActivityError) {
+                            item(key = "todo_state", contentType = "empty") {
+                                if (state.loading || (activitySection && state.activitiesLoading)) {
+                                    IrisLoadingState("正在整理待办…")
+                                } else {
+                                    val heading = when (todoFilter) {
+                                        ChaoxingTodoFilter.ALL -> "当前没有未完成待办"
+                                        ChaoxingTodoFilter.WORK -> "暂无待提交作业"
+                                        ChaoxingTodoFilter.EXAM -> "暂无待考或进行中的考试"
+                                        ChaoxingTodoFilter.ACTIVITY -> "暂无进行中课堂活动"
+                                    }
+                                    IrisEmptyState(
+                                        heading,
+                                        when {
+                                            ignored.isNotEmpty() -> "已忽略 ${ignored.size} 门课程，可在学习设置中恢复。"
+                                            archives.isNotEmpty() -> "可在下方查看历史记录。"
+                                            todoFilter == ChaoxingTodoFilter.ALL -> "休息一下吧。"
+                                            else -> null
+                                        },
+                                        icon = Icons.Outlined.CheckCircle,
                                     )
                                 }
                             }
-                            if (ongoingActivities.isNotEmpty()) {
-                                item(key = "act_ongoing") {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        GroupHeader(title = "进行中活动", count = ongoingActivities.size, urgent = true)
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                ongoingActivities.forEachIndexed { idx, act ->
-                                                    if (idx > 0) {
-                                                        HorizontalDivider(
-                                                            modifier = Modifier.padding(start = 56.dp),
-                                                            color = iris.hairline,
-                                                            thickness = 0.6.dp,
-                                                        )
-                                                    }
-                                                    val key = ChaoxingParser.getActivityKey(act)
-                                                    TodoItemRow(
-                                                        title = act.title,
-                                                        kindLabel = act.type,
-                                                        kindColor = iris.coursePolit,
-                                                        courseName = act.courseName,
-                                                        badgeText = act.status,
-                                                        badgeLevel = CountdownLevel.URGENT,
-                                                        done = false,
-                                                        urgent = true,
-                                                        checkable = true,
-                                                        onToggleDone = { onToggleManualDone(key, act.title) },
-                                                        onClick = { onOpenUrl(ChaoxingParser.sanitizeActivityUrl(act.url, act.courseId, act.clazzId), act.title) },
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            } else if (!state.activitiesLoading) {
-                                item(key = "act_empty") {
-                                    EmptyStateCard("暂无进行中课堂活动", "已结束活动已折叠在下方。")
-                                }
+                        }
+                        archives.forEach { archive ->
+                            val id = "archive:${archive.id}"
+                            val show = foldOpen[id] == true
+                            item(key = id, contentType = "fold") {
+                                FoldSection("${archive.title} · ${archive.rows.size}", show, { foldOpen[id] = !show })
                             }
-
-                            if (manualDoneActivities.isNotEmpty() || endedActivities.isNotEmpty()) {
-                                item(key = "act_fold") {
-                                    FoldSection(
-                                        title = "已结束 / 已完成活动 (${manualDoneActivities.size + endedActivities.size})",
-                                        expanded = foldOpen["activities"] == true,
-                                        onToggle = { foldOpen["activities"] = !(foldOpen["activities"] ?: false) },
-                                    ) {
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                manualDoneActivities.forEachIndexed { idx, act ->
-                                                    if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    val key = ChaoxingParser.getActivityKey(act)
-                                                    TodoItemRow(
-                                                        title = act.title,
-                                                        kindLabel = act.type,
-                                                        kindColor = iris.grey,
-                                                        courseName = act.courseName,
-                                                        badgeText = "手动完成",
-                                                        badgeLevel = null,
-                                                        done = true,
-                                                        checkable = true,
-                                                        onToggleDone = { onToggleManualDone(key, act.title) },
-                                                        onClick = { onOpenUrl(ChaoxingParser.sanitizeActivityUrl(act.url, act.courseId, act.clazzId), act.title) },
-                                                    )
-                                                }
-                                                endedActivities.forEachIndexed { idx, act ->
-                                                    if (idx > 0 || manualDoneActivities.isNotEmpty()) {
-                                                        HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    }
-                                                    TodoItemRow(
-                                                        title = act.title,
-                                                        kindLabel = act.type,
-                                                        kindColor = iris.grey,
-                                                        courseName = act.courseName,
-                                                        badgeText = act.status,
-                                                        badgeLevel = null,
-                                                        done = true,
-                                                        checkable = false,
-                                                        onToggleDone = {},
-                                                        onClick = { onOpenUrl(ChaoxingParser.sanitizeActivityUrl(act.url, act.courseId, act.clazzId), act.title) },
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            if (urgentTodos.isNotEmpty()) {
-                                item(key = "urgent_group") {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        GroupHeader(title = "24 小时内截止", count = urgentTodos.size, urgent = true)
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                urgentTodos.forEachIndexed { idx, item ->
-                                                    if (idx > 0) {
-                                                        HorizontalDivider(
-                                                            modifier = Modifier.padding(start = 56.dp),
-                                                            color = iris.hairline,
-                                                            thickness = 0.6.dp,
-                                                        )
-                                                    }
-                                                    TodoCardRow(
-                                                        item = item,
-                                                        done = false,
-                                                        nowMs = nowMs,
-                                                        onToggleManualDone = onToggleManualDone,
-                                                        onOpenUrl = onOpenUrl,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (normalTodos.isNotEmpty()) {
-                                item(key = "normal_group") {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        GroupHeader(title = "近期进行中", count = normalTodos.size, urgent = false)
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                normalTodos.forEachIndexed { idx, item ->
-                                                    if (idx > 0) {
-                                                        HorizontalDivider(
-                                                            modifier = Modifier.padding(start = 56.dp),
-                                                            color = iris.hairline,
-                                                            thickness = 0.6.dp,
-                                                        )
-                                                    }
-                                                    TodoCardRow(
-                                                        item = item,
-                                                        done = false,
-                                                        nowMs = nowMs,
-                                                        onToggleManualDone = onToggleManualDone,
-                                                        onOpenUrl = onOpenUrl,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (visibleTodos.isEmpty() && !state.loading) {
-                                item(key = "todos_empty") {
-                                    EmptyStateCard(
-                                        title = when (todoFilter) {
-                                            ChaoxingTodoFilter.ALL -> "当前没有未完成待办"
-                                            ChaoxingTodoFilter.WORK -> "暂无待提交作业"
-                                            else -> "暂无待考 / 进行中考试"
-                                        },
-                                        subtitle = if (todoFilter == ChaoxingTodoFilter.ALL) {
-                                            "可以去「资料」下载课件，或点上方分类查看历史记录。"
-                                        } else {
-                                            "历史记录已折叠在下方。"
-                                        },
-                                    )
-                                }
-                            }
-
-                            if (todoFilter == ChaoxingTodoFilter.ALL && manualDoneTodos.isNotEmpty()) {
-                                item(key = "fold_manual_done") {
-                                    FoldSection(
-                                        title = "已手动完成 (${manualDoneTodos.size})",
-                                        expanded = foldOpen["manualDoneTodos"] == true,
-                                        onToggle = { foldOpen["manualDoneTodos"] = !(foldOpen["manualDoneTodos"] ?: false) },
-                                    ) {
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                manualDoneTodos.forEachIndexed { idx, item ->
-                                                    if (idx > 0) {
-                                                        HorizontalDivider(
-                                                            modifier = Modifier.padding(start = 56.dp),
-                                                            color = iris.hairline,
-                                                            thickness = 0.6.dp,
-                                                        )
-                                                    }
-                                                    TodoCardRow(item, done = true, nowMs = nowMs, onToggleManualDone = onToggleManualDone, onOpenUrl = onOpenUrl)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (todoFilter == ChaoxingTodoFilter.ALL && settings.hideNonTaskActivities && hiddenNonTaskCount > 0) {
-                                item(key = "hidden_nontask_hint") {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            "已隐藏 $hiddenNonTaskCount 项签到、通知等非任务活动",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = iris.grey,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        LiquidButton(
-                                            text = "查看活动",
-                                            onClick = { todoFilter = ChaoxingTodoFilter.ACTIVITY },
-                                            primary = false,
-                                            height = 36.dp,
+                            if (show) {
+                                items(archive.rows, key = { "$id:${it.key}" }, contentType = { "pastTask" }) { row ->
+                                    IrisCard(Modifier.fillMaxWidth().animateItem()) {
+                                        TaskRow(
+                                            title = row.title, category = row.course, note = row.status, done = true,
+                                            onCheck = if (!row.reversible) null else ({ toggle(row.key, row.title) }),
+                                            onClick = { onOpenUrl(row.url, row.title) },
                                         )
                                     }
                                 }
                             }
-
-                            if (todoFilter == ChaoxingTodoFilter.WORK && expiredWorks.isNotEmpty()) {
-                                item(key = "fold_expired_works") {
-                                    FoldSection(
-                                        title = "已过期 / 无法提交作业 (${expiredWorks.size})",
-                                        expanded = foldOpen["expiredWorks"] == true,
-                                        onToggle = { foldOpen["expiredWorks"] = !(foldOpen["expiredWorks"] ?: false) },
-                                    ) {
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                expiredWorks.forEachIndexed { idx, w ->
-                                                    if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    TodoItemRow(
-                                                        title = w.title,
-                                                        kindLabel = "作业",
-                                                        kindColor = iris.grey,
-                                                        courseName = w.course.ifBlank { "学习通课程" },
-                                                        badgeText = "已截止",
-                                                        badgeLevel = null,
-                                                        done = true,
-                                                        checkable = false,
-                                                        onToggleDone = {},
-                                                        onClick = { onOpenUrl(w.url, w.title) },
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (todoFilter == ChaoxingTodoFilter.WORK && (manualDoneWorks.isNotEmpty() || doneWorks.isNotEmpty())) {
-                                item(key = "fold_done_works") {
-                                    FoldSection(
-                                        title = "已提交 / 已完成作业 (${manualDoneWorks.size + doneWorks.size})",
-                                        expanded = foldOpen["doneWorks"] == true,
-                                        onToggle = { foldOpen["doneWorks"] = !(foldOpen["doneWorks"] ?: false) },
-                                    ) {
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                manualDoneWorks.forEachIndexed { idx, w ->
-                                                    if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    val key = ChaoxingParser.getWorkKey(w)
-                                                    TodoItemRow(
-                                                        title = w.title,
-                                                        kindLabel = "作业",
-                                                        kindColor = iris.grey,
-                                                        courseName = w.course.ifBlank { "学习通课程" },
-                                                        badgeText = "手动完成",
-                                                        badgeLevel = null,
-                                                        done = true,
-                                                        checkable = true,
-                                                        onToggleDone = { onToggleManualDone(key, w.title) },
-                                                        onClick = { onOpenUrl(w.url, w.title) },
-                                                    )
-                                                }
-                                                doneWorks.forEachIndexed { idx, w ->
-                                                    if (idx > 0 || manualDoneWorks.isNotEmpty()) {
-                                                        HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    }
-                                                    TodoItemRow(
-                                                        title = w.title,
-                                                        kindLabel = "作业",
-                                                        kindColor = iris.grey,
-                                                        courseName = w.course.ifBlank { "学习通课程" },
-                                                        badgeText = "已交",
-                                                        badgeLevel = null,
-                                                        badgeColor = iris.hueTeal,
-                                                        done = true,
-                                                        checkable = false,
-                                                        onToggleDone = {},
-                                                        onClick = { onOpenUrl(w.url, w.title) },
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (todoFilter == ChaoxingTodoFilter.EXAM && (manualDoneExams.isNotEmpty() || doneExams.isNotEmpty())) {
-                                item(key = "fold_done_exams") {
-                                    FoldSection(
-                                        title = "已完成 / 已过期考试 (${manualDoneExams.size + doneExams.size})",
-                                        expanded = foldOpen["doneExams"] == true,
-                                        onToggle = { foldOpen["doneExams"] = !(foldOpen["doneExams"] ?: false) },
-                                    ) {
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                manualDoneExams.forEachIndexed { idx, ex ->
-                                                    if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    val key = ChaoxingParser.getExamKey(ex)
-                                                    TodoItemRow(
-                                                        title = ex.title,
-                                                        kindLabel = "考试",
-                                                        kindColor = iris.grey,
-                                                        courseName = ex.course.ifBlank { "考试课程" },
-                                                        badgeText = "手动完成",
-                                                        badgeLevel = null,
-                                                        done = true,
-                                                        checkable = true,
-                                                        onToggleDone = { onToggleManualDone(key, ex.title) },
-                                                        onClick = { onOpenUrl(ex.url, ex.title) },
-                                                    )
-                                                }
-                                                doneExams.forEachIndexed { idx, ex ->
-                                                    if (idx > 0 || manualDoneExams.isNotEmpty()) {
-                                                        HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    }
-                                                    TodoItemRow(
-                                                        title = ex.title,
-                                                        kindLabel = "考试",
-                                                        kindColor = iris.grey,
-                                                        courseName = ex.course.ifBlank { "考试课程" },
-                                                        badgeText = ex.status.ifBlank { if (ex.finished) "已完成" else "已过期" },
-                                                        badgeLevel = null,
-                                                        done = true,
-                                                        checkable = false,
-                                                        onToggleDone = {},
-                                                        onClick = { onOpenUrl(ex.url, ex.title) },
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                        }
+                        if (todoFilter == ChaoxingTodoFilter.ALL && settings.hideNonTaskActivities && hiddenNonTaskCount > 0) {
+                            item(key = "hidden_nontask_hint", contentType = "hidden_nontask_hint") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        "已隐藏 $hiddenNonTaskCount 项签到、通知等非任务活动",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = iris.grey,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    LiquidButton(
+                                        text = "查看活动",
+                                        onClick = { todoFilter = ChaoxingTodoFilter.ACTIVITY },
+                                        primary = false,
+                                        height = 36.dp,
+                                    )
                                 }
                             }
                         }
                     }
 
                     ChaoxingSection.MATERIALS -> {
-                        if (state.downloadHistory.isNotEmpty()) {
-                            item(key = "download_history") {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text("最近下载", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = iris.grey)
-                                        LiquidButton(
-                                            text = "清空记录",
-                                            onClick = onClearDownloadHistory,
-                                            primary = false,
-                                            height = 36.dp,
-                                        )
-                                    }
-                                    IrisCard(Modifier.fillMaxWidth()) {
-                                        val limit = if (foldOpen["allDownloads"] == true) 50 else 4
-                                        Column(Modifier.fillMaxWidth()) {
-                                            state.downloadHistory.take(limit).forEachIndexed { idx, rec ->
-                                                if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                DownloadHistoryRow(
-                                                    record = rec,
-                                                    nowMs = nowMs,
-                                                    onOpen = { onOpenDownload(rec) },
-                                                    onRemove = { onRemoveDownloadHistory(rec.id) },
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (state.downloadHistory.size > 4) {
-                                        val expanded = foldOpen["allDownloads"] == true
-                                        LiquidButton(
-                                            text = if (expanded) "收起历史记录" else "查看全部 ${state.downloadHistory.size} 条下载历史",
-                                            onClick = { foldOpen["allDownloads"] = !expanded },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            primary = false,
-                                        )
+                        item(key = "material_search", contentType = "search") {
+                            WinterSearchBar(
+                                query = materialQuery,
+                                onQueryChange = { materialQuery = it },
+                                placeholder = "搜索课程或老师",
+                            )
+                        }
+
+                        fun LazyListScope.courseRows(rows: List<ChaoxingCourse>, current: Boolean) {
+                            items(rows, key = { "course:${it.courseId}:${it.clazzId}" }, contentType = { "course" }) { course ->
+                                IrisCard(Modifier.fillMaxWidth().animateItem()) {
+                                    MaterialCourseRow(course, isCurrentTerm = current) {
+                                        val url = ChaoxingParser.courseMaterialsUrl(course.courseId, course.clazzId, course.cpi, folderEnc = course.enc)
+                                        onOpenUrl(url, "${course.courseName} · 资料")
                                     }
                                 }
                             }
                         }
-
-                        item(key = "material_search") {
-                            OutlinedTextField(
-                                value = materialQuery,
-                                onValueChange = { materialQuery = it },
-                                placeholder = { Text("搜索课程名或任课老师…", style = MaterialTheme.typography.bodyMedium, color = iris.grey) },
-                                leadingIcon = { Icon(Icons.Outlined.Search, null, tint = iris.grey, modifier = Modifier.size(18.dp)) },
-                                trailingIcon = if (materialQuery.isNotEmpty()) {
-                                    {
-                                        LiquidCircleButton(
-                                            onClick = { materialQuery = "" },
-                                            size = 32.dp,
-                                            contentDescription = "清空搜索",
-                                        ) {
-                                            Icon(Icons.Outlined.Close, null, tint = iris.ink, modifier = Modifier.align(Alignment.Center).size(16.dp))
-                                        }
-                                    }
-                                } else null,
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = iris.card,
-                                    unfocusedContainerColor = iris.card,
-                                    focusedBorderColor = iris.iris.copy(alpha = 0.5f),
-                                    unfocusedBorderColor = iris.hairline,
-                                ),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-
-                        val q = materialQuery.trim().lowercase()
-                        val filteredCourses = if (q.isEmpty()) courses else courses.filter {
-                            it.courseName.lowercase().contains(q) || it.teacher.lowercase().contains(q)
-                        }
-                        val currentTerm = if (timetableCourseNames.isNotEmpty()) {
-                            filteredCourses.filter { ChaoxingParser.matchCourseToTimetable(it.courseName, timetableCourseNames) }
-                        } else emptyList()
-                        val otherCourses = if (currentTerm.isNotEmpty()) {
-                            filteredCourses.filterNot { ChaoxingParser.matchCourseToTimetable(it.courseName, timetableCourseNames) }
-                        } else filteredCourses
-
                         if (currentTerm.isNotEmpty()) {
-                            item(key = "mat_current_term") {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    GroupHeader(title = "本学期课程", count = currentTerm.size, urgent = false)
-                                    IrisCard(Modifier.fillMaxWidth()) {
-                                        Column(Modifier.fillMaxWidth()) {
-                                            currentTerm.forEachIndexed { idx, course ->
-                                                if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                MaterialCourseRow(course, isCurrentTerm = true) {
-                                                    val url = ChaoxingParser.courseMaterialsUrl(course.courseId, course.clazzId, course.cpi, folderEnc = course.enc)
-                                                    onOpenUrl(url, "${course.courseName} · 资料")
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                            item(key = "mat_current", contentType = "groupTitle") {
+                                GroupHeader("本学期课程", currentTerm.size, false)
                             }
+                            courseRows(currentTerm, true)
                         }
-
                         if (otherCourses.isNotEmpty()) {
-                            if (currentTerm.isNotEmpty() && q.isEmpty()) {
-                                item(key = "mat_other_fold") {
-                                    FoldSection(
-                                        title = "往期 / 其他课程 (${otherCourses.size})",
-                                        expanded = foldOpen["otherMaterialCourses"] == true,
-                                        onToggle = { foldOpen["otherMaterialCourses"] = !(foldOpen["otherMaterialCourses"] ?: false) },
-                                    ) {
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                otherCourses.forEachIndexed { idx, course ->
-                                                    if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    MaterialCourseRow(course, isCurrentTerm = false) {
-                                                        val url = ChaoxingParser.courseMaterialsUrl(course.courseId, course.clazzId, course.cpi, folderEnc = course.enc)
-                                                        onOpenUrl(url, "${course.courseName} · 资料")
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                            val collapse = currentTerm.isNotEmpty() && materialQuery.isBlank()
+                            val expanded = !collapse || foldOpen["other"] == true
+                            item(key = "mat_other", contentType = "groupTitle") {
+                                if (collapse) {
+                                    FoldSection("往期及其他课程 · ${otherCourses.size}", expanded, { foldOpen["other"] = !expanded })
+                                } else {
+                                    GroupHeader(if (materialQuery.isBlank()) "全部课程" else "其他课程", otherCourses.size, false)
                                 }
-                            } else {
-                                item(key = "mat_all") {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        GroupHeader(title = if (q.isNotEmpty()) "搜索结果" else "全部课程", count = otherCourses.size, urgent = false)
-                                        IrisCard(Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth()) {
-                                                otherCourses.forEachIndexed { idx, course ->
-                                                    if (idx > 0) HorizontalDivider(color = iris.hairline, thickness = 0.6.dp)
-                                                    MaterialCourseRow(course, isCurrentTerm = false) {
-                                                        val url = ChaoxingParser.courseMaterialsUrl(course.courseId, course.clazzId, course.cpi, folderEnc = course.enc)
-                                                        onOpenUrl(url, "${course.courseName} · 资料")
-                                                    }
-                                                }
-                                            }
-                                        }
+                            }
+                            if (expanded) courseRows(otherCourses, false)
+                        }
+                        if (currentTerm.isEmpty() && otherCourses.isEmpty() && isCurrent && !state.loading) {
+                            item(key = "mat_empty", contentType = "empty") {
+                                if (materialQuery.isNotBlank()) IrisEmptyState("没有匹配的课程", "试试课程名或任课教师的名字。")
+                                else IrisEmptyState("暂时没有课程", "可刷新课程，或检查学习设置中忽略的课程。")
+                            }
+                        }
+                        if (downloads.isNotEmpty() && materialQuery.isBlank()) {
+                            item(key = "download_header", contentType = "groupTitle") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("最近下载", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = iris.grey)
+                                    LiquidButton(
+                                        text = "清空记录",
+                                        onClick = {
+                                            removedHistory = state.downloadHistory
+                                            onClearDownloadHistory()
+                                        },
+                                        primary = false,
+                                        height = 36.dp,
+                                    )
+                                }
+                            }
+                            items(downloads, key = { "saved:${it.id}" }, contentType = { "history" }) { record ->
+                                IrisCard(Modifier.fillMaxWidth().animateItem()) {
+                                    DownloadHistoryRow(record, clock, { onOpenDownload(record) }) {
+                                        removedHistory = (removedHistory + record).distinctBy { it.id }
+                                        onRemoveDownloadHistory(record.id)
                                     }
                                 }
                             }
-                        }
-
-                        if (filteredCourses.isEmpty() && !state.loading && state.error == null && !state.authExpired) {
-                            item(key = "mat_empty") {
-                                EmptyStateCard(
-                                    title = if (q.isNotEmpty()) "未找到匹配课程" else "暂无课程列表",
-                                    subtitle = if (q.isNotEmpty()) "换个关键词试试。" else "点击右上角刷新重新拉取学习通课程列表。",
-                                )
+                            if (state.downloadHistory.size > 3) {
+                                item(key = "download_history_fold", contentType = "fold") {
+                                    val expanded = foldOpen["allDownloads"] == true
+                                    FoldSection("全部下载 · ${state.downloadHistory.size}", expanded, { foldOpen["allDownloads"] = !expanded })
+                                }
                             }
-                        }
-
-                        item(key = "mat_tip") {
-                            Text(
-                                "打开课件后，可在学习通资料页预览或下载。",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = iris.grey,
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                            )
                         }
                     }
 
                     ChaoxingSection.PROGRESS -> {
-                        if (state.progressError != null && !state.progressLoading) {
-                            item(key = "prog_err") {
+                        if (state.progressError != null && !state.progressLoading && isCurrent) {
+                            item(key = "prog_err", contentType = "prog_err") {
                                 StatusBanner(
-                                    text = state.progressError,
+                                    text = if (progress.isEmpty()) "进度读取失败" else "进度未更新，仍显示上次的内容",
                                     actionLabel = "重试",
                                     tone = BannerTone.INFO,
-                                    onAction = onLoadProgress,
+                                    onAction = { onRefresh(section, todoFilter) },
                                 )
                             }
                         }
-                        item(key = "prog_hint") {
+                        item(key = "prog_hint", contentType = "prog_hint") {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1608,112 +1280,71 @@ fun ChaoxingContent(
                             }
                         }
 
-                        val activeProgress = inProgressCourses + noTaskCourses
-                        items(activeProgress, key = { "prog:${it.courseId}:${it.clazzId}" }) { item ->
-                            val key = "${item.courseId}:${item.clazzId}"
-                            SwipeProgressCard(
-                                item = item,
-                                isOpen = swipedProgressKey == key,
-                                confirming = confirmIgnoreKey == key,
-                                onOpen = {
-                                    swipedProgressKey = key
-                                    confirmIgnoreKey = null
-                                },
-                                onClose = {
-                                    if (swipedProgressKey == key) swipedProgressKey = null
-                                    if (confirmIgnoreKey == key) confirmIgnoreKey = null
-                                },
-                                onIgnore = {
-                                    if (confirmIgnoreKey != key) {
-                                        confirmIgnoreKey = key
-                                    } else {
-                                        onToggleIgnoreCourse(item.courseName)
-                                        swipedProgressKey = null
+                        fun LazyListScope.progressRows(rows: List<ChaoxingCourseProgress>) {
+                            items(rows, key = { "prog:${it.courseId}:${it.clazzId}" }, contentType = { "progress" }) { item ->
+                                val key = "${item.courseId}:${item.clazzId}"
+                                SwipeProgressCard(
+                                    item = item,
+                                    isOpen = swipedProgressKey == key,
+                                    confirming = confirmIgnoreKey == key,
+                                    onOpen = {
+                                        swipedProgressKey = key
                                         confirmIgnoreKey = null
-                                    }
-                                },
-                                onVisit = { onOpenUrl(item.url, item.courseName) },
-                            )
+                                    },
+                                    onClose = {
+                                        if (swipedProgressKey == key) swipedProgressKey = null
+                                        if (confirmIgnoreKey == key) confirmIgnoreKey = null
+                                    },
+                                    onIgnore = {
+                                        if (confirmIgnoreKey != key) {
+                                            confirmIgnoreKey = key
+                                        } else {
+                                            onToggleIgnoreCourse(item.courseName)
+                                            swipedProgressKey = null
+                                            confirmIgnoreKey = null
+                                        }
+                                    },
+                                    onVisit = { onOpenUrl(item.url, item.courseName) },
+                                )
+                            }
                         }
+                        progressRows(activeProgress)
 
                         if (completedCourses.isNotEmpty()) {
-                            item(key = "prog_done_fold") {
-                                FoldSection(
-                                    title = "已完成 ${completedCourses.size} 门",
-                                    expanded = foldOpen["progressDone"] == true,
-                                    onToggle = { foldOpen["progressDone"] = !(foldOpen["progressDone"] ?: false) },
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        completedCourses.forEach { item ->
-                                            val key = "${item.courseId}:${item.clazzId}"
-                                            SwipeProgressCard(
-                                                item = item,
-                                                isOpen = swipedProgressKey == key,
-                                                confirming = confirmIgnoreKey == key,
-                                                onOpen = {
-                                                    swipedProgressKey = key
-                                                    confirmIgnoreKey = null
-                                                },
-                                                onClose = {
-                                                    if (swipedProgressKey == key) swipedProgressKey = null
-                                                    if (confirmIgnoreKey == key) confirmIgnoreKey = null
-                                                },
-                                                onIgnore = {
-                                                    if (confirmIgnoreKey != key) {
-                                                        confirmIgnoreKey = key
-                                                    } else {
-                                                        onToggleIgnoreCourse(item.courseName)
-                                                        swipedProgressKey = null
-                                                        confirmIgnoreKey = null
-                                                    }
-                                                },
-                                                onVisit = { onOpenUrl(item.url, item.courseName) },
-                                            )
-                                        }
-                                    }
-                                }
+                            val expanded = foldOpen["progressDone"] == true
+                            item(key = "prog_done_fold", contentType = "fold") {
+                                FoldSection("已完成 ${completedCourses.size} 门", expanded, { foldOpen["progressDone"] = !expanded })
                             }
+                            if (expanded) progressRows(completedCourses)
                         }
-
-                        if (progress.isEmpty() && !state.progressLoading) {
-                            item(key = "prog_empty") {
-                                EmptyStateCard("暂无课程进度", "点右上角刷新重试，或在设置里检查是否忽略了课程。")
+                        if (progress.isEmpty() && state.progressError == null && isCurrent) {
+                            item(key = "prog_empty", contentType = "empty") {
+                                if (state.progressLoading) IrisLoadingState("正在同步课程进度…")
+                                else IrisEmptyState("暂无课程进度", "可以刷新进度，或在学习设置里检查忽略的课程。")
                             }
                         }
                     }
                 }
-
-                if (section == ChaoxingSection.TODO && visibleTodos.isNotEmpty()) {
-                    item(key = "footer_note") {
-                        Text(
-                            "点击左侧圆圈可手动标记完成 · 点击条目直达学习通提交页",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = iris.body,
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        )
-                    }
-                }
-            }
             }
         }
 
-        // ── Undo Toast ──
-        AnimatedVisibility(
-            visible = state.undoToast != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = bottomPadding + 8.dp),
+        }
+        }
+        }
+        SnackbarHost(historySnackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding))
+        val lastToast = remember(state.sessionId) { mutableStateOf<ChaoxingUndoToast?>(null) }
+        SideEffect { if (state.undoToast != null) lastToast.value = state.undoToast }
+        IrisPanelTransition(
+            visible = state.undoToast != null && !state.loggingOut && removedHistory.isEmpty(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp).padding(bottom = bottomPadding + 8.dp),
         ) {
-            state.undoToast?.let { toast ->
+            (state.undoToast ?: lastToast.value)?.let { toast ->
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = if (dark) Color(0xFFF4F3F7) else Color(0xFF18181D),
                     contentColor = if (dark) Color(0xFF111114) else Color.White,
-                    shadowElevation = 10.dp,
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+                    modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
@@ -1721,7 +1352,7 @@ fun ChaoxingContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "已标记完成「${toast.title}」",
+                            text = "本机已完成 · ${toast.title}",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -1731,13 +1362,17 @@ fun ChaoxingContent(
                         Spacer(Modifier.width(12.dp))
                         LiquidButton(
                             text = "撤销",
-                            onClick = onUndoManualDone,
+                            onClick = {
+                                finishing.remove(toast.key)?.cancel()
+                                onUndoManualDone()
+                            },
                             primary = false,
                             height = 36.dp,
                         )
                     }
                 }
             }
+        }
         }
     }
 
@@ -1759,23 +1394,7 @@ fun ChaoxingContent(
 }
 
 @Composable
-private fun HeaderActionPill(label: String, onClick: () -> Unit) {
-    val iris = IrisKeepsake.palette
-    LiquidPill(onClick = onClick) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = iris.body,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
 private fun ChaoxingConnectCard(
-    loading: Boolean,
     enabled: Boolean,
     detail: String?,
     onLogin: () -> Unit,
@@ -1799,129 +1418,12 @@ private fun ChaoxingConnectCard(
                 textAlign = TextAlign.Center,
             )
             LiquidButton(
-                text = if (loading) "正在连接…" else "登录超星学习通",
+                text = "登录超星学习通",
                 onClick = onLogin,
                 enabled = enabled,
-                loading = loading,
                 modifier = Modifier.fillMaxWidth(),
             )
             ChaoxingAppButton(onLaunchApp)
-        }
-    }
-}
-
-private data class CriticalDdl(val todo: ChaoxingTodo, val remainingMs: Long)
-
-@Composable
-private fun CriticalDdlBanner(item: CriticalDdl, count: Int, onOpen: () -> Unit) {
-    val iris = IrisKeepsake.palette
-    val dark = LocalIsDarkTheme.current
-    val roseAccent = iris.hueRose
-    val roseFg = if (dark) Color(0xFFFF8A94) else Color(0xFFD12C38)
-    val roseTint = iris.hueRose.copy(alpha = if (dark) 0.20f else 0.10f)
-    val seconds = (item.remainingMs + 999L) / 1000L
-    val hours = seconds / 3600L
-    val minutes = seconds / 60L % 60L
-    val clock = listOf(hours, minutes, seconds % 60L)
-        .drop(if (hours == 0L) 1 else 0)
-        .joinToString(":") { it.toString().padStart(2, '0') }
-
-    IrisCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onOpen,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(3.5.dp)
-                    .height(54.dp)
-                    .clip(CircleShape)
-                    .background(roseAccent),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(roseTint)
-                            .padding(horizontal = 9.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(Icons.Outlined.Timer, null, tint = roseFg, modifier = Modifier.size(13.dp))
-                        Text(
-                            text = "3 小时内截止 · $count 项",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = roseFg,
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = item.todo.course.ifBlank { "学习通课程" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = iris.grey,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = item.todo.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = iris.ink,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "点击直达学习通提交页",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = iris.grey,
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(roseTint)
-                            .padding(horizontal = 11.dp, vertical = 7.dp),
-                        horizontalAlignment = Alignment.End,
-                    ) {
-                        Text(
-                            text = "距截止",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            color = roseFg.copy(alpha = 0.85f),
-                        )
-                        Text(
-                            text = clock,
-                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = roseFg,
-                            maxLines = 1,
-                        )
-                    }
-                    Spacer(Modifier.width(2.dp))
-                    Icon(Icons.Rounded.ChevronRight, null, tint = iris.faint, modifier = Modifier.size(18.dp))
-                }
-            }
         }
     }
 }
@@ -1950,7 +1452,7 @@ private fun StatusBanner(
     Surface(
         shape = chaoxingCardShape,
         color = bg,
-        border = BorderStroke(0.8.dp, fg.copy(alpha = 0.22f)),
+        border = BorderStroke(0.5.dp, fg.copy(alpha = 0.22f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -1963,7 +1465,6 @@ private fun StatusBanner(
                 style = MaterialTheme.typography.bodySmall,
                 color = fg,
                 modifier = Modifier.weight(1f),
-                lineHeight = 17.sp,
             )
             LiquidButton(
                 text = actionLabel,
@@ -1973,181 +1474,6 @@ private fun StatusBanner(
                 height = 36.dp,
                 contentPadding = PaddingValues(horizontal = 12.dp),
             )
-        }
-    }
-}
-
-@Composable
-private fun ChaoxingHeroCard(
-    hero: ChaoxingTodo?,
-    totalTodos: Int,
-    updating: Boolean,
-    nowMs: Long,
-    onClick: () -> Unit,
-) {
-    val iris = IrisKeepsake.palette
-    val dark = LocalIsDarkTheme.current
-    val badge: CountdownBadge? = hero?.let { todo ->
-        ChaoxingParser.formatCountdown(todo.minutes, todo.rawTimeText.takeUnless { todo.kind == ChaoxingTodoKind.WORK }.orEmpty(), nowMs)
-    }
-    val urgent = hero?.urgent == true
-    val accentColor = when {
-        hero == null -> if (updating) iris.iris else iris.hueTeal
-        urgent -> iris.hueRose
-        else -> iris.hueApricot
-    }
-    val badgeBg = when {
-        hero == null -> accentColor.copy(alpha = if (dark) 0.20f else 0.12f)
-        urgent -> iris.hueRose.copy(alpha = if (dark) 0.20f else 0.10f)
-        else -> iris.hueApricot.copy(alpha = if (dark) 0.20f else 0.12f)
-    }
-    val badgeFg = when {
-        hero == null -> accentColor
-        urgent -> if (dark) Color(0xFFFF8A94) else Color(0xFFD12C38)
-        else -> if (dark) Color(0xFFFFCA7A) else Color(0xFFB26200)
-    }
-
-    IrisCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = if (hero != null) onClick else null,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(3.5.dp)
-                    .height(if (hero != null) 54.dp else 44.dp)
-                    .clip(CircleShape)
-                    .background(accentColor),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (hero != null) {
-                    val kindLabel = when (hero.kind) {
-                        ChaoxingTodoKind.EXAM -> "考试"
-                        ChaoxingTodoKind.WORK -> "作业"
-                        ChaoxingTodoKind.ACTIVITY -> "活动"
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(badgeBg)
-                                .padding(horizontal = 9.dp, vertical = 3.dp),
-                        ) {
-                            Text(
-                                text = "${if (urgent) "即将截止" else "最近待办"} · $kindLabel",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = badgeFg,
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = hero.course.ifBlank { if (hero.kind == ChaoxingTodoKind.EXAM) "考试课程" else "学习通" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = iris.grey,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = hero.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = iris.ink,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = if (totalTodos > 1) "共 $totalTodos 项未完成待办 · 点击直达任务页" else "点击直达学习通提交页",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = iris.grey,
-                            )
-                        }
-                        if (badge != null) {
-                            Spacer(Modifier.width(10.dp))
-                            Column(
-                                modifier = Modifier
-                                    .widthIn(min = 58.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(badgeBg)
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    text = badge.main,
-                                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = badgeFg,
-                                    lineHeight = 22.sp,
-                                )
-                                if (badge.unit.isNotEmpty()) {
-                                    Text(
-                                        text = badge.unit,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = badgeFg.copy(alpha = 0.85f),
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(Modifier.width(2.dp))
-                        Icon(Icons.Rounded.ChevronRight, null, tint = iris.faint, modifier = Modifier.size(18.dp))
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(badgeBg)
-                                .padding(horizontal = 9.dp, vertical = 3.dp),
-                        ) {
-                            Text(
-                                text = if (updating) "同步中" else "全部清空",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = badgeFg,
-                            )
-                        }
-                        Text("学习通", style = MaterialTheme.typography.bodySmall, color = iris.grey)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = if (updating) "正在更新待办…" else "当前没有未完成待办",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = iris.ink,
-                        )
-                        Text(
-                            text = if (updating) "作业、考试和活动会分批显示。" else "所有已识别的作业与进行中考试都已处理完毕。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = iris.grey,
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -2186,282 +1512,20 @@ private fun GroupHeader(title: String, count: Int, urgent: Boolean) {
 }
 
 @Composable
-private fun TodoCardRow(
-    item: ChaoxingTodo,
-    done: Boolean,
-    nowMs: Long,
-    onToggleManualDone: (String, String) -> Unit,
-    onOpenUrl: (String, String) -> Unit,
-) {
-    val iris = IrisKeepsake.palette
-    val cd = ChaoxingParser.formatCountdown(
-        minutes = item.minutes,
-        fallbackText = if (item.kind == ChaoxingTodoKind.WORK) "" else item.rawTimeText,
-        now = nowMs,
-    )
-    val kindLabel = when (item.kind) {
-        ChaoxingTodoKind.EXAM -> "考试"
-        ChaoxingTodoKind.WORK -> "作业"
-        ChaoxingTodoKind.ACTIVITY -> item.activityType.ifBlank { "活动" }
-    }
-    val kindColor = when (item.kind) {
-        ChaoxingTodoKind.EXAM -> iris.hueRose
-        ChaoxingTodoKind.WORK -> iris.iris
-        ChaoxingTodoKind.ACTIVITY -> iris.coursePolit
-    }
-    TodoItemRow(
-        title = item.title,
-        kindLabel = kindLabel,
-        kindColor = if (done) iris.grey else kindColor,
-        courseName = item.course.ifBlank { if (item.kind == ChaoxingTodoKind.EXAM) "考试课程" else "学习通课程" },
-        badgeText = when {
-            done -> "手动完成"
-            item.kind == ChaoxingTodoKind.WORK -> if (item.urgent) "紧急" else "待交"
-            else -> cd?.short ?: "进行中"
-        },
-        badgeLevel = when {
-            done -> null
-            item.urgent -> CountdownLevel.URGENT
-            item.kind == ChaoxingTodoKind.WORK -> CountdownLevel.SOON
-            else -> cd?.level ?: CountdownLevel.NORMAL
-        },
-        countdownText = cd?.short?.takeIf { !done && item.kind == ChaoxingTodoKind.WORK },
-        done = done,
-        urgent = item.urgent,
-        checkable = true,
-        onToggleDone = { onToggleManualDone(item.key, item.title) },
-        onClick = { onOpenUrl(item.url, item.title) },
-    )
-}
-
-@Composable
-private fun RemindersCheckCircle(
-    checked: Boolean,
-    urgent: Boolean,
-    contentDescription: String,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val iris = IrisKeepsake.palette
-    val haptics = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-
-    val scale by animateFloatAsState(
-        targetValue = if (checked) 1f else 0.94f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = 520f,
-        ),
-        label = "remindersCheckScale",
-    )
-    val checkAlpha by animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 600f,
-        ),
-        label = "remindersCheckAlpha",
-    )
-    val fillColor by animateColorAsState(
-        targetValue = if (checked) iris.iris else Color.Transparent,
-        animationSpec = spring(stiffness = 520f),
-        label = "remindersCheckFill",
-    )
-    val ringColor by animateColorAsState(
-        targetValue = when {
-            checked -> iris.iris
-            urgent -> iris.hueRose.copy(alpha = 0.65f)
-            else -> iris.faint
-        },
-        animationSpec = spring(stiffness = 520f),
-        label = "remindersCheckRing",
-    )
-
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .semantics {
-                this.contentDescription = contentDescription
-                this.role = Role.Checkbox
-            }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggle()
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .clip(CircleShape)
-                .background(fillColor)
-                .border(1.8.dp, ringColor, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (checkAlpha > 0.01f) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier
-                        .size(15.dp)
-                        .graphicsLayer {
-                            alpha = checkAlpha
-                            scaleX = 0.72f + 0.28f * checkAlpha
-                            scaleY = 0.72f + 0.28f * checkAlpha
-                        },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodoItemRow(
-    title: String,
-    kindLabel: String,
-    kindColor: Color,
-    courseName: String,
-    badgeText: String,
-    badgeLevel: CountdownLevel?,
-    done: Boolean,
-    checkable: Boolean,
-    onToggleDone: () -> Unit,
-    onClick: () -> Unit,
-    urgent: Boolean = false,
-    countdownText: String? = null,
-    badgeColor: Color? = null,
-) {
-    val iris = IrisKeepsake.palette
-    val dark = LocalIsDarkTheme.current
-    val titleAlpha by animateFloatAsState(
-        targetValue = if (done) 0.55f else 1f,
-        animationSpec = spring(stiffness = 520f),
-        label = "todoTitleAlpha",
-    )
-    val badgeBg = badgeColor?.copy(alpha = if (dark) 0.20f else 0.13f) ?: when (badgeLevel) {
-        CountdownLevel.URGENT -> iris.hueRose.copy(alpha = if (dark) 0.20f else 0.11f)
-        CountdownLevel.SOON -> iris.hueApricot.copy(alpha = if (dark) 0.20f else 0.13f)
-        CountdownLevel.NORMAL -> iris.irisTint
-        null -> iris.chip
-    }
-    val badgeFg = badgeColor ?: when (badgeLevel) {
-        CountdownLevel.URGENT -> if (dark) Color(0xFFFF8A94) else Color(0xFFD12C38)
-        CountdownLevel.SOON -> if (dark) Color(0xFFFFCA7A) else Color(0xFFB26200)
-        CountdownLevel.NORMAL -> iris.iris
-        null -> iris.grey
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = if (checkable) 8.dp else 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (checkable) {
-            RemindersCheckCircle(
-                checked = done,
-                urgent = urgent,
-                contentDescription = if (done) "撤销完成：$title" else "标记完成：$title",
-                onToggle = onToggleDone,
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f).graphicsLayer { alpha = titleAlpha },
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = iris.ink,
-                textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(kindColor.copy(alpha = if (dark) 0.20f else 0.12f))
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                ) {
-                    Text(kindLabel, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = kindColor)
-                }
-                Text(
-                    text = courseName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = iris.grey,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.widthIn(max = 92.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Box(Modifier.background(badgeBg, CircleShape).padding(horizontal = 9.dp, vertical = 4.dp)) {
-                Text(
-                    text = badgeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = badgeFg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (countdownText != null) {
-                Text(
-                    text = countdownText,
-                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                    color = iris.grey,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Icon(Icons.Rounded.ChevronRight, null, tint = iris.faint, modifier = Modifier.size(16.dp))
-    }
-}
-
-@Composable
 private fun FoldSection(
     title: String,
     expanded: Boolean,
     onToggle: () -> Unit,
-    content: @Composable () -> Unit,
 ) {
     val iris = IrisKeepsake.palette
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LiquidButton(
-            onClick = onToggle,
-            modifier = Modifier.fillMaxWidth(),
-            primary = false,
-            height = 42.dp,
-        ) {
-            Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = iris.ink)
-            Text(
-                if (expanded) "收起" else "展开 ›",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = iris.iris,
-            )
-        }
-        if (expanded) content()
+    Row(
+        Modifier.fillMaxWidth().clip(chaoxingCardShape).background(iris.chip)
+            .irisPress(onToggle).padding(horizontal = 16.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = iris.ink)
+        Text(if (expanded) "收起" else "展开", style = MaterialTheme.typography.labelMedium, color = iris.iris)
     }
 }
 
@@ -2471,7 +1535,7 @@ private fun MaterialCourseRow(course: ChaoxingCourse, isCurrentTerm: Boolean, on
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .irisPress(onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2482,8 +1546,6 @@ private fun MaterialCourseRow(course: ChaoxingCourse, isCurrentTerm: Boolean, on
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = iris.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (isCurrentTerm) {
@@ -2493,7 +1555,7 @@ private fun MaterialCourseRow(course: ChaoxingCourse, isCurrentTerm: Boolean, on
                             .background(iris.irisTint)
                             .padding(horizontal = 6.dp, vertical = 1.dp),
                     ) {
-                        Text("本学期", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = iris.iris)
+                        Text("本学期", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = iris.iris)
                     }
                 }
                 Text(
@@ -2505,14 +1567,7 @@ private fun MaterialCourseRow(course: ChaoxingCourse, isCurrentTerm: Boolean, on
                 )
             }
         }
-        LiquidButton(
-            text = "查看课件",
-            onClick = onClick,
-            primary = false,
-            height = 38.dp,
-            contentPadding = PaddingValues(horizontal = 10.dp),
-            trailingIcon = Icons.Rounded.ChevronRight,
-        )
+        Icon(Icons.Rounded.ChevronRight, "查看课件", tint = iris.grey, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -2524,16 +1579,18 @@ private fun DownloadHistoryRow(
     onRemove: () -> Unit,
 ) {
     val iris = IrisKeepsake.palette
-    val ext = record.fileName.substringAfterLast('.', "FILE").uppercase().take(4)
-    val meta = listOfNotNull(
-        record.courseName.takeIf { it.isNotBlank() },
-        formatFileSize(record.size).takeIf { it.isNotBlank() },
-        formatSavedTime(record.savedAt, nowMs).takeIf { record.savedAt > 0L },
-    ).joinToString(" · ")
+    val ext = remember(record.fileName) { record.fileName.substringAfterLast('.', "FILE").uppercase().take(4) }
+    val meta = remember(record, nowMs / MINUTE_MS) {
+        listOfNotNull(
+            record.courseName.takeIf { it.isNotBlank() },
+            formatFileSize(record.size).takeIf { it.isNotBlank() },
+            formatSavedTime(record.savedAt, nowMs).takeIf { record.savedAt > 0L },
+        ).joinToString(" · ")
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen)
+            .irisPress(onOpen)
             .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2544,23 +1601,16 @@ private fun DownloadHistoryRow(
                 .background(iris.irisTint)
                 .padding(horizontal = 7.dp, vertical = 5.dp),
         ) {
-            Text(ext, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = iris.iris)
+            Text(ext, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = iris.iris)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(record.fileName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = iris.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(record.fileName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = iris.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (meta.isNotEmpty()) {
-                Text(meta, style = MaterialTheme.typography.labelSmall, color = iris.grey, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(meta, style = MaterialTheme.typography.labelSmall, color = iris.grey, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        LiquidButton(
-            text = "打开",
-            onClick = onOpen,
-            primary = false,
-            height = 36.dp,
-            contentPadding = PaddingValues(horizontal = 12.dp),
-        )
-        LiquidCircleButton(onClick = onRemove, size = 36.dp, contentDescription = "移除记录：${record.fileName}") {
-            Icon(Icons.Outlined.Close, null, tint = iris.body, modifier = Modifier.align(Alignment.Center).size(15.dp))
+        IrisIconAction(onRemove) {
+            Icon(Icons.Outlined.Close, "移除记录：${record.fileName}", tint = iris.grey, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -2578,46 +1628,68 @@ private fun SwipeProgressCard(
     val iris = IrisKeepsake.palette
     val full = item.totalTasks > 0 && item.completedTasks >= item.totalTasks
     val pct = (item.percent ?: 0).coerceIn(0, 100)
-    val revealWidth = 92.dp
-    var dragDelta by remember { mutableFloatStateOf(0f) }
-    val targetOffset by animateDpAsState(if (isOpen) -revealWidth else 0.dp, label = "swipeOffset")
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(chaoxingCardShape)
-            .background(if (confirming) iris.hueRose.copy(alpha = 0.22f) else iris.hueApricot.copy(alpha = 0.18f)),
-    ) {
-        if (isOpen) {
-            Box(Modifier.matchParentSize()) {
-                LiquidButton(
-                    text = if (confirming) "确认忽略" else "忽略",
-                    onClick = onIgnore,
-                    modifier = Modifier.align(Alignment.CenterEnd).width(revealWidth).padding(horizontal = 6.dp),
-                    primary = false,
-                    accentColor = iris.hueRose,
-                    height = 42.dp,
-                    contentPadding = PaddingValues(horizontal = 6.dp),
-                )
+    if (confirming) {
+        IrisCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(item.courseName, style = MaterialTheme.typography.titleSmall, color = iris.ink)
+                Text("此课程将从待办、资料和进度中隐藏，可在学习设置中恢复。", style = MaterialTheme.typography.bodySmall, color = iris.grey)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LiquidButton("取消", onClose, Modifier.weight(1f), primary = false, height = 42.dp)
+                    LiquidButton("确认忽略", onIgnore, Modifier.weight(1f), primary = false,
+                        accentColor = iris.hueRose, height = 42.dp, contentPadding = PaddingValues(horizontal = 6.dp))
+                }
             }
         }
-
+        return
+    }
+    val revealWidth = 82.dp
+    val revealPx = with(LocalDensity.current) { revealWidth.toPx() }
+    val settled = remember { Animatable(0f) }
+    var dragging by remember { mutableFloatStateOf(Float.NaN) }
+    val dragState = rememberDraggableState { delta ->
+        dragging = ((if (dragging.isNaN()) settled.value else dragging) - delta / revealPx).coerceIn(0f, 1f)
+    }
+    LaunchedEffect(isOpen) {
+        settled.animateTo(if (isOpen) 1f else 0f, SleepDownMotionSpecs.spatialSpring)
+    }
+    Box(Modifier.fillMaxWidth().clip(chaoxingCardShape)) {
+        if (isOpen) {
+            LiquidButton(
+                text = "忽略",
+                onClick = onIgnore,
+                modifier = Modifier.align(Alignment.CenterEnd).width(revealWidth).padding(horizontal = 4.dp),
+                primary = false,
+                accentColor = iris.hueRose,
+                height = 44.dp,
+                contentPadding = PaddingValues(horizontal = 6.dp),
+            )
+        }
         IrisCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset((targetOffset.toPx() + dragDelta).roundToInt().coerceIn(-revealWidth.toPx().roundToInt() - 16, 0), 0) }
-                .pointerInput(isOpen) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            if (dragDelta < -40f) onOpen() else if (dragDelta > 30f) onClose()
-                            dragDelta = 0f
-                        },
-                        onDragCancel = { dragDelta = 0f },
-                        onHorizontalDrag = { _, dragAmount ->
-                            dragDelta = (dragDelta + dragAmount).coerceIn(-120f, 120f)
-                        },
-                    )
-                },
+                .offset {
+                    val fraction = if (dragging.isNaN()) settled.value else dragging
+                    IntOffset((-revealPx * fraction.coerceIn(0f, 1f)).roundToInt(), 0)
+                }
+                .draggable(
+                    state = dragState, orientation = Orientation.Horizontal,
+                    onDragStarted = {
+                        settled.stop()
+                        dragging = settled.value
+                    },
+                    onDragStopped = { velocity ->
+                        val fraction = if (dragging.isNaN()) settled.value else dragging
+                        val speed = velocity / revealPx
+                        val open = if (kotlin.math.abs(speed) > 3f) speed < 0f else fraction >= 0.45f
+                        settled.snapTo(fraction)
+                        dragging = Float.NaN
+                        if (open != isOpen) {
+                            if (open) onOpen() else onClose()
+                        } else {
+                            settled.animateTo(if (open) 1f else 0f, SleepDownMotionSpecs.spatialSpring)
+                        }
+                    },
+                ),
             onClick = { if (isOpen) onClose() else onVisit() },
         ) {
             Column(
@@ -2635,15 +1707,15 @@ private fun SwipeProgressCard(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = iris.ink,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val taskCopy = if (item.totalTasks > 0) "已完成 ${item.completedTasks} / ${item.totalTasks} 任务点" else "暂无章节任务点"
+                        val taskCopy = if (item.totalTasks > 0) "${item.completedTasks} / ${item.totalTasks} 任务点" else "暂无章节任务点"
                         Text(
                             text = if (item.teacherName.isNotBlank()) "${item.teacherName} · $taskCopy" else taskCopy,
                             style = MaterialTheme.typography.bodySmall,
                             color = iris.grey,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -2654,12 +1726,11 @@ private fun SwipeProgressCard(
                             fontWeight = FontWeight.Bold,
                             color = if (full) iris.hueTeal else iris.iris,
                         )
-                        LiquidCircleButton(
-                            onClick = { if (isOpen) onClose() else onOpen() },
-                            size = 34.dp,
-                            contentDescription = if (isOpen) "收起课程操作" else "忽略课程",
-                        ) {
-                            Icon(Icons.Outlined.MoreHoriz, null, tint = iris.body, modifier = Modifier.align(Alignment.Center).size(16.dp))
+                        IrisIconAction({ if (isOpen) onClose() else onOpen() }) {
+                            Icon(
+                                Icons.Outlined.MoreHoriz, if (isOpen) "收起课程操作" else "忽略课程：${item.courseName}",
+                                tint = iris.body, modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 }
@@ -2684,21 +1755,6 @@ private fun SwipeProgressCard(
 }
 
 @Composable
-private fun EmptyStateCard(title: String, subtitle: String) {
-    val iris = IrisKeepsake.palette
-    IrisCard(Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 26.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = iris.ink, textAlign = TextAlign.Center)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = iris.body, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
 private fun ChaoxingSettingsDialog(
     settings: ChaoxingSettingsState,
     discoveredCourses: List<String>,
@@ -2712,115 +1768,179 @@ private fun ChaoxingSettingsDialog(
     val iris = IrisKeepsake.palette
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).widthIn(max = 440.dp),
+            modifier = Modifier.padding(16.dp).widthIn(max = 440.dp).fillMaxWidth(),
             shape = CouiShape(24.dp, 2.5f),
             color = iris.card,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            val ignored = remember(settings.ignoredCourses) { settings.ignoredCourses.mapTo(hashSetOf(), ChaoxingParser::normalizeCourseForFilter) }
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("学习设置", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = iris.ink)
-                    LiquidCircleButton(onClick = onDismiss, size = 38.dp, contentDescription = "关闭") {
-                        Icon(Icons.Outlined.Close, null, tint = iris.body, modifier = Modifier.align(Alignment.Center).size(18.dp))
+                    IrisIconAction(onDismiss) {
+                        Icon(Icons.Outlined.Close, "关闭", tint = iris.body, modifier = Modifier.size(20.dp))
                     }
                 }
 
-                // Exam Safe Mode box
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = iris.hueApricot.copy(alpha = 0.12f),
-                    border = BorderStroke(0.8.dp, iris.hueApricot.copy(alpha = 0.35f)),
+                Column(
+                    Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = iris.hueApricot.copy(alpha = 0.12f),
+                        border = BorderStroke(0.5.dp, iris.hueApricot.copy(alpha = 0.35f)),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "考试安全模式",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = iris.ink,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                LiquidSwitch(
+                                    checked = settings.examSafeMode,
+                                modifier = Modifier.semantics { contentDescription = "考试安全模式" },
+                                    onCheckedChange = onToggleExamSafeMode,
+                                )
+                            }
                             Text(
-                                "考试安全模式（暂停同步与续登）",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = iris.ink,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Switch(
-                                checked = settings.examSafeMode,
-                                onCheckedChange = onToggleExamSafeMode,
-                                colors = SwitchDefaults.colors(checkedTrackColor = iris.iris),
+                                "暂停同步、续登和应用内打开。教务与电费不受影响。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = iris.body,
                             )
                         }
-                        Text(
-                            "开启后彻底停止学习通请求并拦截内嵌打开，防考试多端检测；教务考场与电费不受影响，考完关闭即恢复。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = iris.grey,
-                            lineHeight = 17.sp,
+                    }
+
+                    SettingsSwitchRow(
+                        label = "自动加载课堂活动",
+                        checked = settings.autoLoadActivities,
+                        onCheckedChange = { v -> onUpdateSettings { it.copy(autoLoadActivities = v) } },
+                    )
+                    SettingsSwitchRow(
+                        label = "自动加载课程进度",
+                        checked = settings.autoLoadProgress,
+                        onCheckedChange = { v -> onUpdateSettings { it.copy(autoLoadProgress = v) } },
+                    )
+                    SettingsSwitchRow(
+                        label = "待办中隐藏签到和通知",
+                        checked = settings.hideNonTaskActivities,
+                        onCheckedChange = { v -> onUpdateSettings { it.copy(hideNonTaskActivities = v) } },
+                    )
+
+                    HorizontalDivider(color = iris.hairline)
+                    Text("按课程忽略（忽略后各标签均隐藏）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
+                    if (discoveredCourses.isEmpty()) {
+                        Text("暂无已发现的课程", style = MaterialTheme.typography.bodySmall, color = iris.grey)
+                    } else {
+                        discoveredCourses.forEach { name ->
+                            val norm = remember(name) { ChaoxingParser.normalizeCourseForFilter(name) }
+                            val isIgnored = norm in ignored
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(name, style = MaterialTheme.typography.bodyMedium, color = iris.body, modifier = Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
+                                LiquidChip(
+                                    text = if (isIgnored) "已忽略" else "忽略",
+                                    selected = isIgnored,
+                                    onClick = { onToggleIgnoreCourse(name) },
+                                )
+                            }
+                        }
+                    }
+
+                    if (loggedIn) {
+                        HorizontalDivider(color = iris.hairline)
+                        Text("退出会清除本机标记、课程过滤和下载记录，已保存的文件仍保留。", color = iris.grey, style = MaterialTheme.typography.bodySmall)
+                        LiquidButton(
+                            text = "退出学习通账号",
+                            onClick = onLogout,
+                            modifier = Modifier.fillMaxWidth(),
+                            primary = false,
+                            accentColor = iris.hueRose,
                         )
                     }
-                }
-
-                SettingsSwitchRow(
-                    label = "进入仪表盘自动加载课程任务",
-                    checked = settings.autoLoadActivities,
-                    onCheckedChange = { v -> onUpdateSettings { it.copy(autoLoadActivities = v) } },
-                )
-                SettingsSwitchRow(
-                    label = "进入仪表盘自动加载课程进度",
-                    checked = settings.autoLoadProgress,
-                    onCheckedChange = { v -> onUpdateSettings { it.copy(autoLoadProgress = v) } },
-                )
-                SettingsSwitchRow(
-                    label = "待办隐藏签到、通知等非任务活动",
-                    checked = settings.hideNonTaskActivities,
-                    onCheckedChange = { v -> onUpdateSettings { it.copy(hideNonTaskActivities = v) } },
-                )
-
-                HorizontalDivider(color = iris.hairline)
-                Text("按课程忽略（忽略后各标签均隐藏）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = iris.ink)
-                if (discoveredCourses.isEmpty()) {
-                    Text("暂无已发现的课程", style = MaterialTheme.typography.bodySmall, color = iris.grey)
-                } else {
-                    discoveredCourses.forEach { name ->
-                        val norm = ChaoxingParser.normalizeCourseForFilter(name)
-                        val isIgnored = settings.ignoredCourses.any { ChaoxingParser.normalizeCourseForFilter(it) == norm }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(name, style = MaterialTheme.typography.bodyMedium, color = iris.body, modifier = Modifier.weight(1f))
-                            Spacer(Modifier.width(8.dp))
-                            LiquidChip(
-                                text = if (isIgnored) "已忽略" else "忽略",
-                                selected = isIgnored,
-                                onClick = { onToggleIgnoreCourse(name) },
-                            )
-                        }
-                    }
-                }
-
-                if (loggedIn) {
-                    HorizontalDivider(color = iris.hairline)
-                    LiquidButton(
-                        text = "退出学习通账号（不影响教务与电费）",
-                        onClick = onLogout,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        accentColor = iris.hueRose,
-                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun SettingsSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val iris = IrisKeepsake.palette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = iris.body, modifier = Modifier.weight(1f))
+        LiquidSwitch(
+            checked = checked,
+            modifier = Modifier.semantics { contentDescription = label },
+            onCheckedChange = onCheckedChange,
+        )
+    }
+}
+
+private fun formatFileSize(bytes: Long): String {
+    if (bytes <= 0L) return ""
+    if (bytes < 1024L) return "$bytes B"
+    if (bytes < 1024L * 1024L) return String.format("%.1f KB", bytes / 1024.0)
+    return String.format("%.2f MB", bytes / (1024.0 * 1024.0))
+}
+
+private fun formatSavedTime(ts: Long, nowMs: Long): String {
+    val diffMin = ((nowMs - ts) / 60_000L).coerceAtLeast(0L)
+    if (diffMin < 1L) return "刚刚"
+    if (diffMin < 60L) return "$diffMin 分钟前"
+    val diffH = diffMin / 60L
+    if (diffH < 24L) return "$diffH 小时前"
+    val d = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()).toLocalDate()
+    return "${d.monthValue}/${d.dayOfMonth}"
+}
+
+private fun Context.launchChaoxingApp() {
+    val launch = packageManager.getLaunchIntentForPackage("com.chaoxing.mobile")
+    if (launch != null && tryOpen(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return
+    Toast.makeText(this, "未检测到学习通 App", Toast.LENGTH_SHORT).show()
+}
+
+private fun Context.openChaoxingLink(rawUrl: String) {
+    val url = rawUrl.toHttpUrlOrNull()?.takeIf {
+        (it.host == "chaoxing.com" || it.host.endsWith(".chaoxing.com")) &&
+            it.username.isEmpty() && it.password.isEmpty()
+    }
+    if (url == null) {
+        Toast.makeText(this, "此条目没有可用的学习通链接", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val uri = Uri.parse(url.newBuilder().scheme("https").build().toString())
+    val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (!tryOpen(Intent(intent).setPackage("com.chaoxing.mobile")) && !tryOpen(intent)) {
+        Toast.makeText(this, "未找到可打开链接的应用", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun Context.tryOpen(intent: Intent): Boolean = try {
+    startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }
 
 @Composable
@@ -2887,88 +2007,4 @@ private fun UnifiedSchoolExamCard(
             }
         }
     }
-}
-
-@Composable
-private fun SettingsSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val iris = IrisKeepsake.palette
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = iris.body, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = iris.iris),
-        )
-    }
-}
-
-private fun resolveDdlDeadline(rawText: String, fetchedAt: Long): Long? {
-    val text = rawText.trim()
-    if (text.isEmpty()) return null
-    val normalized = dottedDdlDate.replace(text) { match -> match.groupValues.drop(1).joinToString("-") }
-    ChaoxingParser.parseExamWindowMs(normalized)?.let { return it.endMs ?: it.startMs }
-    shortDdlDate.find(text)?.destructured?.let { (month, day, hour, minute) ->
-        val zone = ZoneId.systemDefault()
-        val reference = Instant.ofEpochMilli(fetchedAt).atZone(zone)
-        val date = try {
-            LocalDateTime.of(reference.year, month.toInt(), day.toInt(), hour.toInt(), minute.toInt()).atZone(zone)
-        } catch (_: DateTimeException) {
-            return null
-        }
-        val deadline = if (date.isBefore(reference.minusDays(180))) date.plusYears(1) else date
-        return deadline.toInstant().toEpochMilli()
-    }
-    return ChaoxingParser.parseLeftTimeMinutes(text)?.takeIf { it > 0 }?.let { fetchedAt + it * MINUTE_MS }
-}
-
-private fun formatFileSize(bytes: Long): String {
-    if (bytes <= 0L) return ""
-    if (bytes < 1024L) return "$bytes B"
-    if (bytes < 1024L * 1024L) return String.format("%.1f KB", bytes / 1024.0)
-    return String.format("%.2f MB", bytes / (1024.0 * 1024.0))
-}
-
-private fun formatSavedTime(ts: Long, nowMs: Long): String {
-    val diffMin = ((nowMs - ts) / 60_000L).coerceAtLeast(0L)
-    if (diffMin < 1L) return "刚刚"
-    if (diffMin < 60L) return "$diffMin 分钟前"
-    val diffH = diffMin / 60L
-    if (diffH < 24L) return "$diffH 小时前"
-    val d = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()).toLocalDate()
-    return "${d.monthValue}/${d.dayOfMonth}"
-}
-
-private fun Context.launchChaoxingApp() {
-    val launch = packageManager.getLaunchIntentForPackage("com.chaoxing.mobile")
-    if (launch != null && tryOpen(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return
-    Toast.makeText(this, "未检测到学习通 App", Toast.LENGTH_SHORT).show()
-}
-
-private fun Context.openChaoxingLink(rawUrl: String) {
-    val url = rawUrl.toHttpUrlOrNull()?.takeIf {
-        (it.host == "chaoxing.com" || it.host.endsWith(".chaoxing.com")) &&
-            it.username.isEmpty() && it.password.isEmpty()
-    }
-    if (url == null) {
-        Toast.makeText(this, "此条目没有可用的学习通链接", Toast.LENGTH_SHORT).show()
-        return
-    }
-    val uri = Uri.parse(url.newBuilder().scheme("https").build().toString())
-    val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    if (!tryOpen(Intent(intent).setPackage("com.chaoxing.mobile")) && !tryOpen(intent)) {
-        Toast.makeText(this, "未找到可打开链接的应用", Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun Context.tryOpen(intent: Intent): Boolean = try {
-    startActivity(intent)
-    true
-} catch (_: ActivityNotFoundException) {
-    false
-} catch (_: SecurityException) {
-    false
 }

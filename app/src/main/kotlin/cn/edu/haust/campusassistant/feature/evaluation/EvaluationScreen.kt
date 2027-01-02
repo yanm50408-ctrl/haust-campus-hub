@@ -1,5 +1,9 @@
 package cn.edu.haust.campusassistant.feature.evaluation
 
+import cn.edu.haust.campusassistant.feature.assistant.KxmCatFeedbackBus
+import cn.edu.haust.campusassistant.feature.assistant.KxmCatFeedbackEvent
+import cn.edu.haust.campusassistant.feature.assistant.KxmCatReaction
+
 import androidx.activity.compose.PredictiveBackHandler
 import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.BorderStroke
@@ -45,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -294,6 +299,7 @@ fun generateDefaultEvaluationComments(rows: List<EvaluationRowUi>): Map<String, 
 fun EvaluationRouteScreen(
     loggedIn: Boolean,
     bottomPadding: Dp = 24.dp,
+    authSessionVersion: Int = 0,
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onOpenElectives: (() -> Unit)? = null,
@@ -337,6 +343,14 @@ fun EvaluationRouteScreen(
         loadForm()
     }
 
+    var handledAuthVersion by remember { mutableIntStateOf(authSessionVersion) }
+    LaunchedEffect(authSessionVersion) {
+        if (authSessionVersion != handledAuthVersion) {
+            handledAuthVersion = authSessionVersion
+            if (loggedIn) loadForm()
+        }
+    }
+
     EvaluationScreen(
         state = uiState,
         bottomPadding = bottomPadding,
@@ -362,6 +376,7 @@ fun EvaluationRouteScreen(
                     ),
                 )
                 if (res.ok) {
+                    KxmCatFeedbackBus.emit(KxmCatFeedbackEvent("eval_ok:${System.currentTimeMillis()}", KxmCatReaction.SUCCESS_NOD))
                     activeForm = null
                     uiState = uiState.copy(
                         status = EvaluationUiStatus.DONE,

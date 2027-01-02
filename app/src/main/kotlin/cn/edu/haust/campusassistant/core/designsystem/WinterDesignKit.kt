@@ -1,8 +1,25 @@
 package cn.edu.haust.campusassistant.core.designsystem
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.selected
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -54,11 +71,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -150,8 +173,8 @@ val WinterBannerShape: Shape = CouiShape(22.dp, 2.5f)
 fun Modifier.winterPressScale(interactionSource: MutableInteractionSource): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.968f else 1f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = MiuixNavSpecs.pressSpring,
         label = "winterPressScale",
     )
     return this.graphicsLayer {
@@ -161,6 +184,7 @@ fun Modifier.winterPressScale(interactionSource: MutableInteractionSource): Modi
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun WinterPageHeader(
     title: String,
     modifier: Modifier = Modifier,
@@ -168,7 +192,7 @@ fun WinterPageHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val iris = IrisKeepsake.palette
-    Row(
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
             .then(if (includeStatusBarPadding) Modifier.statusBarsPadding() else Modifier)
@@ -176,7 +200,7 @@ fun WinterPageHeader(
             .padding(top = 10.dp, bottom = 14.dp)
             .heightIn(min = 44.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Text(
             text = title,
@@ -189,9 +213,10 @@ fun WinterPageHeader(
             color = iris.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.align(Alignment.CenterVertically).padding(end = 6.dp).semantics { heading() },
         )
         Row(
+            modifier = Modifier.align(Alignment.CenterVertically),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = actions,
@@ -346,6 +371,8 @@ fun WinterUnderlineTabs(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     evenlySpaced: Boolean = false,
+    swipeToSelect: Boolean = false,
+    pagerPosition: (() -> Float)? = null,
 ) {
     if (tabs.isEmpty()) return
     val iris = IrisKeepsake.palette
@@ -356,13 +383,38 @@ fun WinterUnderlineTabs(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(44.dp)) {
                 val tabWidth = maxWidth / tabs.size
                 val indicatorWidth = 24.dp
-                val indicatorOffset by animateDpAsState(
-                    targetValue = tabWidth * selectedIndex + (tabWidth - indicatorWidth) / 2f,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
-                    label = "underlineOffset",
-                )
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                val tabPixels = with(LocalDensity.current) { tabWidth.toPx() }.coerceAtLeast(1f)
+                val reduced = LocalVisualEffectMode.current == VisualEffectMode.LOW_POWER
+                var draggedIndex by remember { mutableStateOf<Float?>(null) }
+                val latestSelection by rememberUpdatedState(onSelect)
+                val dragState = rememberDraggableState { delta ->
+                    val next = (draggedIndex ?: selectedIndex.toFloat()) - (if (rtl) -delta else delta) / tabPixels
+                    draggedIndex = next.coerceIn(0f, tabs.lastIndex.toFloat())
+                }
+                val marker = remember { Animatable(selectedIndex.coerceAtLeast(0).toFloat()) }
+                LaunchedEffect(selectedIndex, draggedIndex, reduced) {
+                    val live = draggedIndex
+                    val next = live ?: selectedIndex.coerceAtLeast(0).toFloat()
+                    if (live != null || reduced) marker.snapTo(next)
+                    else marker.animateTo(next, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow))
+                }
+                val indicatorOffset = tabWidth * (draggedIndex ?: pagerPosition?.invoke() ?: marker.value) + (tabWidth - indicatorWidth) / 2f
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().draggable(
+                        state = dragState,
+                        orientation = Orientation.Horizontal,
+                        enabled = swipeToSelect && tabs.size > 1,
+                        onDragStarted = { draggedIndex = marker.value },
+                        onDragStopped = { velocity ->
+                            val direction = if (rtl) velocity else -velocity
+                            val projected = (draggedIndex ?: marker.value) + (direction / tabPixels * 0.12f).coerceIn(-0.5f, 0.5f)
+                            val next = kotlin.math.round(projected).toInt().coerceIn(0, tabs.lastIndex)
+                            marker.snapTo(draggedIndex ?: marker.value)
+                            draggedIndex = null
+                            if (next != selectedIndex) latestSelection(next)
+                        },
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { index, item ->
@@ -442,16 +494,38 @@ fun WinterUnderlineTabs(
                 )
             }
         } else {
+            val tabCenters = remember(tabs.map { it.label }) { mutableStateMapOf<Int, Float>() }
+            val trackPager = if (pagerPosition == null) Modifier else Modifier.drawWithContent {
+                drawContent()
+                val position = pagerPosition().coerceIn(0f, tabs.lastIndex.toFloat())
+                val first = position.toInt()
+                val second = (first + 1).coerceAtMost(tabs.lastIndex)
+                val start = tabCenters[first] ?: return@drawWithContent
+                val end = tabCenters[second] ?: start
+                val center = start + (end - start) * (position - first)
+                val height = 3.dp.toPx()
+                drawRoundRect(
+                    color = iris.iris,
+                    topLeft = Offset(center - 11.dp.toPx(), size.height - height),
+                    size = Size(22.dp.toPx(), height),
+                    cornerRadius = CornerRadius(height / 2),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp)
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalScroll(rememberScrollState())
+                    .then(trackPager),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { index, item ->
                     val selected = index == selectedIndex
+                    val bringIntoView = remember { BringIntoViewRequester() }
+                    LaunchedEffect(selected, item.label) {
+                        if (selected) bringIntoView.bringIntoView()
+                    }
                     val textColor by animateColorAsState(
                         targetValue = if (selected) iris.ink else iris.grey,
                         label = "tabColor",
@@ -459,6 +533,11 @@ fun WinterUnderlineTabs(
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
+                            .bringIntoViewRequester(bringIntoView)
+                            .then(if (pagerPosition == null) Modifier else Modifier.onPlaced {
+                                tabCenters[index] = it.positionInParent().x + it.size.width / 2f
+                            })
+                            .semantics { this.selected = selected }
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -512,7 +591,7 @@ fun WinterUnderlineTabs(
                                 }
                             }
                         }
-                        if (selected) {
+                        if (selected && pagerPosition == null) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
@@ -610,9 +689,12 @@ fun WinterCatHeroBanner(
                 } else Modifier,
             ),
     ) {
+        val compact = minHeight <= 128.dp
         if (catBitmap != null) {
-            val catSize = when (scene) {
-                WinterCatScene.LIBRARY -> 124.dp
+            val catSize = when {
+                compact && scene == WinterCatScene.LIBRARY -> 98.dp
+                compact -> 108.dp
+                scene == WinterCatScene.LIBRARY -> 124.dp
                 else -> 138.dp
             }
             Image(
@@ -628,10 +710,10 @@ fun WinterCatHeroBanner(
 
         Column(
             modifier = Modifier
-                .fillMaxWidth(0.72f)
+                .fillMaxWidth(if (compact) 0.75f else 0.72f)
                 .align(Alignment.CenterStart)
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+                .padding(horizontal = if (compact) 16.dp else 18.dp, vertical = if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 5.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -651,12 +733,12 @@ fun WinterCatHeroBanner(
                         imageVector = eyebrowIcon,
                         contentDescription = null,
                         tint = Color(0xFFFFF1BC),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(if (compact) 15.dp else 16.dp),
                     )
                 }
                 Text(
                     text = eyebrow,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = if (compact) 12.5.sp else 13.5.sp),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFFEEF2FF),
                     maxLines = 1,
@@ -672,10 +754,10 @@ fun WinterCatHeroBanner(
                     Text(
                         text = bigValue,
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontSize = 44.sp,
-                            lineHeight = 48.sp,
+                            fontSize = if (compact) 36.sp else 44.sp,
+                            lineHeight = if (compact) 40.sp else 48.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = (-1.4).sp,
+                            letterSpacing = if (compact) (-1.2).sp else (-1.4).sp,
                             fontFeatureSettings = "tnum",
                         ),
                         color = Color.White,
@@ -685,12 +767,12 @@ fun WinterCatHeroBanner(
                         Text(
                             text = bigUnit,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 17.sp,
+                                fontSize = if (compact) 15.5.sp else 17.sp,
                                 fontFeatureSettings = "tnum",
                             ),
                             fontWeight = FontWeight.Medium,
                             color = if (scene == WinterCatScene.CHARGE) Color(0xFFD0FFF1) else Color(0xFFEEF2FF),
-                            modifier = Modifier.padding(bottom = 6.dp),
+                            modifier = Modifier.padding(bottom = if (compact) 4.dp else 6.dp),
                             maxLines = 1,
                         )
                     }
@@ -699,8 +781,8 @@ fun WinterCatHeroBanner(
                 Text(
                     text = headline,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 21.sp,
-                        lineHeight = 29.sp,
+                        fontSize = if (compact) 18.5.sp else 21.sp,
+                        lineHeight = if (compact) 24.sp else 29.sp,
                         fontWeight = FontWeight.Bold,
                     ),
                     color = Color.White,
@@ -715,7 +797,7 @@ fun WinterCatHeroBanner(
             ) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = if (compact) 12.sp else 13.sp),
                     color = Color(0xFFEEF3FF).copy(alpha = 0.92f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -726,7 +808,7 @@ fun WinterCatHeroBanner(
                         imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = null,
                         tint = Color(0xFFEEF3FF).copy(alpha = 0.85f),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(if (compact) 15.dp else 16.dp),
                     )
                 }
             }
@@ -740,14 +822,32 @@ fun WinterSearchBar(
     onQueryChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    accessibilityLabel: String = placeholder,
 ) {
     val iris = IrisKeepsake.palette
     val focus = LocalFocusManager.current
+    val reduced = LocalVisualEffectMode.current == VisualEffectMode.LOW_POWER
+    var focused by remember { mutableStateOf(false) }
+    var recovery by remember { mutableStateOf(0) }
+    val motion = remember { Animatable(0f) }
+    LaunchedEffect(focused, reduced, recovery) {
+        if (reduced) motion.snapTo(0f)
+        else motion.animateTo(if (focused) 1f else 0f, SleepDownMotionSpecs.spatialSpring)
+    }
+    PredictiveBackHandler(enabled = focused && LocalMotionPageVisible.current) { events ->
+        val start = motion.value
+        try {
+            events.collect { event -> if (!reduced) motion.snapTo(start * (1f - event.progress)) }
+            focus.clearFocus()
+        } catch (_: CancellationException) {
+            recovery++
+        }
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
-            .clip(RoundedCornerShape(15.dp))
+            .height(46.dp + 4.dp * motion.value.coerceIn(0f, 1f))
+            .clip(RoundedCornerShape(15.dp + 8.dp * motion.value.coerceIn(0f, 1f)))
             .background(iris.chip)
             .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -767,7 +867,8 @@ fun WinterSearchBar(
             cursorBrush = SolidColor(iris.iris),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            modifier = Modifier.weight(1f).semantics { contentDescription = placeholder },
+            modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }
+                .semantics { contentDescription = accessibilityLabel },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
@@ -793,7 +894,7 @@ fun WinterSearchBar(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "清空",
+                    contentDescription = "清空搜索",
                     tint = iris.grey,
                     modifier = Modifier.size(16.dp),
                 )

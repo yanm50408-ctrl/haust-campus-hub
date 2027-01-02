@@ -42,7 +42,7 @@ import java.lang.ref.WeakReference
  * 科小喵 · 每日课表自动真响铃闹钟前台服务。
  * 使用 Android 独立 USAGE_ALARM 闹钟音频通道渐强响铃 + 持续震动，
  * 并内置三层响铃回退链（系统闹钟 MediaPlayer -> Ringtone API -> 内置合成 PCM AudioTrack）
- * 与闹钟通道音量兜底（静音/极低音量自动拉起并在停响后还原），杜绝“只震动不响铃”。
+ * 尊重系统闹钟的音量和静音设置，仅在播放器内渐强。
  */
 class CourseAlarmService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -53,10 +53,6 @@ class CourseAlarmService : Service() {
     private var focusRequest: AudioFocusRequest? = null
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
-
-    private var savedAlarmVolume: Int? = null
-    private var appliedAlarmVolume: Int? = null
-    private var savedAlarmMuted: Boolean = false
 
     private var currentAlarmId = PushContract.WAKEUP_NOTIFICATION_ID
     private var currentTitle = "课表闹钟 · 该起床啦"
@@ -117,7 +113,7 @@ class CourseAlarmService : Service() {
             } else {
                 startForeground(PushContract.WAKEUP_NOTIFICATION_ID, notification)
             }
-        }.onFailure { Log.w(TAG, "startForeground failed: ${it.message}") }
+        }.onFailure { Log.w(TAG, "startForeground failed: ${it.javaClass.simpleName}") }
 
         startAlarmSoundAndVibration()
         launchFullScreenActivityIfAllowed(forceLaunchUi)
@@ -192,7 +188,7 @@ class CourseAlarmService : Service() {
             if (forceLaunchUi || !screenInteractive || canOverlay) {
                 startActivity(buildActivityIntent())
             }
-        }.onFailure { Log.w(TAG, "direct launch CourseAlarmActivity skipped: ${it.message}") }
+        }.onFailure { Log.w(TAG, "direct launch CourseAlarmActivity skipped: ${it.javaClass.simpleName}") }
     }
 
     private fun buildAlarmAudioAttributes(): AudioAttributes =
@@ -201,7 +197,7 @@ class CourseAlarmService : Service() {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-    private fun ensureAlarmAudioAudible(attrs: AudioAttributes) {
+    private fun requestAlarmAudioFocus(attrs: AudioAttributes) {
         val am = getSystemService(AudioManager::class.java) ?: return
         audioManager = am
         runCatching {
@@ -211,47 +207,7 @@ class CourseAlarmService : Service() {
                 .build()
             focusRequest = req
             am.requestAudioFocus(req)
-        }.onFailure { Log.w(TAG, "requestAudioFocus failed: ${it.message}") }
-
-        runCatching {
-            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-            val curVol = am.getStreamVolume(AudioManager.STREAM_ALARM)
-            val wasMuted = am.isStreamMute(AudioManager.STREAM_ALARM)
-            savedAlarmVolume = curVol
-            savedAlarmMuted = wasMuted
-            if (wasMuted) {
-                am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_UNMUTE, 0)
-            }
-            val targetVol = AlarmToneSynthesizer.computeTargetAlarmVolume(curVol, maxVol)
-            if (targetVol > curVol || wasMuted) {
-                am.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
-                appliedAlarmVolume = targetVol
-            } else {
-                appliedAlarmVolume = null
-            }
-        }.onFailure { Log.w(TAG, "ensureAlarmVolume failed: ${it.message}") }
-    }
-
-    private fun restoreAlarmVolume() {
-        val am = audioManager ?: return
-        val prevVol = savedAlarmVolume
-        val setVol = appliedAlarmVolume
-        val wasMuted = savedAlarmMuted
-        savedAlarmVolume = null
-        appliedAlarmVolume = null
-        savedAlarmMuted = false
-        if (prevVol != null && setVol != null) {
-            runCatching {
-                val nowVol = am.getStreamVolume(AudioManager.STREAM_ALARM)
-                // 若用户响铃期间未手动调节音量，停响时还原原本的闹钟音量
-                if (nowVol == setVol) {
-                    am.setStreamVolume(AudioManager.STREAM_ALARM, prevVol, 0)
-                }
-                if (wasMuted && prevVol == 0) {
-                    am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_MUTE, 0)
-                }
-            }
-        }
+        }.onFailure { Log.w(TAG, "requestAudioFocus failed: ${it.javaClass.simpleName}") }
     }
 
     private fun collectSystemAlarmUris(): List<Uri> {
@@ -300,7 +256,7 @@ class CourseAlarmService : Service() {
                 player.start()
                 true
             }.getOrElse { err ->
-                Log.w(TAG, "MediaPlayer failed for $uri: ${err.message}")
+                Log.w(TAG, "MediaPlayer failed: ${err.javaClass.simpleName}")
                 runCatching { player.release() }
                 false
             }
@@ -328,7 +284,7 @@ class CourseAlarmService : Service() {
                 fallbackRingtone = rt
                 true
             }.getOrElse { err ->
-                Log.w(TAG, "Ringtone fallback failed for $uri: ${err.message}")
+                Log.w(TAG, "Ringtone fallback failed: ${err.javaClass.simpleName}")
                 false
             }
             if (played) {
@@ -369,7 +325,7 @@ class CourseAlarmService : Service() {
             mainHandler.postDelayed(volumeRampRunnable, RAMP_STEP_MS)
             true
         }.getOrElse { err ->
-            Log.e(TAG, "Built-in AudioTrack chime failed: ${err.message}")
+            Log.e(TAG, "Built-in AudioTrack chime failed: ${err.javaClass.simpleName}")
             false
         }
     }
@@ -377,7 +333,7 @@ class CourseAlarmService : Service() {
     private fun startAlarmSoundAndVibration() {
         stopAudioAndVibration()
         val attrs = buildAlarmAudioAttributes()
-        ensureAlarmAudioAudible(attrs)
+        requestAlarmAudioFocus(attrs)
 
         val prefs = getSharedPreferences(CourseAlarmScheduler.PREFS_NAME, Context.MODE_PRIVATE)
         val toneMode = prefs.getInt(CourseAlarmScheduler.KEY_TONE_MODE, 0)
@@ -407,7 +363,7 @@ class CourseAlarmService : Service() {
                 @Suppress("DEPRECATION")
                 vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0), attrs)
             }
-        }.onFailure { Log.w(TAG, "alarm vibration failed: ${it.message}") }
+        }.onFailure { Log.w(TAG, "alarm vibration failed: ${it.javaClass.simpleName}") }
     }
 
     private val volumeRampRunnable = object : Runnable {
@@ -465,7 +421,7 @@ class CourseAlarmService : Service() {
                     Toast.LENGTH_SHORT,
                 ).show()
             }
-        }.onFailure { Log.w(TAG, "scheduleSnooze failed: ${it.message}") }
+        }.onFailure { Log.w(TAG, "scheduleSnooze failed: ${it.javaClass.simpleName}") }
     }
 
     private fun releaseMediaPlayerOnly() {
@@ -492,7 +448,6 @@ class CourseAlarmService : Service() {
         }
         fallbackRingtone = null
         releaseSynthTrackOnly()
-        restoreAlarmVolume()
         audioManager?.let { am ->
             focusRequest?.let { req -> runCatching { am.abandonAudioFocusRequest(req) } }
         }
@@ -588,7 +543,7 @@ class CourseAlarmService : Service() {
             runCatching {
                 ContextCompat.startForegroundService(context, intent)
             }.onFailure {
-                Log.w(TAG, "startForegroundService failed: ${it.message}")
+                Log.w(TAG, "startForegroundService failed: ${it.javaClass.simpleName}")
                 postMissedNotification(context, title.ifBlank { "科小喵课表闹钟" }, body)
             }
         }

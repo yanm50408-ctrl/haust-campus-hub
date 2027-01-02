@@ -42,37 +42,39 @@ val LocalVisualEffectMode = staticCompositionLocalOf { VisualEffectMode.LIQUID_G
 object LiquidOpticalTokens {
     val DockHeight = 56.dp
     val DockIndicatorHeight = 48.dp
-    val DockBlur = 2.2.dp
+    val DockBlur = 2.0.dp
     val DockLensHeight = 10.dp
-    val DockLensAmount = 40.dp
+    val DockLensAmount = 24.dp
     val DockIndicatorLensHeight = 12.dp
     val DockIndicatorLensAmount = 17.dp
     val PressExpansion = 14.dp
 
-    val PillBlur = DockBlur
-    val PillLensHeight = 10.dp
-    val PillLensAmount = DockLensAmount
+    val PillBlur = 1.6.dp
+    val PillLensHeight = 9.dp
+    val PillLensAmount = 16.dp
 
     val CardShape = CouiShape(24.dp, 2.5f)
     val TileShape = CouiShape(20.dp, 2.5f)
     val SheetShape = CouiShape(30.dp, 2.5f)
 
     fun chromeFill(dark: Boolean): Color =
-        (if (dark) Color(0xFF1E1E1E) else Color(0xFFF5F5F5))
-            .copy(alpha = if (dark) 0.45f else 0.54f)
+        (if (dark) Color(0xFF1C1C22) else Color(0xFFF5F5F5))
+            .copy(alpha = if (dark) 0.72f else 0.76f)
 
     /** 1:1 SleepDown resting pill: 6% black on light frosted white, 14% white on OLED dark glass. */
     fun dockIndicatorFill(dark: Boolean): Color =
         if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
 
+    fun segmentFill(dark: Boolean): Color = if (dark) Color(0xFF393942) else Color.White
+
     fun glowSurfaceFill(dark: Boolean): Color =
-        (if (dark) Color(0xFF22212B) else Color(0xFFF8F8FC))
-            .copy(alpha = if (dark) 0.52f else 0.54f)
+        (if (dark) Color(0xFF1C1C22) else Color(0xFFF8F8FC))
+            .copy(alpha = if (dark) 0.78f else 0.76f)
 
     fun chromeShadow(dark: Boolean): Shadow = if (dark) {
-        Shadow(radius = 12.dp, offset = DpOffset(0.dp, 4.dp), color = Color(0x42000000))
+        Shadow(radius = 7.dp, offset = DpOffset(0.dp, 4.dp), color = Color(0x26000000))
     } else {
-        Shadow(radius = 12.dp, offset = DpOffset(0.dp, 4.5.dp), color = Color(0x1E000000))
+        Shadow(radius = 7.dp, offset = DpOffset(0.dp, 2.5.dp), color = Color(0x16000000))
     }
 
     fun chromeHighlight(dark: Boolean): Highlight = if (dark) {
@@ -97,7 +99,7 @@ internal fun BackdropEffectScope.sleepDownGlassOptics(
     lensHeight: Dp,
     lensAmount: Dp,
     rimAlpha: Float,
-    rimWidth: Dp = 2.2.dp,
+    rimWidth: Dp = 0.5.dp,
     rimTopRatio: Float = 1f,
     rimInnerGlow: Float = if (dark) 0.04f else 0.095f,
     saturation: Float = if (tier > 2.5f) 1.5f else 1f,

@@ -128,9 +128,11 @@ object ChargeLiveIslandController {
     private fun stagePrefs(ctx: Context) =
         ctx.applicationContext.getSharedPreferences(STAGE3_PREFS, Context.MODE_PRIVATE)
 
+    @Synchronized
     fun loadTarget(ctx: Context): LiveTarget? =
         loadTarget(ctx, System.currentTimeMillis(), readOnly = false)
 
+    @Synchronized
     internal fun loadTarget(ctx: Context, nowMs: Long, readOnly: Boolean): LiveTarget? {
         val target = LiveTarget.fromJson(stagePrefs(ctx).getString(KEY_LIVE_TARGET, null))
         val active = target?.takeIf { it.isActiveAt(nowMs) }
@@ -172,9 +174,19 @@ object ChargeLiveIslandController {
         _activeTarget.value = null
     }
 
+    @Synchronized
+    internal fun completeIfCurrent(ctx: Context, expectedGeneration: Long): Boolean {
+        val prefs = stagePrefs(ctx)
+        if (prefs.getLong(KEY_LIVE_GENERATION, 0L) != expectedGeneration || !prefs.contains(KEY_LIVE_TARGET)) return false
+        clearTarget(ctx)
+        return true
+    }
+
+    @Synchronized
     fun startOrUpdate(ctx: Context, target: LiveTarget): Boolean {
-        if (!target.isValid) return false
+        if (!target.isValid || !NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         PushNotifications.ensureChannels(ctx)
+        val previous = loadTarget(ctx)
         saveTarget(ctx, target)
         val svc = Intent(ctx, ChargeLiveIslandService::class.java)
             .setAction(ChargeLiveIslandService.ACTION_START_OR_UPDATE)
@@ -182,7 +194,8 @@ object ChargeLiveIslandController {
             ContextCompat.startForegroundService(ctx, svc)
             true
         }.onFailure {
-            Log.w(TAG, "startForegroundService failed: ${it.message}")
+            saveTarget(ctx, previous)
+            Log.w(TAG, "startForegroundService failed: ${it.javaClass.simpleName}")
         }.getOrDefault(false)
     }
 
@@ -232,13 +245,13 @@ object ChargeLiveIslandController {
                     if (c.optString("connectorId", "").trim() != current.connectorId) continue
                     val nextStatus = c.optString("status", current.status).trim().uppercase(Locale.ROOT)
                     if (current.status == "CHARGING" && nextStatus == "AVAILABLE") {
+                        if (!completeIfCurrent(ctx, genBefore)) return@runCatching loadTarget(ctx) != null
                         val doneTitle = "${current.displayName} · ${current.connectorId} 号口已空闲"
                         val doneBody = "设备 ${current.stationId} 的 ${current.connectorId} 号口已结束充电并变为可用。"
                         postIdleAlert(ctx, DONE_ALERT_NOTIFICATION_ID, doneTitle, doneBody)
-                        clearTarget(ctx)
                         return@runCatching false
                     }
-                    val nextElapsed = if (c.isNull("elapsedMinutes")) current.baseElapsedMinutes else c.optInt("elapsedMinutes", -1)
+                    val nextElapsed = if (c.isNull("elapsedMinutes")) current.computeElapsedMinutes(now) else c.optInt("elapsedMinutes", -1)
                     val nextPower = if (c.isNull("power")) current.powerW else c.optDouble("power", -1.0).roundToInt()
                     val updated = current.copy(
                         status = nextStatus,
@@ -247,7 +260,7 @@ object ChargeLiveIslandController {
                         powerW = nextPower,
                         lastSyncAtMs = now,
                     )
-                    return@runCatching saveTargetIfGenerationMatches(ctx, genBefore, updated)
+                    return@runCatching saveTargetIfGenerationMatches(ctx, genBefore, updated) || loadTarget(ctx) != null
                 }
             }
             true
@@ -368,6 +381,7 @@ object ChargeLiveIslandController {
         builder.addAction(Notification.Action.Builder(actionIcon, "立即刷新", refreshPi).build())
         builder.addAction(Notification.Action.Builder(actionIcon, "关闭实况", stopPi).build())
 
+        val promotedAllowed = canPostPromotedNotifications(ctx)
         if (Build.VERSION.SDK_INT >= 36) {
             builder.setShortCriticalText(shortChip)
             builder.extras.putBoolean("android.requestPromotedOngoing", true)
@@ -386,6 +400,7 @@ object ChargeLiveIslandController {
                 "AVAILABLE" -> "#34C759"
                 else -> "#8E8E93"
             },
+            promotedAllowed = promotedAllowed,
         )
         return builder.build()
     }

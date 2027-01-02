@@ -1,5 +1,6 @@
 package cn.edu.haust.campusassistant.feature.auth
 
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSwitch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,16 +24,16 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import cn.edu.haust.campusassistant.core.designsystem.IrisIconAction
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -89,7 +91,16 @@ fun LoginSheet(
     var rememberPasswordChoice by rememberSaveable { mutableStateOf(rememberPassword) }
     var selectedMode by rememberSaveable { mutableIntStateOf(0) }
     val schoolMode = selectedMode == 0 || onChaoxingLogin == null || state.submitting
-    val canSubmit = username.isNotBlank() && password.isNotEmpty()
+    LaunchedEffect(state.username) {
+        if (username.isBlank() && state.username.isNotBlank()) {
+            username = state.username
+        }
+    }
+    val usingSavedPassword = state.hasSavedPassword &&
+        state.savedUsername.isNotBlank() &&
+        username.trim() == state.savedUsername &&
+        password.isEmpty()
+    val canSubmit = username.isNotBlank() && (password.isNotEmpty() || usingSavedPassword)
     val dismiss = { if (!state.submitting) onDismiss() }
 
     DisposableEffect(Unit) {
@@ -150,7 +161,7 @@ fun LoginSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Surface(shape = CircleShape, color = iris.card, border = BorderStroke(Dp.Hairline, iris.outline)) {
-                            IconButton(onClick = dismiss, enabled = !state.submitting, modifier = Modifier.size(46.dp)) {
+                            IrisIconAction(onClick = dismiss, enabled = !state.submitting, modifier = Modifier.size(46.dp)) {
                                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
                             }
                         }
@@ -227,9 +238,20 @@ fun LoginSheet(
                                             singleLine = true,
                                             shape = fieldShape,
                                             colors = fieldColors,
+                                            placeholder = if (usingSavedPassword) {
+                                                {
+                                                    Text(
+                                                        "已记住密码，可直接登录",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = iris.iris,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            } else null,
                                             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                             trailingIcon = {
-                                                IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !state.submitting) {
+                                                IrisIconAction(onClick = { passwordVisible = !passwordVisible }, enabled = !state.submitting) {
                                                     Icon(
                                                         imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                                         contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
@@ -246,7 +268,7 @@ fun LoginSheet(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text("记住密码（本机加密存储）", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                        Switch(
+                                        LiquidSwitch(
                                             checked = rememberPasswordChoice,
                                             onCheckedChange = { rememberPasswordChoice = it },
                                             enabled = !state.submitting,
@@ -266,6 +288,7 @@ fun LoginSheet(
                                         text = when {
                                             state.submitting -> "正在认证…"
                                             state.error != null -> "重试"
+                                            usingSavedPassword -> "使用已记住密码登录"
                                             else -> "登录教务"
                                         },
                                         onClick = submit,
@@ -285,7 +308,7 @@ fun LoginSheet(
                                         primary = false,
                                         enabled = onManualLogin != null && !state.submitting,
                                     )
-                                } else if (onChaoxingLogin != null) {
+                                } else {
                                     Text(
                                         chaoxingLoginUnavailableReason ?: "在学习通官方页面完成登录。",
                                         style = MaterialTheme.typography.bodyMedium,

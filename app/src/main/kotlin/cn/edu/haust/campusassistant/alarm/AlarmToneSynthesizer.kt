@@ -1,17 +1,11 @@
 package cn.edu.haust.campusassistant.alarm
 
 import kotlin.math.PI
-import kotlin.math.ceil
 import kotlin.math.exp
-import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * 纯本地闹钟铃声 PCM 合成器与闹钟通道音量兜底策略。
- * 零外部文件与存储权限依赖，保证在系统铃声设为“无”、ROM 限制读取系统铃声 URI、
- * 或手机处于静音/震动模式时，依然能通过 USAGE_ALARM 独立通道清晰响铃。
- */
+/** 系统铃声不可读时在本机合成备用铃声，播放音量由系统闹钟通道控制。 */
 internal object AlarmToneSynthesizer {
     const val SAMPLE_RATE = 44_100
     private const val LOOP_DURATION_SEC = 2.4
@@ -32,16 +26,6 @@ internal object AlarmToneSynthesizer {
         BellNote(1.22, 0.28, doubleArrayOf(783.99, 1046.50), 0.85),
         BellNote(1.48, 0.46, doubleArrayOf(1046.50, 1318.51), 0.92),
     )
-
-    /**
-     * 计算响铃时的目标 STREAM_ALARM 音量：
-     * 若当前系统闹钟音量偏低或为 0，临时提升至最大音量的 65%（关闭闹钟时自动还原）。
-     */
-    fun computeTargetAlarmVolume(current: Int, maxVolume: Int, minRatio: Float = 0.65f): Int {
-        if (maxVolume <= 0) return 0
-        val safeMin = ceil(maxVolume * minRatio.coerceIn(0.2f, 1.0f)).toInt().coerceIn(1, maxVolume)
-        return max(current.coerceIn(0, maxVolume), safeMin)
-    }
 
     /**
      * 生成 16-bit 单声道 PCM 闹钟循环波形（默认 2.4 秒，首尾自然淡入淡出防爆音）。

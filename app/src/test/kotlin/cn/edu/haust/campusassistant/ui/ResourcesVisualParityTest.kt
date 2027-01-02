@@ -3,20 +3,28 @@ package cn.edu.haust.campusassistant.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.KeXiaoMiaoTheme
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
 import cn.edu.haust.campusassistant.feature.resources.ResourcesContent
 import cn.edu.haust.campusassistant.feature.resources.ResourcesHubTab
 import cn.edu.haust.campusassistant.feature.resources.ResourcesUiState
@@ -24,9 +32,12 @@ import cn.edu.haust.scraper.resources.AiNewsItem
 import cn.edu.haust.scraper.resources.CampusCatalog
 import cn.edu.haust.scraper.resources.ResourceItem
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -38,6 +49,8 @@ class ResourcesVisualParityTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @get:Rule val temp = TemporaryFolder()
 
     private fun sampleState(): ResourcesUiState {
         val resources = listOf(
@@ -91,11 +104,70 @@ class ResourcesVisualParityTest {
     }
 
     @Test
+    fun removingFavoriteInReaderOffersUndoInsideThatDialog() {
+        val original = sampleState()
+        val item = original.catalog.resources.first().copy(fileType = "zip")
+        var state by mutableStateOf(original)
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = true) {
+                ResourcesContent(
+                    state = state,
+                    initialPreviewResource = item,
+                    onToggleFavorite = { id ->
+                        val favorites = state.favorites
+                        state = state.copy(favorites = if (id in favorites) favorites - id else favorites + id)
+                    },
+                )
+            }
+        }
+        val inReader = hasAnyAncestor(isDialog())
+        val remove = hasContentDescription("取消收藏") and inReader
+        composeRule.onNode(remove).assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertTrue(item.id !in state.favorites) }
+        composeRule.onNode(hasText("撤销") and inReader).assertIsDisplayed()
+        composeRule.onNode(isDialog()).captureRoboImage("src/test/snapshots/images/resource_preview_undo_dark.png")
+        composeRule.onNode(hasText("撤销") and inReader).performClick()
+        composeRule.runOnIdle { assertTrue(item.id in state.favorites) }
+        composeRule.onNode(remove).assertIsDisplayed()
+    }
+
+    @Test
+    fun winterResourcesKeepsGpaAndLibraryNavigation() {
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = false, uiStyle = UiStyle.WINTER) {
+                ResourcesContent(state = sampleState())
+            }
+        }
+        composeRule.onNodeWithText("资料&信息").assertIsDisplayed()
+        composeRule.onNodeWithText("河科汇资料库 · ", substring = true).assertIsDisplayed()
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/images/ui_style_winter_resources.png")
+        composeRule.onNodeWithText("成绩绩点").performClick()
+        composeRule.onNodeWithText("登录教务后查看成绩与绩点").assertIsDisplayed()
+    }
+
+    @Test
+    fun bodySwipeSwitchesSectionsAndReturnsToTheCatalog() {
+        composeRule.setContent {
+            KeXiaoMiaoTheme(darkTheme = false, uiStyle = UiStyle.WINTER) {
+                ResourcesContent(
+                    state = sampleState(),
+                    noticesContent = { Text("校园公告正文") },
+                )
+            }
+        }
+        composeRule.onNodeWithText("河科汇资料库 · ", substring = true).assertIsDisplayed()
+        composeRule.onRoot().performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("校园公告正文").assertIsDisplayed()
+        composeRule.onRoot().performTouchInput { swipeRight() }
+        composeRule.onNodeWithText("河科汇资料库 · ", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun resourcesListAndGpaTab_lightTheme() {
         var loginOpened = false
         var assistantOpened = false
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = false) {
+            KeXiaoMiaoTheme(darkTheme = false, uiStyle = UiStyle.CLASSIC) {
                 var state by remember { mutableStateOf(sampleState()) }
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     ResourcesContent(
@@ -125,16 +197,42 @@ class ResourcesVisualParityTest {
         composeRule.onNodeWithText("登录教务账号").performClick()
         composeRule.runOnIdle { assertTrue(loginOpened) }
 
-        composeRule.onNodeWithText("AI 资讯").performClick()
-        composeRule.onNodeWithText("问问科小喵").performClick()
+        composeRule.onNodeWithText("AI资讯").performClick()
+        composeRule.onNodeWithText("AI 助手对话").performClick()
         composeRule.runOnIdle { assertTrue(assistantOpened) }
-        composeRule.onNodeWithText("校园消息").performClick()
-        composeRule.onNodeWithText("暂无校园公告").assertIsDisplayed()
+        composeRule.onNodeWithText("校园").performClick()
+        composeRule.onNodeWithText("目录暂无校园公告或招聘信息").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-560dpi")
+    fun resourceTitleScrollsUnderTheCollapsedTabStrip() {
+        val base = sampleState()
+        val rows = List(15) { i ->
+            base.catalog.resources.first().copy(id = "paper-$i", title = "工程力学试题 ${i + 1}", summary = "")
+        }
+        val state = base.copy(catalog = base.catalog.copy(resources = rows), favorites = emptySet())
+        composeRule.setContent {
+            TestPage(dark = false, scale = 1f) { ResourcesContent(state = state) }
+        }
+        composeRule.scrollUnderHeader("doc:0:paper-2", 61)
+        composeRule.onNodeWithText("河科汇资料库").assertIsDisplayed()
+        composeRule.onNodeWithText("工程力学试题 3").assertIsDisplayed()
+        composeRule.capturePage("resources_header_title_light")
+        composeRule.assertSmoothHeaderEdges()
+        composeRule.onNodeWithText("成绩绩点").performClick()
+        composeRule.onNodeWithText("登录教务后查看成绩与绩点").assertIsDisplayed()
     }
 
     @Test
     fun resourcesList_darkThemeAndDocxPreview() {
         val state = sampleState()
+        val document = temp.newFile("offline.docx")
+        ZipOutputStream(document.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("word/document.xml"))
+            zip.write("<document><p><t>公差与配合</t></p></document>".toByteArray())
+            zip.closeEntry()
+        }
         composeRule.setContent {
             KeXiaoMiaoTheme(darkTheme = true) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
@@ -142,12 +240,17 @@ class ResourcesVisualParityTest {
                         state = state,
                         initialTab = ResourcesHubTab.RESOURCES,
                         initialPreviewResource = state.catalog.resources[1],
+                        onDownloadDocument = { Result.success(document) },
                     )
                 }
             }
         }
-        composeRule.onNodeWithContentDescription("关闭预览").assertIsDisplayed()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasText("公差与配合")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNode(hasText("DOCX") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        composeRule.onNodeWithText("公差与配合").assertIsDisplayed()
         composeRule.onNodeWithText("系统应用打开").assertIsDisplayed()
-        composeRule.onRoot().captureRoboImage("src/test/snapshots/images/resources_preview_dark.png")
+        composeRule.onNode(isDialog()).captureRoboImage("src/test/snapshots/images/resources_preview_dark.png")
     }
 }

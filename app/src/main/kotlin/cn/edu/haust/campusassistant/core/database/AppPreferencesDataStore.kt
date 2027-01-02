@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import cn.edu.haust.campusassistant.BuildConfig
+import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
 import cn.edu.haust.campusassistant.core.push.jsonArray
 import cn.edu.haust.campusassistant.core.push.objects
 import cn.edu.haust.campusassistant.core.push.pushPreferences
@@ -59,8 +61,17 @@ data class AppSettings(
     val autoCheckUpdates: Boolean = true,
     val includeBetaUpdates: Boolean = false,
     val homePinnedToolIds: List<String> = emptyList(),
+    val homeWidgetsRaw: String = "",
     val subscribedNoticeKeywords: Set<String> = emptySet(),
 )
+
+enum class LaunchGuide { ONBOARDING, PERMISSIONS, DONE }
+
+internal fun launchGuideFor(onboardingDone: Boolean, permissionsSeen: Boolean): LaunchGuide = when {
+    !onboardingDone -> LaunchGuide.ONBOARDING
+    !permissionsSeen -> LaunchGuide.PERMISSIONS
+    else -> LaunchGuide.DONE
+}
 
 @Singleton
 class AppPreferencesDataStore @Inject constructor(
@@ -69,7 +80,10 @@ class AppPreferencesDataStore @Inject constructor(
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val visualEffectModeKey = stringPreferencesKey("visual_effect_mode")
     private val accentPaletteKey = stringPreferencesKey("accent_palette_mode")
+    private val uiStyleKey = stringPreferencesKey("ui_style_v1")
+    private val sideRailPositionKey = stringPreferencesKey("tablet_side_rail_pos_v1")
     private val selectedCampusKey = stringPreferencesKey("selected_campus_id")
+    private val permissionGuideSeenKey = booleanPreferencesKey("permission_guide_seen_v1")
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed_v1")
     private val activeUsernameKey = stringPreferencesKey("active_username")
     private val rememberPasswordKey = booleanPreferencesKey("remember_password")
@@ -85,11 +99,11 @@ class AppPreferencesDataStore @Inject constructor(
     private val autoCheckUpdatesKey = booleanPreferencesKey("auto_check_updates")
     private val includeBetaUpdatesKey = booleanPreferencesKey("include_beta_updates")
     private val homePinnedToolIdsKey = stringPreferencesKey("home_pinned_tools_v1")
+    private val homeWidgetsKey = stringPreferencesKey("home_widgets_v1")
     private val subscribedNoticeKeywordsKey = stringPreferencesKey("subscribed_notice_keywords_v1")
     private val defaults = AppSettings()
     private val routeModes = setOf("AUTO", "DIRECT", "WEBVPN")
     private val visualEffectModes = setOf("liquid", "glow", "low_power")
-    private val accentPalettes = setOf("iris", "apple_blue", "winter_night")
     private val campusIds = setOf("xiyuan", "kaiyuan")
 
     val themeMode: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
@@ -97,19 +111,65 @@ class AppPreferencesDataStore @Inject constructor(
     }
 
     val visualEffectMode: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
-        prefs[visualEffectModeKey]?.takeIf { it in visualEffectModes } ?: "liquid"
+        val explicit = prefs[visualEffectModeKey]?.takeIf { it in visualEffectModes }
+        if (explicit != null) {
+            explicit
+        } else {
+            val tier = cn.edu.haust.campusassistant.core.designsystem.detectDevicePerformanceTier(context)
+            if (tier == cn.edu.haust.campusassistant.core.designsystem.DevicePerformanceTier.LOW_END) {
+                "low_power"
+            } else {
+                "liquid"
+            }
+        }
     }
 
-    val accentPaletteMode: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
-        prefs[accentPaletteKey]?.takeIf { it in accentPalettes } ?: "winter_night"
+    val accentPalette = context.appSettingsDataStore.data.map { prefs ->
+        AccentPaletteMode.fromKey(prefs[accentPaletteKey])
     }
+
+    suspend fun setAccentPalette(accent: AccentPaletteMode) {
+        context.appSettingsDataStore.edit { it[accentPaletteKey] = accent.key }
+    }
+
+    private val uiStyleSyncPrefs by lazy {
+        context.getSharedPreferences("kxm_ui_style_sync_v1", Context.MODE_PRIVATE)
+    }
+
+    fun readCachedUiStyle(): UiStyle = UiStyle.fromKey(uiStyleSyncPrefs.getString(uiStyleKey.name, null))
+
+    private fun mirrorUiStyle(key: String?) {
+        if (uiStyleSyncPrefs.getString(uiStyleKey.name, null) != key) {
+            // A null value also removes any stale mirror when no style was selected.
+            uiStyleSyncPrefs.edit().putString(uiStyleKey.name, key).apply()
+        }
+    }
+
+    val uiStyle: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
+        val raw = prefs[uiStyleKey]
+        val resolved = UiStyle.fromKey(raw)
+        mirrorUiStyle(if (raw == null) null else resolved.key)
+        resolved.key
+    }
+
+    val sideRailPosition: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
+        cn.edu.haust.campusassistant.core.designsystem.SideRailPosition.fromKey(prefs[sideRailPositionKey]).key
+    }
+
+    suspend fun setUiStyle(style: UiStyle) {
+        context.appSettingsDataStore.edit { prefs -> prefs[uiStyleKey] = style.key }
+        mirrorUiStyle(style.key)
+    }
+
 
     val selectedCampus: Flow<String> = context.appSettingsDataStore.data.map { prefs ->
-        prefs[selectedCampusKey]?.takeIf { it in campusIds } ?: "xiyuan"
+        prefs[selectedCampusKey]?.takeIf { it in campusIds } ?: "kaiyuan"
     }
 
-    val onboardingCompleted: Flow<Boolean> = context.appSettingsDataStore.data.map { prefs ->
-        prefs[onboardingCompletedKey] ?: (BuildConfig.IS_HEKEHUI_TEST_CHANNEL || BuildConfig.IS_TEST_PREVIEW)
+    // Read both flags from one snapshot so a new install never shows the upgrade dialog.
+    val launchGuide: Flow<LaunchGuide> = context.appSettingsDataStore.data.map { prefs ->
+        val onboardingDone = prefs[onboardingCompletedKey] ?: (BuildConfig.IS_HEKEHUI_TEST_CHANNEL || BuildConfig.IS_TEST_PREVIEW)
+        launchGuideFor(onboardingDone, prefs[permissionGuideSeenKey] == true)
     }
 
     suspend fun setThemeMode(mode: String) {
@@ -125,10 +185,9 @@ class AppPreferencesDataStore @Inject constructor(
         }
     }
 
-    suspend fun setAccentPaletteMode(mode: String) {
-        val safe = if (mode in accentPalettes) mode else "winter_night"
+    suspend fun setSideRailPosition(pos: cn.edu.haust.campusassistant.core.designsystem.SideRailPosition) {
         context.appSettingsDataStore.edit { prefs ->
-            prefs[accentPaletteKey] = safe
+            prefs[sideRailPositionKey] = pos.key
         }
     }
 
@@ -142,6 +201,7 @@ class AppPreferencesDataStore @Inject constructor(
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.appSettingsDataStore.edit { prefs ->
             prefs[onboardingCompletedKey] = completed
+            prefs[permissionGuideSeenKey] = completed
         }
     }
 
@@ -167,6 +227,7 @@ class AppPreferencesDataStore @Inject constructor(
                 ?.filter(String::isNotBlank)
                 ?.distinct()
                 ?: defaults.homePinnedToolIds,
+            homeWidgetsRaw = prefs[homeWidgetsKey] ?: defaults.homeWidgetsRaw,
             subscribedNoticeKeywords = prefs[subscribedNoticeKeywordsKey]
                 ?.split('\u001F')
                 ?.map(String::trim)
@@ -214,6 +275,14 @@ class AppPreferencesDataStore @Inject constructor(
         context.appSettingsDataStore.edit { prefs ->
             if (clean.isEmpty()) prefs.remove(homePinnedToolIdsKey)
             else prefs[homePinnedToolIdsKey] = clean.joinToString(",")
+        }
+    }
+
+    suspend fun setHomeWidgetsRaw(raw: String) {
+        val clean = raw.trim()
+        context.appSettingsDataStore.edit { prefs ->
+            if (clean.isEmpty()) prefs.remove(homeWidgetsKey)
+            else prefs[homeWidgetsKey] = clean
         }
     }
 

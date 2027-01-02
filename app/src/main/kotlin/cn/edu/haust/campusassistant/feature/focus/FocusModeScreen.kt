@@ -61,6 +61,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -121,6 +124,8 @@ fun FocusModeScreen(
     var running by rememberSaveable { mutableStateOf(false) }
     var paused by rememberSaveable { mutableStateOf(false) }
     var elapsedSeconds by rememberSaveable { mutableIntStateOf(0) }
+    var accumulatedMs by rememberSaveable { mutableStateOf(0L) }
+    var startedAtMs by rememberSaveable { mutableStateOf(0L) }
     var autoDnd by rememberSaveable { mutableStateOf(false) }
     var noiseKind by rememberSaveable { mutableStateOf(AmbientNoiseKind.OFF) }
     var noiseVolume by rememberSaveable { mutableFloatStateOf(0.45f) }
@@ -129,6 +134,19 @@ fun FocusModeScreen(
     val noisePlayer = remember { AmbientNoisePlayer() }
     val notifications = remember(context) { PushNotifications(context.applicationContext) }
     val notificationManager = remember(context) { context.getSystemService(NotificationManager::class.java) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasDndPerm by remember {
+        mutableStateOf(notificationManager?.isNotificationPolicyAccessGranted == true)
+    }
+    DisposableEffect(lifecycleOwner, notificationManager) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasDndPerm = notificationManager?.isNotificationPolicyAccessGranted == true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var ownedDndPrevFilter by remember { mutableStateOf<Int?>(null) }
 
     fun applyFocusDnd(enable: Boolean) {
@@ -220,15 +238,17 @@ fun FocusModeScreen(
     LaunchedEffect(running, paused, modeIndex, presetMinutes) {
         if (!running || paused) return@LaunchedEffect
         while (running && !paused) {
-            delay(1000L)
-            elapsedSeconds += 1
+            val elapsed = activeFocusMillis(accumulatedMs, startedAtMs, android.os.SystemClock.elapsedRealtime())
+            val previousSeconds = elapsedSeconds
+            elapsedSeconds = (elapsed / 1000L).toInt()
             if (modeIndex == 0 && elapsedSeconds >= totalTargetSeconds) {
                 completeSession(completedFull = true)
                 break
-            } else if (elapsedSeconds % 15 == 0 || elapsedSeconds == 1) {
+            } else if (elapsedSeconds / 15 != previousSeconds / 15 || elapsedSeconds == 1) {
                 val clock = formatClock(if (modeIndex == 0) (totalTargetSeconds - elapsedSeconds).coerceAtLeast(0) else elapsedSeconds)
                 updateLiveNotification(true, clock)
             }
+            delay(1000L - elapsed % 1000L)
         }
     }
 
@@ -380,6 +400,8 @@ fun FocusModeScreen(
                                             haptics.perform(HapticKind.TICK)
                                             presetMinutes = mins
                                             elapsedSeconds = 0
+                                        accumulatedMs = 0L
+                                        startedAtMs = android.os.SystemClock.elapsedRealtime()
                                         },
                                     )
                                 }
@@ -399,6 +421,8 @@ fun FocusModeScreen(
                                         running = true
                                         paused = false
                                         elapsedSeconds = 0
+                                        accumulatedMs = 0L
+                                        startedAtMs = android.os.SystemClock.elapsedRealtime()
                                         if (autoDnd) applyFocusDnd(true)
                                         updateLiveNotification(true, formatClock(displaySeconds))
                                     },
@@ -410,6 +434,13 @@ fun FocusModeScreen(
                                     leadingIcon = if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                                     onClick = {
                                         haptics.perform(HapticKind.CLICK)
+                                        val nowMs = android.os.SystemClock.elapsedRealtime()
+                                        if (paused) {
+                                            startedAtMs = nowMs
+                                        } else {
+                                            accumulatedMs = activeFocusMillis(accumulatedMs, startedAtMs, nowMs)
+                                            elapsedSeconds = (accumulatedMs / 1000L).toInt()
+                                        }
                                         paused = !paused
                                         updateLiveNotification(true, formatClock(displaySeconds))
                                     },
@@ -514,7 +545,6 @@ fun FocusModeScreen(
 
                     IosDivider(startIndent = 16.dp, endIndent = 0.dp)
 
-                    val hasDndPerm = notificationManager?.isNotificationPolicyAccessGranted == true
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -652,3 +682,8 @@ private fun FocusStatTile(label: String, value: String, modifier: Modifier = Mod
         )
     }
 }
+
+
+// Use monotonic time so delayed frames and device sleep do not shorten a session.
+internal fun activeFocusMillis(accumulatedMs: Long, startedAtMs: Long, nowMs: Long): Long =
+    accumulatedMs + (nowMs - startedAtMs).coerceAtLeast(0L)

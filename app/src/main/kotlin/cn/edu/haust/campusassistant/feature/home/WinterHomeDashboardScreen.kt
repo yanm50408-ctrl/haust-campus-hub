@@ -2,6 +2,8 @@ package cn.edu.haust.campusassistant.feature.home
 
 import android.content.Context
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -9,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +28,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -101,10 +106,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.edu.haust.campusassistant.core.database.AppSettings
+import cn.edu.haust.campusassistant.core.designsystem.CampusRefreshFingerprint
+import cn.edu.haust.campusassistant.core.designsystem.CatPullToRefreshContainer
+import cn.edu.haust.campusassistant.core.designsystem.CatRefreshOutcome
+import cn.edu.haust.campusassistant.core.designsystem.DynamicAmbientAtmosphereOverlay
+import cn.edu.haust.campusassistant.core.designsystem.DynamicAmbientSkyBackdrop
 import cn.edu.haust.campusassistant.core.designsystem.HapticKind
 import cn.edu.haust.campusassistant.core.designsystem.IosDivider
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
+import cn.edu.haust.campusassistant.core.designsystem.LocalAdaptiveLayout
 import cn.edu.haust.campusassistant.core.designsystem.LocalIsDarkTheme
+import cn.edu.haust.campusassistant.core.designsystem.TrustedAmbientWeather
+import cn.edu.haust.campusassistant.core.designsystem.rememberGravityParallax
 import cn.edu.haust.campusassistant.core.designsystem.WinterCampusChip
 import cn.edu.haust.campusassistant.core.designsystem.WinterCircleIconButton
 import cn.edu.haust.campusassistant.core.designsystem.WinterIconTile
@@ -114,13 +127,19 @@ import cn.edu.haust.campusassistant.core.designsystem.WinterSectionHeader
 import cn.edu.haust.campusassistant.core.designsystem.rememberNativeHaptics
 import cn.edu.haust.campusassistant.core.designsystem.rememberWinterCampusBitmap
 import cn.edu.haust.campusassistant.core.designsystem.rememberWinterColors
+import cn.edu.haust.campusassistant.core.designsystem.resolveAmbientSkyPalette
+import cn.edu.haust.campusassistant.core.designsystem.resolveCampusSeason
+import cn.edu.haust.campusassistant.core.designsystem.resolveCampusRefreshOutcome
+import cn.edu.haust.campusassistant.core.designsystem.resolveCircadianPhase
 import cn.edu.haust.campusassistant.core.designsystem.winterPressScale
 import cn.edu.haust.campusassistant.data.CampusDirectory
 import cn.edu.haust.campusassistant.data.CampusLifeShortcutAction
 import cn.edu.haust.campusassistant.data.CampusSnapshot
 import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.campusassistant.data.ChaoxingSummary
+import cn.edu.haust.campusassistant.data.ChargerSnapshot
 import cn.edu.haust.campusassistant.feature.academics.examOccurrences
+import cn.edu.haust.campusassistant.feature.focus.FocusSessionStore
 import cn.edu.haust.campusassistant.feature.profile.ChaoxingDdlSheet
 import cn.edu.haust.campusassistant.feature.profile.CourseAlarmDrawer
 import cn.edu.haust.campusassistant.feature.profile.TermReportDrawer
@@ -132,6 +151,7 @@ import cn.edu.haust.scraper.model.DataTrustLevel
 import com.itos.coui.shape.CouiShape
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -165,6 +185,8 @@ private val ALL_HOME_TOOL_IDS = DEFAULT_HOME_TOOL_IDS + listOf(
     "notices",
     "electricity",
 )
+
+internal const val EXAM_SPRINT_KEY = "haust.ui.examSprint.v1"
 
 internal fun resolveHomePinnedToolIds(savedIds: List<String>): List<String> {
     if (savedIds.isEmpty()) return DEFAULT_HOME_TOOL_IDS
@@ -299,7 +321,7 @@ internal fun resolveHomeNextAgenda(
             badgeText = if (data.authExpired) "教务登录已过期" else "未登录教务",
             badgeColor = colors.blue,
             title = if (data.authExpired) "点击重新验证教务会话" else "登录河科大教务账号",
-            subtitle = "同步个人课表、空教室、考试安排与真实加权绩点",
+            subtitle = "课表、空教室、考表与绩点",
             onClick = onLogin,
         )
         coursesSyncFailed -> HomeNextAgenda(
@@ -334,7 +356,7 @@ internal fun resolveHomeNextAgenda(
             badgeText = "今日日程已清零",
             badgeColor = colors.mint,
             title = if (todayClassesCount == 0) "今天没有课程安排" else "今日 $todayClassesCount 节课程已结束",
-            subtitle = "点击查看本周完整课表或规划复习进度",
+            subtitle = "查看本周完整课表",
             onClick = onOpenSchedule,
         )
     }
@@ -354,6 +376,7 @@ fun WinterHomeDashboardScreen(
     busy: Boolean,
     refreshing: Boolean,
     bottomPadding: Dp,
+    chargerSnapshot: ChargerSnapshot = ChargerSnapshot(),
     onToggleCampus: () -> Unit,
     onRefresh: () -> Unit,
     onLogin: () -> Unit,
@@ -379,13 +402,31 @@ fun WinterHomeDashboardScreen(
     onOpenFocus: () -> Unit = {},
     onOpenGuide: () -> Unit,
     onUpdatePinnedTools: ((List<String>) -> Unit)? = null,
+    onUpdateHomeWidgets: ((String) -> Unit)? = null,
     onLocateCampusBuilding: (campus: MapCampusId, building: String) -> Unit = { _, _ -> onOpenMap() },
+    refreshOutcome: CatRefreshOutcome? = null,
+    currentTime: LocalTime? = null,
+    ambientWeather: TrustedAmbientWeather? = null,
 ) {
     val context = LocalContext.current
     val haptics = rememberNativeHaptics()
     val iris = IrisKeepsake.palette
     val colors = rememberWinterColors()
     val dark = LocalIsDarkTheme.current
+    val adaptive = LocalAdaptiveLayout.current
+    val railStartInset by animateDpAsState(
+        targetValue = if (adaptive.isTablet) adaptive.contentStartInset else 0.dp,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+        label = "winterHomeRailStartInset",
+    )
+    val railEndInset by animateDpAsState(
+        targetValue = if (adaptive.isTablet) adaptive.contentEndInset else 0.dp,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+        label = "winterHomeRailEndInset",
+    )
+    val safeStartInset = railStartInset.coerceAtLeast(0.dp)
+    val safeEndInset = railEndInset.coerceAtLeast(0.dp)
+    val maxBodyWidth = if (adaptive.isTablet) adaptive.contentMaxWidth else Dp.Unspecified
     val listState = rememberLazyListState()
 
     val now by produceState(System.currentTimeMillis()) {
@@ -403,10 +444,25 @@ fun WinterHomeDashboardScreen(
     }
 
     var showAllToolsSheet by rememberSaveable { mutableStateOf(false) }
+    var showWidgetGallery by rememberSaveable { mutableStateOf(false) }
+    var editingWidgets by rememberSaveable { mutableStateOf(false) }
     var showTermReport by rememberSaveable { mutableStateOf(false) }
     var showCourseAlarm by rememberSaveable { mutableStateOf(false) }
     var showDdlSheet by rememberSaveable { mutableStateOf(false) }
     var toolEditToast by remember { mutableStateOf<String?>(null) }
+    var widgetEditFeedback by remember { mutableStateOf<String?>(null) }
+
+    var localHomeWidgets by remember { mutableStateOf(parseHomeWidgets(settings.homeWidgetsRaw)) }
+    LaunchedEffect(settings.homeWidgetsRaw) {
+        localHomeWidgets = parseHomeWidgets(settings.homeWidgetsRaw)
+    }
+
+    fun commitHomeWidgets(next: List<HomeWidgetPlacement>, feedback: String? = null) {
+        val clean = next.distinctBy { it.type }
+        localHomeWidgets = clean
+        onUpdateHomeWidgets?.invoke(encodeHomeWidgets(clean))
+        if (feedback != null) widgetEditFeedback = feedback
+    }
 
     var localPinnedToolIds by remember { mutableStateOf(resolveHomePinnedToolIds(settings.homePinnedToolIds)) }
     LaunchedEffect(settings.homePinnedToolIds) {
@@ -452,6 +508,52 @@ fun WinterHomeDashboardScreen(
     }
     val exams = remember(data.exams.items) { examOccurrences(data.exams.items) }
     val nextExam = remember(exams, now) { exams.firstOrNull { it.isUpcoming(now) } }
+    val parcelsSummary = homeParcels()
+    val focusSummary = remember(context, data.username, today, now / 60_000L) {
+        FocusSessionStore.readSummary(context, data.username, today)
+    }
+    val widgetRenderData = remember(
+        data,
+        settings,
+        chaoxingSummary,
+        chargerSnapshot,
+        selectedCampus,
+        today,
+        week,
+        now,
+        signedIn,
+        todayClasses,
+        nextExam,
+        parcelsSummary,
+        focusSummary,
+        ambientWeather,
+    ) {
+        HomeWidgetRenderData(
+            data = data,
+            settings = settings,
+            chaoxingSummary = chaoxingSummary,
+            chargerSnapshot = chargerSnapshot,
+            selectedCampus = selectedCampus,
+            today = today,
+            week = week,
+            now = now,
+            signedIn = signedIn,
+            todayClasses = todayClasses,
+            nextExam = nextExam,
+            parcelsSummary = parcelsSummary,
+            focusSummary = focusSummary,
+            ambientWeather = ambientWeather,
+            onLogin = onLogin,
+            onOpenSchedule = onOpenSchedule,
+            onOpenChaoxingTab = onOpenChaoxingTab,
+            onOpenElectricity = onOpenElectricity,
+            onOpenChargersTab = onOpenChargersTab,
+            onOpenExams = onOpenExams,
+            onOpenParcels = onOpenParcels,
+            onOpenFocus = onOpenFocus,
+            onOpenMap = onOpenMap,
+        )
+    }
 
     val nextAgenda = remember(
         data,
@@ -531,35 +633,72 @@ fun WinterHomeDashboardScreen(
     val isToolsCustomized = localPinnedToolIds != DEFAULT_HOME_TOOL_IDS
 
     val campusProfile = remember(selectedCampus) { CampusDirectory.profile(selectedCampus) }
-    val powerSummary = remember(settings.dormBalance, settings.airconBalance, campusProfile) {
-        val parts = buildList {
-            settings.dormBalance?.yuan?.let { add("照明 ¥${String.format(Locale.CHINA, "%.2f", it)}") }
-            settings.airconBalance?.yuan?.let { add("空调 ¥${String.format(Locale.CHINA, "%.2f", it)}") }
-        }
-        if (parts.isEmpty()) "${campusProfile.displayName} · 查询宿舍照明与空调余额" else parts.joinToString(" · ")
-    }
 
     val heroScrollOffset by remember {
         derivedStateOf {
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 300f
         }
     }
+    val heroVisible by remember {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 }
+    }
+    val ambientTime = currentTime ?: remember(now) {
+        Instant.ofEpochMilli(now).atZone(CampusZone).toLocalTime()
+    }
 
+    var refreshBeforeSnapshot by remember { mutableStateOf<CampusRefreshFingerprint?>(null) }
+    var inferredRefreshOutcome by remember { mutableStateOf(CatRefreshOutcome.IDLE) }
+    var prevRefreshing by remember { mutableStateOf(refreshing) }
+    LaunchedEffect(refreshing, data) {
+        if (refreshing && !prevRefreshing) {
+            refreshBeforeSnapshot = CampusRefreshFingerprint.of(data)
+            inferredRefreshOutcome = CatRefreshOutcome.REFRESHING
+        } else if (!refreshing && prevRefreshing) {
+            val before = refreshBeforeSnapshot
+            inferredRefreshOutcome = if (before != null) {
+                resolveCampusRefreshOutcome(before, data)
+            } else {
+                CatRefreshOutcome.NEUTRAL_DONE
+            }
+            refreshBeforeSnapshot = null
+        }
+        prevRefreshing = refreshing
+    }
+    val effectiveRefreshOutcome = refreshOutcome ?: inferredRefreshOutcome
+
+    CatPullToRefreshContainer(
+        refreshing = refreshing,
+        enabled = signedIn && !busy,
+        outcome = effectiveRefreshOutcome,
+        onRefresh = {
+            if (!refreshing && signedIn && !busy) {
+                refreshBeforeSnapshot = CampusRefreshFingerprint.of(data)
+                onRefresh()
+            }
+        },
+        modifier = Modifier.fillMaxSize().background(iris.ground),
+    ) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().background(iris.ground),
         contentPadding = PaddingValues(bottom = bottomPadding + 20.dp),
     ) {
-        // 1. Full-bleed Winter Snow Campus Hero
+        // 1. Full-bleed Winter Snow Campus Hero with dynamic circadian/season sky (weather only if trusted)
         item(key = "winter_hero") {
             WinterCampusHeroHeader(
                 selectedCampus = selectedCampus,
                 today = today,
+                nowTime = ambientTime,
                 week = week,
                 signedIn = signedIn,
                 refreshing = refreshing,
                 noticeUnreadCount = noticeUnreadCount,
                 scrollOffsetPx = heroScrollOffset,
+                ambientVisible = heroVisible,
+                ambientWeather = ambientWeather,
+                startInset = safeStartInset,
+                endInset = safeEndInset,
+                maxContentWidth = maxBodyWidth,
                 onToggleCampus = onToggleCampus,
                 onOpenMap = onOpenMap,
                 onOpenNoticesTab = onOpenNoticesTab,
@@ -575,106 +714,52 @@ fun WinterHomeDashboardScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-18).dp)
-                    .padding(horizontal = 18.dp),
+                    .padding(start = safeStartInset, end = safeEndInset),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                WinterNextAgendaCard(
-                    agenda = nextAgenda,
-                    todoCount = chaoxingSummary.todoCount,
-                    onOpenAllTodos = onOpenChaoxingTab,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (maxBodyWidth != Dp.Unspecified) Modifier.widthIn(max = maxBodyWidth) else Modifier)
+                        .offset(y = (-16).dp)
+                        .padding(horizontal = 18.dp),
+                ) {
+                    WinterNextAgendaCard(
+                        agenda = nextAgenda,
+                        todoCount = chaoxingSummary.todoCount,
+                        onOpenAllTodos = onOpenChaoxingTab,
+                    )
+                }
             }
         }
 
-        // 3. 常用工具 (可自定义增删排序的 4 列快捷网格)
+        // 3. 常用工具 (单一入口「全部 >」+ 4 列快捷网格 + 紧凑教务双入口条)
         item(key = "tools_section") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = safeStartInset, end = safeEndInset),
+                contentAlignment = Alignment.TopCenter,
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (maxBodyWidth != Dp.Unspecified) Modifier.widthIn(max = maxBodyWidth) else Modifier)
                     .padding(horizontal = 18.dp)
                     .padding(top = 0.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 1.dp)
-                        .heightIn(min = 32.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "常用工具",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 17.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp,
-                        ),
-                        color = iris.ink,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.blue.copy(alpha = 0.12f),
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button) {
-                                    toolEditToast = null
-                                    showAllToolsSheet = true
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = null,
-                                    tint = colors.blue,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Text(
-                                    text = "自定义",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.blue,
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button) {
-                                    toolEditToast = null
-                                    showAllToolsSheet = true
-                                }
-                                .padding(horizontal = 4.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = "全部",
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.blue,
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = null,
-                                tint = colors.blue,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
+                WinterSectionHeader(
+                    title = "常用工具",
+                    actionLabel = "全部",
+                    onAction = {
+                        toolEditToast = null
+                        showAllToolsSheet = true
+                    },
+                )
                 val showTrailingAddTile = pinnedTools.size < MAX_HOME_PINNED_TOOLS && pinnedTools.size % 4 != 0
                 val gridCells: List<HomeToolItem?> = if (showTrailingAddTile) pinnedTools + listOf(null) else pinnedTools
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     gridCells.chunked(4).forEach { rowTools ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -701,23 +786,23 @@ fun WinterHomeDashboardScreen(
                                             )
                                             .padding(vertical = 2.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         WinterIconTile(
                                             tint = tool.tint,
-                                            size = 48.dp,
-                                            cornerRadius = 16.dp,
+                                            size = 46.dp,
+                                            cornerRadius = 15.dp,
                                         ) {
                                             Icon(
                                                 imageVector = tool.icon,
                                                 contentDescription = null,
                                                 tint = tool.tint,
-                                                modifier = Modifier.size(23.dp),
+                                                modifier = Modifier.size(22.dp),
                                             )
                                         }
                                         Text(
                                             text = tool.label,
-                                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
                                             fontWeight = FontWeight.Medium,
                                             color = iris.ink,
                                             maxLines = 1,
@@ -742,11 +827,11 @@ fun WinterHomeDashboardScreen(
                                             )
                                             .padding(vertical = 2.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         Surface(
-                                            modifier = Modifier.size(48.dp),
-                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier.size(46.dp),
+                                            shape = RoundedCornerShape(15.dp),
                                             color = if (dark) Color(0xFF1A253E) else iris.card,
                                             border = BorderStroke(
                                                 1.dp,
@@ -758,13 +843,13 @@ fun WinterHomeDashboardScreen(
                                                     imageVector = Icons.Rounded.Add,
                                                     contentDescription = "添加首页工具",
                                                     tint = colors.blue,
-                                                    modifier = Modifier.size(22.dp),
+                                                    modifier = Modifier.size(21.dp),
                                                 )
                                             }
                                         }
                                         Text(
                                             text = "添加工具",
-                                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
                                             fontWeight = FontWeight.Medium,
                                             color = colors.blue,
                                             maxLines = 1,
@@ -778,120 +863,151 @@ fun WinterHomeDashboardScreen(
                     }
                 }
 
-                // 教务专题双卡快捷入口：选课中心 & 终结性评教
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    WinterPanel(
-                        onClick = onOpenElectives,
-                        modifier = Modifier.weight(1f),
+                // 教务快捷条：将选课中心与终结性评教合并为一张轻薄双栏条，减少纵向堆叠
+                WinterPanel(modifier = Modifier.padding(top = 2.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 46.dp)
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 68.dp)
-                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(role = Role.Button, onClick = onOpenElectives)
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            WinterIconTile(
-                                tint = colors.violet,
-                                size = 36.dp,
-                                cornerRadius = 12.dp,
-                            ) {
+                            WinterIconTile(tint = colors.violet, size = 28.dp, cornerRadius = 9.dp) {
                                 Icon(
                                     imageVector = Icons.Outlined.Checklist,
                                     contentDescription = null,
                                     tint = colors.violet,
-                                    modifier = Modifier.size(19.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = "选课中心",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = iris.ink,
-                                    maxLines = 1,
-                                )
-                                Text(
-                                    text = "公选查漏 · 课表选课",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                    color = iris.grey,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            Text(
+                                text = "选课中心",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp),
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             Icon(
                                 imageVector = Icons.Rounded.ChevronRight,
                                 contentDescription = null,
                                 tint = colors.dim,
-                                modifier = Modifier.size(17.dp),
+                                modifier = Modifier.size(16.dp),
                             )
                         }
-                    }
-
-                    WinterPanel(
-                        onClick = onOpenEvaluation,
-                        modifier = Modifier.weight(1f),
-                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(0.6.dp)
+                                .height(22.dp)
+                                .background(iris.hairline),
+                        )
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 68.dp)
-                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(role = Role.Button, onClick = onOpenEvaluation)
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            WinterIconTile(
-                                tint = colors.sky,
-                                size = 36.dp,
-                                cornerRadius = 12.dp,
-                            ) {
+                            WinterIconTile(tint = colors.sky, size = 28.dp, cornerRadius = 9.dp) {
                                 Icon(
                                     imageVector = Icons.Outlined.RateReview,
                                     contentDescription = null,
                                     tint = colors.sky,
-                                    modifier = Modifier.size(19.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = "终结性评教",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = iris.ink,
-                                    maxLines = 1,
-                                )
-                                Text(
-                                    text = "梯度打分 · 规则校验",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                    color = iris.grey,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            Text(
+                                text = "终结性评教",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp),
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             Icon(
                                 imageVector = Icons.Rounded.ChevronRight,
                                 contentDescription = null,
                                 tint = colors.dim,
-                                modifier = Modifier.size(17.dp),
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }
                 }
             }
+            }
         }
 
-        // 4. 校园生活 (校区专属导览 + U净 + 胖达生活 + 期末突击模式 + 宿舍电费 + 学期小报告)
+        // 3.5 可编辑首页小组件（紧跟常用工具，支持长按/按钮原地编辑、增删、排序与宽卡/小卡切换）
+        item(key = "home_widgets") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = safeStartInset, end = safeEndInset),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                HomeWidgetsSection(
+                    widgets = localHomeWidgets,
+                    editing = editingWidgets,
+                    renderData = widgetRenderData,
+                    onEditingChange = { editingWidgets = it },
+                    onOpenGallery = {
+                        widgetEditFeedback = null
+                        showWidgetGallery = true
+                    },
+                    onRemoveWidget = { type ->
+                        commitHomeWidgets(
+                            removeHomeWidget(localHomeWidgets, type),
+                            "已将「${type.title}」小组件移出首页",
+                        )
+                    },
+                    onMoveWidget = { type, delta ->
+                        commitHomeWidgets(moveHomeWidget(localHomeWidgets, type, delta))
+                    },
+                    onToggleWidgetSpan = { type ->
+                        val next = toggleHomeWidgetSpan(localHomeWidgets, type)
+                        val spanLabel = next.firstOrNull { it.type == type }?.span?.label ?: ""
+                        commitHomeWidgets(next, "已将「${type.title}」切换为$spanLabel")
+                    },
+                    onResetDefault = {
+                        commitHomeWidgets(DEFAULT_HOME_WIDGETS, "已恢复默认首页小组件")
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (maxBodyWidth != Dp.Unspecified) Modifier.widthIn(max = maxBodyWidth) else Modifier)
+                        .padding(horizontal = 18.dp)
+                        .padding(top = 16.dp),
+                )
+            }
+        }
+
+        // 4. 校园生活（合并为单一精简卡片：校区地标胶囊 + U净/胖达/报告三合一 + 期末突击开关，去掉与小组件重复的电费行）
         item(key = "campus_life") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = safeStartInset, end = safeEndInset),
+                contentAlignment = Alignment.TopCenter,
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (maxBodyWidth != Dp.Unspecified) Modifier.widthIn(max = maxBodyWidth) else Modifier)
                     .padding(horizontal = 18.dp)
-                    .padding(top = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(top = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 WinterSectionHeader(
                     title = "校园生活 · ${campusProfile.displayName}",
@@ -899,244 +1015,222 @@ fun WinterHomeDashboardScreen(
                     onAction = onToggleCampus,
                 )
 
-                // Campus-Specific Guide & Quick Shortcuts Card
                 WinterPanel(modifier = Modifier.fillMaxWidth()) {
+                    // Tier 1: 校区地址 + 3D 导览 + 横滑地标胶囊条
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                            .padding(top = 12.dp, bottom = 11.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "${campusProfile.displayName} · ${campusProfile.address}",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = iris.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = campusProfile.zoneSummary,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                    color = iris.grey,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = colors.blue.copy(alpha = 0.14f),
+                            Text(
+                                text = "${campusProfile.displayName} · ${campusProfile.address}",
+                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp),
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            )
+                            Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .clickable(role = Role.Button, onClick = onOpenMap),
+                                    .background(colors.blue.copy(alpha = 0.12f))
+                                    .clickable(role = Role.Button, onClick = onOpenMap)
+                                    .padding(horizontal = 9.dp, vertical = 3.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Text(
                                     text = "3D 导览",
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.blue,
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    tint = colors.blue,
+                                    modifier = Modifier.size(14.dp),
                                 )
                             }
                         }
 
-                        campusProfile.lifeShortcuts.chunked(2).forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                pair.forEach { shortcut ->
-                                    Surface(
-                                        shape = RoundedCornerShape(13.dp),
-                                        color = if (dark) Color(0xFF1F2D49) else iris.ground,
-                                        border = BorderStroke(
-                                            0.6.dp,
-                                            if (dark) Color(0x22B9D3FF) else Color(0x14293C69),
-                                        ),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(13.dp))
-                                            .clickable(role = Role.Button) {
-                                                when (shortcut.action) {
-                                                    CampusLifeShortcutAction.MAP_BUILDING -> {
-                                                        val building = shortcut.mapBuilding
-                                                        if (building != null) {
-                                                            onLocateCampusBuilding(selectedCampus, building)
-                                                        } else {
-                                                            onOpenMap()
-                                                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            campusProfile.lifeShortcuts.forEach { shortcut ->
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (dark) Color(0xFF1F2D49) else iris.ground,
+                                    border = BorderStroke(
+                                        0.6.dp,
+                                        if (dark) Color(0x22B9D3FF) else Color(0x14293C69),
+                                    ),
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable(role = Role.Button) {
+                                            when (shortcut.action) {
+                                                CampusLifeShortcutAction.MAP_BUILDING -> {
+                                                    val building = shortcut.mapBuilding
+                                                    if (building != null) {
+                                                        onLocateCampusBuilding(selectedCampus, building)
+                                                    } else {
+                                                        onOpenMap()
                                                     }
-                                                    CampusLifeShortcutAction.FOOD -> onOpenFood()
-                                                    CampusLifeShortcutAction.PARCELS -> onOpenParcels()
-                                                    CampusLifeShortcutAction.ELECTRICITY -> onOpenElectricity()
                                                 }
-                                            },
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                                        ) {
-                                            Text(
-                                                text = shortcut.title,
-                                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = iris.ink,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                            Text(
-                                                text = shortcut.subtitle,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                color = iris.grey,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
+                                                CampusLifeShortcutAction.FOOD -> onOpenFood()
+                                                CampusLifeShortcutAction.PARCELS -> onOpenParcels()
+                                                CampusLifeShortcutAction.ELECTRICITY -> onOpenElectricity()
+                                            }
+                                        },
+                                ) {
+                                    Text(
+                                        text = shortcut.title,
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                                        fontWeight = FontWeight.Medium,
+                                        color = iris.ink,
+                                        maxLines = 1,
+                                    )
                                 }
                             }
                         }
                     }
-                }
 
-                // 2-Column Life Cards: U净 & 胖达生活
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    WinterPanel(
-                        onClick = onOpenUjing,
-                        modifier = Modifier.weight(1f),
+                    IosDivider(startIndent = 14.dp, endIndent = 14.dp)
+
+                    // Tier 2: 生活服务三合一紧凑行（U净 · 胖达生活 · 学期小报告）
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 72.dp)
-                                .padding(horizontal = 13.dp, vertical = 12.dp),
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(role = Role.Button, onClick = onOpenUjing)
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                         ) {
-                            WinterIconTile(
-                                tint = colors.sky,
-                                size = 38.dp,
-                                cornerRadius = 13.dp,
-                            ) {
+                            WinterIconTile(tint = colors.sky, size = 28.dp, cornerRadius = 9.dp) {
                                 Icon(
                                     imageVector = Icons.Outlined.LocalLaundryService,
                                     contentDescription = null,
                                     tint = colors.sky,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(15.dp),
                                 )
                             }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = "U净",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = iris.ink,
-                                    maxLines = 1,
-                                )
-                                Text(
-                                    text = "宿舍洗衣",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                    color = iris.grey,
-                                    maxLines = 1,
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = null,
-                                tint = colors.dim,
-                                modifier = Modifier.size(18.dp),
+                            Text(
+                                text = "U净",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.ink,
+                                maxLines = 1,
                             )
                         }
-                    }
-
-                    WinterPanel(
-                        onClick = onOpenPanda,
-                        modifier = Modifier.weight(1f),
-                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(0.6.dp)
+                                .height(20.dp)
+                                .background(iris.hairline),
+                        )
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 72.dp)
-                                .padding(horizontal = 13.dp, vertical = 12.dp),
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(role = Role.Button, onClick = onOpenPanda)
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                         ) {
-                            WinterIconTile(
-                                tint = colors.mint,
-                                size = 38.dp,
-                                cornerRadius = 13.dp,
-                            ) {
-                                Text(
-                                    text = "\uD83D\uDC3C",
-                                    fontSize = 19.sp,
+                            WinterIconTile(tint = colors.mint, size = 28.dp, cornerRadius = 9.dp) {
+                                Text(text = "\uD83D\uDC3C", fontSize = 14.sp)
+                            }
+                            Text(
+                                text = "胖达生活",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.ink,
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .width(0.6.dp)
+                                .height(20.dp)
+                                .background(iris.hairline),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(role = Role.Button) {
+                                    onOpenTermReport?.invoke() ?: run { showTermReport = true }
+                                }
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+                        ) {
+                            WinterIconTile(tint = colors.blue, size = 28.dp, cornerRadius = 9.dp) {
+                                Icon(
+                                    imageVector = Icons.Outlined.BarChart,
+                                    contentDescription = null,
+                                    tint = colors.blue,
+                                    modifier = Modifier.size(15.dp),
                                 )
                             }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = "胖达生活",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = iris.ink,
-                                    maxLines = 1,
-                                )
-                                Text(
-                                    text = "扫码服务",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                    color = iris.grey,
-                                    maxLines = 1,
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = null,
-                                tint = colors.dim,
-                                modifier = Modifier.size(18.dp),
+                            Text(
+                                text = "学期报告",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                fontWeight = FontWeight.SemiBold,
+                                color = iris.ink,
+                                maxLines = 1,
                             )
                         }
                     }
-                }
 
-                // Grouped Utility Panel
-                WinterPanel(modifier = Modifier.padding(top = 4.dp)) {
-                    // Row 1: 期末突击模式
+                    IosDivider(startIndent = 14.dp, endIndent = 14.dp)
+
+                    // Tier 3: 期末突击模式紧凑开关行
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(role = Role.Switch) { toggleExamSprint(!examSprint) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        WinterIconTile(tint = colors.coral, size = 36.dp, cornerRadius = 11.dp) {
+                        WinterIconTile(tint = colors.coral, size = 30.dp, cornerRadius = 9.dp) {
                             Icon(
                                 imageVector = Icons.Outlined.LocalFireDepartment,
                                 contentDescription = null,
                                 tint = colors.coral,
-                                modifier = Modifier.size(19.dp),
+                                modifier = Modifier.size(16.dp),
                             )
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "期末突击模式",
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                                fontWeight = FontWeight.SemiBold,
-                                color = iris.ink,
-                            )
-                            Text(
-                                text = "首页优先展示最近的考试",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                                color = iris.grey,
-                            )
-                        }
+                        Text(
+                            text = "期末突击模式",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = iris.ink,
+                        )
                         Switch(
                             checked = examSprint,
                             onCheckedChange = ::toggleExamSprint,
@@ -1149,91 +1243,8 @@ fun WinterHomeDashboardScreen(
                             ),
                         )
                     }
-
-                    IosDivider(startIndent = 64.dp, endIndent = 0.dp)
-
-                    // Row 2: 宿舍电费
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button, onClick = onOpenElectricity)
-                            .padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        WinterIconTile(tint = colors.amber, size = 36.dp, cornerRadius = 11.dp) {
-                            Icon(
-                                imageVector = Icons.Outlined.Bolt,
-                                contentDescription = null,
-                                tint = colors.amber,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "宿舍与空调电费",
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                                fontWeight = FontWeight.SemiBold,
-                                color = iris.ink,
-                            )
-                            Text(
-                                text = powerSummary,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                                color = iris.grey,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = colors.dim,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-
-                    IosDivider(startIndent = 64.dp, endIndent = 0.dp)
-
-                    // Row 3: 学期小报告
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) {
-                                onOpenTermReport?.invoke() ?: run { showTermReport = true }
-                            }
-                            .padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        WinterIconTile(tint = colors.blue, size = 36.dp, cornerRadius = 11.dp) {
-                            Icon(
-                                imageVector = Icons.Outlined.BarChart,
-                                contentDescription = null,
-                                tint = colors.blue,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "学期小报告",
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                                fontWeight = FontWeight.SemiBold,
-                                color = iris.ink,
-                            )
-                            Text(
-                                text = "本机课表、绩点与足迹汇总",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                                color = iris.grey,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = colors.dim,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
                 }
+            }
             }
         }
     }
@@ -1268,7 +1279,7 @@ fun WinterHomeDashboardScreen(
                             color = iris.ink,
                         )
                         Text(
-                            text = "首页已展示 ${pinnedTools.size} / $MAX_HOME_PINNED_TOOLS 项 · 点击工具直接打开",
+                            text = "首页已展示 ${pinnedTools.size} / $MAX_HOME_PINNED_TOOLS 项",
                             style = MaterialTheme.typography.labelSmall,
                             color = iris.grey,
                         )
@@ -1335,15 +1346,13 @@ fun WinterHomeDashboardScreen(
                             fontWeight = FontWeight.Bold,
                             color = iris.ink,
                         )
-                        Text(
-                            text = if (pinnedTools.size >= MAX_HOME_PINNED_TOOLS) {
-                                "首页已满 $MAX_HOME_PINNED_TOOLS 项，可先移出再添"
-                            } else {
-                                "点右侧「+ 添加」常驻首页"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = iris.grey,
-                        )
+                        if (pinnedTools.size >= MAX_HOME_PINNED_TOOLS) {
+                            Text(
+                                text = "已满 $MAX_HOME_PINNED_TOOLS 项",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = iris.grey,
+                            )
+                        }
                     }
 
                     if (availableMoreTools.isEmpty()) {
@@ -1452,11 +1461,6 @@ fun WinterHomeDashboardScreen(
                             fontWeight = FontWeight.Bold,
                             color = iris.ink,
                         )
-                        Text(
-                            text = "至少保留 $MIN_HOME_PINNED_TOOLS 项",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = iris.grey,
-                        )
                     }
 
                     WinterPanel(modifier = Modifier.fillMaxWidth()) {
@@ -1560,6 +1564,36 @@ fun WinterHomeDashboardScreen(
         }
     }
 
+    if (showWidgetGallery) {
+        HomeWidgetGallerySheet(
+            widgets = localHomeWidgets,
+            feedback = widgetEditFeedback,
+            onDismiss = { showWidgetGallery = false },
+            onAddWidget = { type ->
+                commitHomeWidgets(
+                    addHomeWidget(localHomeWidgets, type),
+                    "已添加「${type.title}」小组件到首页",
+                )
+            },
+            onRemoveWidget = { type ->
+                commitHomeWidgets(
+                    removeHomeWidget(localHomeWidgets, type),
+                    "已将「${type.title}」小组件移出首页",
+                )
+            },
+            onMoveWidget = { type, delta ->
+                commitHomeWidgets(moveHomeWidget(localHomeWidgets, type, delta))
+            },
+            onToggleWidgetSpan = { type ->
+                val next = toggleHomeWidgetSpan(localHomeWidgets, type)
+                val spanLabel = next.firstOrNull { it.type == type }?.span?.label ?: ""
+                commitHomeWidgets(next, "已将「${type.title}」切换为$spanLabel")
+            },
+            onResetDefault = {
+                commitHomeWidgets(DEFAULT_HOME_WIDGETS, "已恢复默认首页小组件")
+            },
+        )
+    }
     if (showTermReport) {
         TermReportDrawer(data = data, onDismiss = { showTermReport = false })
     }
@@ -1569,23 +1603,39 @@ fun WinterHomeDashboardScreen(
     if (showDdlSheet) {
         ChaoxingDdlSheet(onDismiss = { showDdlSheet = false })
     }
+    }
 }
 
 @Composable
 private fun WinterCampusHeroHeader(
     selectedCampus: MapCampusId,
     today: LocalDate,
+    nowTime: LocalTime,
     week: Int?,
     signedIn: Boolean,
     refreshing: Boolean,
     noticeUnreadCount: Int,
     scrollOffsetPx: Float,
+    ambientVisible: Boolean = true,
+    ambientWeather: TrustedAmbientWeather? = null,
+    startInset: Dp = 0.dp,
+    endInset: Dp = 0.dp,
+    maxContentWidth: Dp = Dp.Unspecified,
     onToggleCampus: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenNoticesTab: () -> Unit,
     onDateAction: () -> Unit,
 ) {
     val iris = IrisKeepsake.palette
+    val dark = LocalIsDarkTheme.current
+    val skyPalette = remember(today, nowTime, dark, ambientWeather) {
+        resolveAmbientSkyPalette(
+            phase = resolveCircadianPhase(nowTime),
+            season = resolveCampusSeason(today),
+            darkTheme = dark,
+            weather = ambientWeather,
+        )
+    }
     val weekDay = when (today.dayOfWeek.value) {
         1 -> "周一"; 2 -> "周二"; 3 -> "周三"; 4 -> "周四"
         5 -> "周五"; 6 -> "周六"; else -> "周日"
@@ -1598,25 +1648,26 @@ private fun WinterCampusHeroHeader(
             append(" · 第 ")
             append(week)
             append(" 周")
-        } else {
-            append(" · 河南科技大学")
         }
     }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(296.dp)
-            .drawWithCache {
-                val skyBrush = Brush.horizontalGradient(
-                    colors = listOf(Color(0xFF081A44), Color(0xFF0D2055)),
-                )
-                onDrawBehind {
-                    drawRect(skyBrush)
-                }
-            },
+            .height(214.dp),
     ) {
-        // Campus snow landscape with smooth crossfade + gentle parallax
+        // Dynamic circadian/season sky (weather modulates only when explicitly trusted)
+        DynamicAmbientSkyBackdrop(
+            today = today,
+            nowTime = nowTime,
+            darkTheme = dark,
+            isVisible = ambientVisible,
+            weather = ambientWeather,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        val tilt by rememberGravityParallax(enabled = ambientVisible)
+        // Campus snow landscape with smooth crossfade + gentle scroll & gravity parallax
         Crossfade(
             targetState = selectedCampus,
             animationSpec = tween(360),
@@ -1624,7 +1675,12 @@ private fun WinterCampusHeroHeader(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationY = (scrollOffsetPx * 0.24f).coerceIn(0f, 80f)
+                    val hasTilt = kotlin.math.abs(tilt.x) > 0.002f || kotlin.math.abs(tilt.y) > 0.002f
+                    val s = if (hasTilt) 1.04f else 1f
+                    scaleX = s
+                    scaleY = s
+                    translationX = -tilt.x * 8.dp.toPx()
+                    translationY = (scrollOffsetPx * 0.24f).coerceIn(0f, 80f) + tilt.y * 5.dp.toPx()
                 },
         ) { campus ->
             val bitmap = rememberWinterCampusBitmap(campus)
@@ -1639,16 +1695,31 @@ private fun WinterCampusHeroHeader(
             }
         }
 
+        // Subtle drifting snow/seasonal particles (or trusted weather rain/snow) with opposite depth parallax
+        DynamicAmbientAtmosphereOverlay(
+            today = today,
+            nowTime = nowTime,
+            darkTheme = dark,
+            isVisible = ambientVisible,
+            weather = ambientWeather,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationX = tilt.x * 5.dp.toPx()
+                    translationY = -tilt.y * 3.dp.toPx()
+                },
+        )
+
         // Top readability wash + bottom seamless blend into page ground
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithCache {
                     val topWash = Brush.verticalGradient(
-                        0f to Color(0xCC081A44),
-                        0.32f to Color(0x660B1E4E),
-                        0.58f to Color.Transparent,
-                        0.82f to iris.ground.copy(alpha = 0.65f),
+                        0f to skyPalette.topReadabilityScrim,
+                        0.44f to skyPalette.midReadabilityScrim,
+                        0.64f to Color.Transparent,
+                        0.84f to iris.ground.copy(alpha = 0.68f),
                         1f to iris.ground,
                     )
                     onDrawBehind { drawRect(topWash) }
@@ -1656,12 +1727,19 @@ private fun WinterCampusHeroHeader(
         )
 
         // Hero Overlay Controls & Title
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = startInset, end = endInset),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (maxContentWidth != Dp.Unspecified) Modifier.widthIn(max = maxContentWidth) else Modifier)
                 .statusBarsPadding()
                 .padding(horizontal = 20.dp)
-                .padding(top = 8.dp),
+                .padding(top = 6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1695,25 +1773,7 @@ private fun WinterCampusHeroHeader(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-
-            Text(
-                text = "河南科技大学",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 28.sp,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.2.sp,
-                    shadow = Shadow(
-                        color = Color(0x8806093C),
-                        offset = Offset(0f, 2f),
-                        blurRadius = 8f,
-                    ),
-                ),
-                color = Color.White,
-            )
-
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier
@@ -1752,6 +1812,7 @@ private fun WinterCampusHeroHeader(
                 }
             }
         }
+        }
     }
 }
 
@@ -1760,13 +1821,14 @@ private fun WinterNextAgendaCard(
     agenda: HomeNextAgenda,
     todoCount: Int,
     onOpenAllTodos: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val iris = IrisKeepsake.palette
     val dark = LocalIsDarkTheme.current
     val interaction = remember { MutableInteractionSource() }
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .winterPressScale(interaction)
             .clip(WinterPanelShape)
@@ -1796,8 +1858,8 @@ private fun WinterNextAgendaCard(
                         )
                     } else Modifier,
                 )
-                .padding(horizontal = 17.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

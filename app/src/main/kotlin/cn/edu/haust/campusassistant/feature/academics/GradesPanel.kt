@@ -1,5 +1,9 @@
 package cn.edu.haust.campusassistant.feature.academics
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -41,6 +46,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import cn.edu.haust.campusassistant.core.designsystem.MotionBottomPanel
+import cn.edu.haust.campusassistant.core.designsystem.motionBoundsOnScreen
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -59,6 +69,7 @@ import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.LiquidButton
 import cn.edu.haust.campusassistant.core.designsystem.LiquidChip
 import cn.edu.haust.campusassistant.core.designsystem.LiquidSegmentedControl
+import cn.edu.haust.campusassistant.core.designsystem.RollingCounterText
 import cn.edu.haust.campusassistant.core.designsystem.rememberNativeHaptics
 import cn.edu.haust.campusassistant.data.CampusZone
 import cn.edu.haust.scraper.eams.CourseItem
@@ -68,8 +79,13 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private const val GRADE_TRIAL_PREFS = "haust_grade_trial_prefs_v1"
+
 @Stable
-class GradesPanelState {
+class GradesPanelState(
+    private val context: Context? = null,
+    private val accountKey: String = "",
+) {
     var selectedTerm by mutableStateOf<String?>(null)
     var onlyPublicElective by mutableStateOf(false)
     var simMode by mutableStateOf(false)
@@ -77,12 +93,85 @@ class GradesPanelState {
     var factorOverrides by mutableStateOf<Map<String, Double>>(emptyMap())
     var query by mutableStateOf("")
 
+    init {
+        restorePersisted()
+    }
+
+    private fun storageKey(suffix: String): String {
+        val id = accountKey.trim().ifEmpty { "guest" }
+        return "${id}_$suffix"
+    }
+
+    private fun restorePersisted() {
+        val ctx = context ?: return
+        runCatching {
+            val prefs = ctx.applicationContext.getSharedPreferences(GRADE_TRIAL_PREFS, Context.MODE_PRIVATE)
+            val rawFactors = prefs.getString(storageKey("factors"), null).orEmpty().trim()
+            if (rawFactors.isNotEmpty()) {
+                val obj = JSONObject(rawFactors)
+                val map = linkedMapOf<String, Double>()
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = obj.optDouble(k, Double.NaN)
+                    if (v == 1.0 || v == 1.2) map[k] = v
+                }
+                factorOverrides = map
+            }
+            val rawExcluded = prefs.getString(storageKey("excluded"), null).orEmpty().trim()
+            if (rawExcluded.isNotEmpty()) {
+                val arr = JSONArray(rawExcluded)
+                val set = linkedSetOf<String>()
+                for (i in 0 until arr.length()) {
+                    val item = arr.optString(i, "").trim()
+                    if (item.isNotEmpty()) set.add(item)
+                }
+                excludedKeys = set
+            }
+        }
+    }
+
+    // v1.0.0 saved keys without a course code. Never apply one old override to
+    // multiple courses when their titles and scores happen to match.
+    internal fun migrateTrialKeys(grades: List<GradeItem>) {
+        if (grades.isEmpty() || (excludedKeys.isEmpty() && factorOverrides.isEmpty())) return
+        val byLegacyKey = grades.groupBy { "${it.semester}|${it.courseName}|${it.credits}|${it.scoreText}" }
+        val factors = factorOverrides.toMutableMap()
+        val excluded = excludedKeys.toMutableSet()
+        for ((old, matches) in byLegacyKey) {
+            val current = gradeTrialKey(matches.singleOrNull() ?: continue)
+            factors.remove(old)?.let { factors.putIfAbsent(current, it) }
+            if (excluded.remove(old)) excluded.add(current)
+        }
+        if (factors != factorOverrides || excluded != excludedKeys) {
+            factorOverrides = factors
+            excludedKeys = excluded
+            persist()
+        }
+    }
+
+    private fun persist() {
+        val ctx = context ?: return
+        runCatching {
+            val prefs = ctx.applicationContext.getSharedPreferences(GRADE_TRIAL_PREFS, Context.MODE_PRIVATE)
+            val factorObj = JSONObject()
+            factorOverrides.forEach { (k, v) -> factorObj.put(k, v) }
+            val excludedArr = JSONArray()
+            excludedKeys.forEach { excludedArr.put(it) }
+            prefs.edit()
+                .putString(storageKey("factors"), factorObj.toString())
+                .putString(storageKey("excluded"), excludedArr.toString())
+                .apply()
+        }
+    }
+
     val hasOverrides: Boolean
         get() = excludedKeys.isNotEmpty() || factorOverrides.isNotEmpty() || selectedTerm != null || onlyPublicElective
 
     fun resetTrial() {
         excludedKeys = emptySet()
         factorOverrides = emptyMap()
+        persist()
     }
 
     fun resetAll() {
@@ -94,6 +183,7 @@ class GradesPanelState {
 
     fun toggleExclude(key: String) {
         excludedKeys = if (key in excludedKeys) excludedKeys - key else excludedKeys + key
+        persist()
     }
 
     fun toggleFactor(grade: GradeItem) {
@@ -102,12 +192,17 @@ class GradesPanelState {
         val current = factorOverrides[key] ?: defaultFactor
         val next = if (current == 1.2) 1.0 else 1.2
         factorOverrides = if (next == defaultFactor) factorOverrides - key else factorOverrides + (key to next)
+        persist()
     }
 }
 
 @Composable
-fun rememberGradesPanelState(accountKey: String): GradesPanelState =
-    remember(accountKey) { GradesPanelState() }
+fun rememberGradesPanelState(accountKey: String, grades: List<GradeItem> = emptyList()): GradesPanelState {
+    val context = LocalContext.current
+    val state = remember(accountKey, context) { GradesPanelState(context, accountKey) }
+    androidx.compose.runtime.LaunchedEffect(state, grades) { state.migrateTrialKeys(grades) }
+    return state
+}
 
 internal data class GradesPanelSummary(
     val haustGpa: Double,
@@ -184,7 +279,7 @@ internal fun LazyListScope.gradesPanelItems(
         GradesPrivacyBar(fetchedAtMillis = fetchedAtMillis)
     }
 
-    if (loggedIn && accountUsername.isNotBlank() && !demoHint) {
+    if (mode == 0 && loggedIn && accountUsername.isNotBlank() && !demoHint) {
         item(key = "${keyPrefix}_grade_radar") {
             GradeRadarCard(
                 username = accountUsername,
@@ -540,13 +635,12 @@ private fun GradesHeroSummaryCard(
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White.copy(alpha = 0.88f),
                     )
-                    Text(
+                    RollingCounterText(
                         text = String.format(Locale.ROOT, "%.2f", summary.haustGpa),
                         style = MaterialTheme.typography.displaySmall.copy(
                             fontSize = 36.sp,
                             lineHeight = 40.sp,
                             letterSpacing = (-1).sp,
-                            fontFeatureSettings = "tnum",
                         ),
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White,
@@ -592,11 +686,10 @@ private fun GradesHeroSummaryCard(
                     label = "总学分绩点",
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(
+                    RollingCounterText(
                         text = String.format(Locale.ROOT, "%.2f", summary.totalCreditPoints),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 16.sp,
-                            fontFeatureSettings = "tnum",
                         ),
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White,
@@ -700,6 +793,9 @@ private fun GradesListRowCard(
     onToggleFactor: () -> Unit,
 ) {
     val iris = IrisKeepsake.palette
+    var inspect by remember(grade) { mutableStateOf(false) }
+    var source by remember(grade) { mutableStateOf<Rect?>(null) }
+    val rowCoordinates = remember(grade) { arrayOfNulls<LayoutCoordinates>(1) }
     val gp = gradePoint(grade)
     val cp = if (gp != null && grade.credits.isFinite() && grade.credits > 0) grade.credits * gp * factor else null
     val peBucket = PublicElectiveCalculator.normalizeBucket(grade.category)
@@ -718,9 +814,12 @@ private fun GradesListRowCard(
     IrisCard(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (excluded) 0.45f else 1f),
+            .alpha(if (excluded) 0.45f else 1f)
+            .onGloballyPositioned { rowCoordinates[0] = it },
         shape = CouiShape(16.dp, 2.5f),
-        onClick = if (simMode) onToggleExclude else null,
+        onClick = if (simMode) onToggleExclude else {
+            { source = rowCoordinates[0]?.motionBoundsOnScreen(); inspect = true }
+        },
     ) {
         Row(
             modifier = Modifier
@@ -821,6 +920,21 @@ private fun GradesListRowCard(
                     color = iris.grey,
                     maxLines = 1,
                 )
+            }
+        }
+    }
+    if (inspect) {
+        MotionBottomPanel(source, onDismiss = { inspect = false }, fraction = 0.52f) { close ->
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(grade.courseName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(grade.scoreText.ifBlank { "成绩未公布" }, style = MaterialTheme.typography.headlineSmall)
+                if (grade.courseCode.isNotBlank()) Text("课程编号 ${grade.courseCode}", color = iris.grey)
+                detailParts.forEach { Text(it, color = iris.body) }
+                if (gp != null) Text("绩点 ${String.format(Locale.ROOT, "%.2f", gp)}", color = iris.body)
+                LiquidButton("关闭成绩详情", onClick = close, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -931,7 +1045,7 @@ private fun GradeRadarCard(
                     Text(
                         text = when {
                             !radarState.enabled -> "已暂停 · 开启后每次同步自动比对新出分"
-                            radarState.baselineEstablished -> "守护中 · 发现新成绩将本地通知并置顶提示"
+                            radarState.baselineEstablished -> "同步后比对新成绩 · 系统通知跟随推送总开关"
                             else -> "首次同步后自动建立本机成绩基线"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),

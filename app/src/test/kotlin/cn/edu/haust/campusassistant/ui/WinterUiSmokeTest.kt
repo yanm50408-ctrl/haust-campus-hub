@@ -11,10 +11,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.edu.haust.campusassistant.core.database.AppSettings
-import cn.edu.haust.campusassistant.core.designsystem.AccentPaletteMode
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
 import cn.edu.haust.campusassistant.core.designsystem.IrisKeepsake
 import cn.edu.haust.campusassistant.core.designsystem.KeXiaoMiaoTheme
 import cn.edu.haust.campusassistant.core.designsystem.WinterSemanticColors
@@ -30,6 +33,7 @@ import cn.edu.haust.campusassistant.feature.chargers.ChargersContent
 import cn.edu.haust.campusassistant.feature.chargers.ChargersUiState
 import cn.edu.haust.campusassistant.feature.home.WinterHomeDashboardScreen
 import cn.edu.haust.campusassistant.feature.home.resolveHomeNextAgenda
+import cn.edu.haust.campusassistant.feature.academics.gradeTrialKey
 import cn.edu.haust.campusassistant.feature.academics.GradesPanelState
 import cn.edu.haust.campusassistant.feature.academics.PublicElectiveEngine
 import cn.edu.haust.campusassistant.feature.academics.computeGradesPanelSummary
@@ -95,7 +99,7 @@ class WinterUiSmokeTest {
         var evaluationOpened = false
         var examsOpened = false
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     WinterHomeDashboardScreen(
                         data = CampusSnapshot(),
@@ -135,8 +139,10 @@ class WinterUiSmokeTest {
                 }
             }
         }
-        composeRule.onNodeWithText("河南科技大学").assertIsDisplayed()
+        composeRule.onNodeWithText("西苑校区").assertIsDisplayed()
+        composeRule.onNodeWithText("河南科技大学").assertDoesNotExist()
         composeRule.onNodeWithText("常用工具").assertIsDisplayed()
+        composeRule.capturePage("winter_home_tools")
         composeRule.onNodeWithText("终结性评教").performClick()
         composeRule.runOnIdle { assertTrue(evaluationOpened) }
         composeRule.onNodeWithText("全部").performClick()
@@ -262,7 +268,7 @@ class WinterUiSmokeTest {
         val nowMs = 1_800_000_000_000L
         // Syncing with empty cache must not claim "全部完成"
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 ChaoxingContent(
                     state = ChaoxingUiState(
                         loading = true,
@@ -277,14 +283,14 @@ class WinterUiSmokeTest {
                 )
             }
         }
-        composeRule.onNodeWithText("正在同步学习通待办").assertIsDisplayed()
+        composeRule.onNodeWithText("正在整理待办…").assertIsDisplayed()
     }
 
     @Test
     fun tab1_chaoxing_showsDoneOnlyWhenTrustedFreshWithRecords() {
         val nowMs = 1_800_000_000_000L
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 ChaoxingContent(
                     state = ChaoxingUiState(
                         loading = false,
@@ -311,7 +317,7 @@ class WinterUiSmokeTest {
                 )
             }
         }
-        composeRule.onNodeWithText("当前待办已全部完成 · 点击刷新检查新任务").assertIsDisplayed()
+        composeRule.onNodeWithText("当前没有未完成待办").assertIsDisplayed()
     }
 
     @Test
@@ -320,7 +326,7 @@ class WinterUiSmokeTest {
         var locatedRoom: String? = null
         var resourcesOpened = false
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 ChaoxingContent(
                     state = ChaoxingUiState(dashboard = null),
                     initialSection = ChaoxingSection.EXAMS,
@@ -347,6 +353,7 @@ class WinterUiSmokeTest {
             }
         }
         composeRule.onNodeWithText("教务官方考试安排").assertIsDisplayed()
+        composeRule.capturePage("winter_exam_list")
         composeRule.onAllNodesWithText("高等数学")[0].assertIsDisplayed()
         composeRule.onNodeWithText("定位考场").performClick()
         composeRule.runOnIdle { assertEquals("公教2-101", locatedRoom) }
@@ -362,6 +369,16 @@ class WinterUiSmokeTest {
             gpa = 4.0, passed = true,
         )
         val two = one.copy(courseCode = "MATH102")
+        val legacy = "${one.semester}|${one.courseName}|${one.credits}|${one.scoreText}"
+        val restored = GradesPanelState().apply {
+            factorOverrides = mapOf(legacy to 1.0)
+            excludedKeys = setOf(legacy)
+        }
+        restored.migrateTrialKeys(listOf(one, two))
+        assertEquals(setOf(legacy), restored.excludedKeys)
+        restored.migrateTrialKeys(listOf(one))
+        assertEquals(setOf(gradeTrialKey(one)), restored.excludedKeys)
+        assertEquals(mapOf(gradeTrialKey(one) to 1.0), restored.factorOverrides)
         val trial = GradesPanelState()
         trial.toggleFactor(one)
         val result = computeGradesPanelSummary(listOf(one, two), trial.factorOverrides)
@@ -393,7 +410,7 @@ class WinterUiSmokeTest {
             ),
         )
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 ResourcesContent(
                     state = ResourcesUiState(),
                     initialTab = ResourcesHubTab.GPA,
@@ -458,8 +475,9 @@ class WinterUiSmokeTest {
             ),
         )
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 ChargersContent(
+                    selectedCampus = MapCampusId.XIYUAN,
                     state = ChargersUiState(
                         snapshot = ChargerSnapshot(
                             rows = rows,
@@ -474,14 +492,21 @@ class WinterUiSmokeTest {
                 )
             }
         }
+        composeRule.capturePage("winter_chargers_dark")
+        val list = composeRule.onAllNodes(hasScrollToIndexAction())[0]
+        list.performScrollToNode(hasText("暂无端口"))
         composeRule.onNodeWithText("暂无端口").assertIsDisplayed()
+        list.performScrollToNode(hasText("已满"))
         composeRule.onNodeWithText("已满").assertIsDisplayed()
+        composeRule.onNodeWithText("西苑校区").performClick()
+        composeRule.onNodeWithText("开元校区").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("全校站点").assertIsDisplayed()
     }
 
     @Test
     fun tab4_profile_rendersWithBrandIconWithoutAdaptiveIconCrash() {
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     CompositionLocalProvider(LocalProfileServices provides ProfileServices()) {
                         ProfileScreen(
@@ -491,7 +516,6 @@ class WinterUiSmokeTest {
                             hideFromRecents = false,
                             bottomPadding = 96.dp,
                             themeMode = "dark",
-                            accentPaletteMode = AccentPaletteMode.WINTER_NIGHT,
                             selectedCampus = MapCampusId.XIYUAN,
                             onThemeModeChange = {},
                             onLogin = {},
@@ -511,13 +535,16 @@ class WinterUiSmokeTest {
         }
         composeRule.onNodeWithText("我的").assertIsDisplayed()
         composeRule.onNodeWithText("账号与安全").assertIsDisplayed()
+        composeRule.capturePage("winter_profile_dark")
+        composeRule.onNodeWithText("权限管理").performClick()
+        composeRule.onNodeWithText("只开启需要的功能").assertIsDisplayed()
     }
 
     @Test
     fun tab0_winterHomeDashboard_canAddRemoveAndResetMoreToolsToHome() {
         var persistedIds: List<String>? = null
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     WinterHomeDashboardScreen(
                         data = CampusSnapshot(),
@@ -560,8 +587,8 @@ class WinterUiSmokeTest {
         }
         // Initially "考试安排" is not in Home default 8 tools
         composeRule.onNodeWithText("考试安排").assertDoesNotExist()
-        // Open "更多校园工具" via "自定义"
-        composeRule.onNodeWithText("自定义").performClick()
+        // Open "更多校园工具" via unified "全部" entry
+        composeRule.onNodeWithText("全部").performClick()
         composeRule.onNodeWithText("可添加到首页").assertIsDisplayed()
         // Add "考试安排" to Home
         composeRule.onNodeWithContentDescription("添加考试安排到首页").performClick()
@@ -587,7 +614,7 @@ class WinterUiSmokeTest {
         var retried = false
         var loginClicked = false
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 CourseSelectionContent(
                     profiles = emptyList(),
                     activeProfile = null,
@@ -636,7 +663,7 @@ class WinterUiSmokeTest {
             ),
         )
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     ElectricityTrendCard(kind = ElectricityKind.AIRCON, trend = trend)
                 }
@@ -644,13 +671,14 @@ class WinterUiSmokeTest {
         }
         composeRule.onNodeWithText("耗电曲线与断电预测").assertIsDisplayed()
         composeRule.onNodeWithText("预计可用 1.9 天").assertIsDisplayed()
+        composeRule.capturePage("electricity_prediction")
         composeRule.onNodeWithText("1月1日").assertIsDisplayed()
     }
 
     @Test
     fun focusModeScreen_rendersPomodoroAmbientNoiseAndStatsWithoutCrash() {
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = true, accentPaletteMode = AccentPaletteMode.WINTER_NIGHT) {
+            KeXiaoMiaoTheme(darkTheme = true, uiStyle = UiStyle.WINTER) {
                 FocusModeScreen(
                     username = "231401010101",
                     bottomPadding = 24.dp,
@@ -662,5 +690,6 @@ class WinterUiSmokeTest {
         composeRule.onNodeWithText("番茄专注").assertIsDisplayed()
         composeRule.onNodeWithText("开始专注").assertIsDisplayed()
         composeRule.onNodeWithText("冬夜细雨").assertIsDisplayed()
+        composeRule.capturePage("focus_timer")
     }
 }

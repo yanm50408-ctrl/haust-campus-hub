@@ -1,5 +1,6 @@
 package cn.edu.haust.campusassistant.feature.profile
 
+import cn.edu.haust.campusassistant.core.designsystem.LiquidSwitch
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
@@ -39,8 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -336,7 +335,12 @@ internal fun PushRemindersPage(
         ExperienceCard("系统权限与 10 秒实测") {
             if (pushStatus != null) {
                 val promotedSuffix = if (Build.VERSION.SDK_INT >= 36) {
-                    " · 实况通知${if (pushStatus.live.promotedUpdatesAllowed) "已允许" else "未允许"}"
+                    val charNote = when (pushStatus.live.lastPromotableCharacteristics) {
+                        true -> "（特征达标）"
+                        false -> "（特征未达标）"
+                        null -> ""
+                    }
+                    " · 实况通知${if (pushStatus.live.promotedUpdatesAllowed) "已允许" else "未允许"}$charNote"
                 } else ""
                 ExperienceText(
                     "已排程 ${pushStatus.scheduledReminderCount} 条提醒 · 精确闹钟${if (pushStatus.exactAlarmsAllowed) "已允许" else "未允许"} · 电池白名单${if (pushStatus.ignoringBatteryOptimizations) "已开启" else "未开启"}$promotedSuffix",
@@ -445,7 +449,7 @@ internal fun CourseAlarmDrawer(onDismiss: () -> Unit) {
             }
             ExperienceText(
                 if (alarmVolumePercent <= 10) {
-                    "当前系统闹钟音量 ${alarmVolumePercent}%（偏低）：响铃时会自动临时提至合适音量并在关闭后还原，静音模式也能响。"
+                    "当前系统闹钟音量 ${alarmVolumePercent}%（偏低）：闹钟严格尊重系统闹钟音量，请调高系统闹钟音量以确保叫醒。"
                 } else {
                     "当前系统闹钟音量 ${alarmVolumePercent}% · 走独立 USAGE_ALARM 通道，系统铃声不可读时自动切换内置铃声。"
                 },
@@ -518,7 +522,7 @@ internal fun ChaoxingDdlSheet(onDismiss: () -> Unit) {
     } else null
     val dashboard = study?.dashboard
     val upcoming = remember(dashboard, study?.settings?.ignoredCourses, study?.manualDone, now) {
-        if (dashboard == null || study == null || dashboard.fetchedAtEpochMs <= 0L) {
+        if (dashboard == null || dashboard.fetchedAtEpochMs <= 0L) {
             null
         } else {
             val works = ChaoxingParser.filterByIgnoredCourses(dashboard.works, study.settings.ignoredCourses) {
@@ -538,7 +542,7 @@ internal fun ChaoxingDdlSheet(onDismiss: () -> Unit) {
     val leads = listOf("截止前 3 小时", "截止前 1 小时")
 
     fun syncDdlAlarms(showToast: Boolean = false) {
-        val count = if (dashboard != null && study != null) {
+        val count = if (dashboard != null) {
             DdlAlertScheduler.sync(
                 context = context,
                 works = dashboard.works,
@@ -576,9 +580,6 @@ internal fun ChaoxingDdlSheet(onDismiss: () -> Unit) {
             })
         ExperienceCard("权限检查") {
             PermissionRow("锁屏显示", permissions.lockScreen) { context.openLockScreenSettings() }
-            PermissionRow("悬浮窗", permissions.overlay) {
-                context.openProfileSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, appSpecific = true)
-            }
             PermissionRow("精确闹钟", permissions.exactAlarm) { context.openExactAlarmSettings() }
         }
         LiquidButton("试弹一次原生强提醒", {
@@ -891,9 +892,8 @@ private fun ProfileSwitch(
             ExperienceText(title)
             description?.let { ExperienceText(it, secondary = true) }
         }
-        Switch(checked, onCheckedChange = onChange, enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = title },
-            colors = SwitchDefaults.colors(checkedTrackColor = IrisKeepsake.palette.iris))
+        LiquidSwitch(checked, onCheckedChange = onChange, enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = title })
     }
 }
 
@@ -1214,7 +1214,7 @@ private fun profileTermKey(value: String): String = Normalizer.normalize(value, 
     .replace("第1学期", "1学期").replace("第2学期", "2学期")
     .replace("一学期", "1学期").replace("二学期", "2学期")
 
-private data class DdlPermissions(val lockScreen: String, val overlay: String, val exactAlarm: String)
+private data class DdlPermissions(val lockScreen: String, val exactAlarm: String)
 
 private fun Context.ddlPermissions(): DdlPermissions {
     val alarm = getSystemService(AlarmManager::class.java)
@@ -1228,7 +1228,6 @@ private fun Context.ddlPermissions(): DdlPermissions {
     }
     return DdlPermissions(
         lockScreen,
-        if (Settings.canDrawOverlays(this)) "已开启" else "未开启",
         when {
             Build.VERSION.SDK_INT < 31 -> "系统支持"
             alarm?.canScheduleExactAlarms() == true -> "已开启"

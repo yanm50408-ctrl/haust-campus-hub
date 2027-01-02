@@ -1,7 +1,6 @@
 package cn.edu.haust.campusassistant
 
 import android.app.Application
-import cn.edu.haust.campusassistant.core.designsystem.WinterArtworkCache
 import cn.edu.haust.campusassistant.core.shortcuts.AppShortcutsManager
 import dagger.hilt.android.HiltAndroidApp
 
@@ -9,7 +8,6 @@ import dagger.hilt.android.HiltAndroidApp
 class KeXiaoMiaoApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        WinterArtworkCache.preload(this)
         AppShortcutsManager.ensureDynamicShortcuts(this)
     }
 }

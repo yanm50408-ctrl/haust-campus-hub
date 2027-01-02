@@ -8,16 +8,11 @@ import org.junit.Test
 
 class AlarmToneSynthesizerTest {
     @Test
-    fun computeTargetAlarmVolume_boostsMutedOrLowAlarmStream() {
-        assertEquals(0, AlarmToneSynthesizer.computeTargetAlarmVolume(current = 0, maxVolume = 0))
-        // 静音 (0 / 15) 时应至少拉升至 10 / 15（>= 65%）
-        assertEquals(10, AlarmToneSynthesizer.computeTargetAlarmVolume(current = 0, maxVolume = 15))
-        assertEquals(10, AlarmToneSynthesizer.computeTargetAlarmVolume(current = 2, maxVolume = 15))
-        // 用户原本闹钟音量已经高于 65% 时保持用户音量不降低
-        assertEquals(13, AlarmToneSynthesizer.computeTargetAlarmVolume(current = 13, maxVolume = 15))
-        assertEquals(15, AlarmToneSynthesizer.computeTargetAlarmVolume(current = 15, maxVolume = 15))
-        // 低挡位设备（max = 7）时也能正常提升至 5/7
-        assertEquals(5, AlarmToneSynthesizer.computeTargetAlarmVolume(current = 0, maxVolume = 7))
+    fun synthesizeAlarmPcm_keepsLoopDurationAt48kHz() {
+        val pcm = AlarmToneSynthesizer.synthesizeAlarmPcm(sampleRate = 48_000)
+        assertEquals(115_200, pcm.size)
+        assertEquals(0, pcm.first().toInt())
+        assertTrue(abs(pcm.last().toInt()) < 16)
     }
 
     @Test

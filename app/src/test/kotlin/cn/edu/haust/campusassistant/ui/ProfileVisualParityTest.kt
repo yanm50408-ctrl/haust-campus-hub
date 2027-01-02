@@ -5,12 +5,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import cn.edu.haust.campusassistant.core.designsystem.UiStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -46,14 +52,16 @@ class ProfileVisualParityTest {
 
     private fun setProfile(
         dark: Boolean = false,
-        data: CampusSnapshot = CampusSnapshot(username = "231401010101"),
+        data: CampusSnapshot = CampusSnapshot(username = "test-user"),
         refreshing: () -> Boolean = { false },
         onLogin: () -> Unit = {},
         onLogout: () -> Unit = {},
         onRefresh: () -> Unit = {},
+        onUiStyle: (UiStyle) -> Unit = {},
     ) {
         composeRule.setContent {
-            KeXiaoMiaoTheme(darkTheme = dark) {
+            var uiStyle by remember { mutableStateOf(UiStyle.CLASSIC) }
+            KeXiaoMiaoTheme(darkTheme = dark, uiStyle = uiStyle) {
                 Box(Modifier.fillMaxSize().background(IrisKeepsake.palette.ground)) {
                     CompositionLocalProvider(LocalProfileServices provides ProfileServices(refreshing = refreshing())) {
                         ProfileScreen(
@@ -68,6 +76,7 @@ class ProfileVisualParityTest {
                             bottomPadding = 96.dp,
                             themeMode = if (dark) "dark" else "system",
                             onThemeModeChange = {},
+                            onUiStyleChange = { uiStyle = it; onUiStyle(it) },
                             onLogin = onLogin,
                             onSwitch = {},
                             onLogout = onLogout,
@@ -84,6 +93,24 @@ class ProfileVisualParityTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun switchWinterAndBackFromProfileAppearance() {
+        var selected = UiStyle.CLASSIC
+        setProfile(onUiStyle = { selected = it })
+        composeRule.onNodeWithContentDescription("搜索设置项").performTextReplacement("冬夜")
+        composeRule.onNodeWithText("外观主题").performClick()
+        composeRule.onNodeWithText("界面风格").assertIsDisplayed()
+        composeRule.onNodeWithText(UiStyle.WINTER.title).performClick()
+        composeRule.waitForIdle()
+        assertEquals(UiStyle.WINTER, selected)
+        composeRule.onNodeWithText("晴空蓝").assertIsDisplayed()
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/images/ui_style_winter.png")
+        composeRule.onNodeWithText(UiStyle.CLASSIC.title).performClick()
+        composeRule.waitForIdle()
+        assertEquals(UiStyle.CLASSIC, selected)
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/images/ui_style_classic.png")
     }
 
     @Test
@@ -106,7 +133,7 @@ class ProfileVisualParityTest {
     @Test
     fun profileAboutPage_opensFromBrandCard() {
         setProfile()
-        composeRule.onNodeWithText("科小喵 ·", substring = true).performClick()
+        composeRule.onNodeWithText("关于应用 ›").performClick()
         composeRule.onNodeWithText("关于应用").assertIsDisplayed()
         composeRule.onNodeWithText("项目仓库").assertIsDisplayed()
         composeRule.onNodeWithText("隐私政策与数据安全声明").assertIsDisplayed()
@@ -116,8 +143,7 @@ class ProfileVisualParityTest {
     @Test
     fun searchFindsEntriesBySynonymsAndThemeSheetCanClose() {
         setProfile()
-        composeRule.onNodeWithContentDescription("搜索设置项").performClick()
-        val search = composeRule.onNode(androidx.compose.ui.test.hasSetTextAction())
+        val search = composeRule.onNodeWithContentDescription("搜索设置项")
         for ((query, title) in listOf(
             "桌" to "桌面小组件",
             "小组件" to "桌面小组件",
@@ -130,15 +156,15 @@ class ProfileVisualParityTest {
             "指南" to "河科大生存指北",
             "更新" to "软件更新",
             "隐私" to "存储与安全",
-            "关于" to "科小喵 ·",
+            "关于" to "关于应用 ›",
             "赞 支持" to "支持开发者",
             "液态玻璃" to "外观主题",
         )) {
             search.performTextReplacement(query)
-            composeRule.onNodeWithText(title, substring = query == "关于").assertIsDisplayed()
+            composeRule.onNodeWithText(title).assertIsDisplayed()
         }
         composeRule.onNodeWithText("外观主题").performClick()
-        composeRule.onAllNodesWithText("跟随系统")[1].assertIsDisplayed()
+        composeRule.onNode(hasText("跟随系统") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         composeRule.onNodeWithText("浅色模式").assertIsDisplayed()
         composeRule.onNodeWithText("深色纯黑").assertIsDisplayed()
         composeRule.onNodeWithText("凝光流光").assertIsDisplayed()
@@ -147,29 +173,35 @@ class ProfileVisualParityTest {
     }
 
     @Test
-    fun signedInSyncShowsProgressAndPreventsDuplicateRefresh() {
+    fun signedOutAccountOpensLoginDirectly() {
+        var loginCount = 0
+        setProfile(data = CampusSnapshot(), onLogin = { loginCount++ })
+        composeRule.onNodeWithText("教务账号").performClick()
+        composeRule.runOnIdle { assertEquals(1, loginCount) }
+    }
+
+    @Test
+    fun signedInAccountOpensManagementAndShowsSyncProgress() {
+        var loginCount = 0
         var refreshCount = 0
         val refreshing = mutableStateOf(false)
         setProfile(
             refreshing = { refreshing.value },
+            onLogin = { loginCount++ },
             onRefresh = { refreshCount++ },
         )
         composeRule.onNodeWithText("数据同步").performClick()
         composeRule.runOnIdle {
+            assertEquals(0, loginCount)
             assertEquals(1, refreshCount)
             refreshing.value = true
         }
         composeRule.onNodeWithText("正在同步…").assertIsDisplayed()
         composeRule.onNodeWithText("数据同步").performClick()
         composeRule.runOnIdle { assertEquals(1, refreshCount) }
-    }
-
-    @Test
-    fun signedOutAccountOpensLogin() {
-        var loginCount = 0
-        setProfile(data = CampusSnapshot(), onLogin = { loginCount++ })
         composeRule.onNodeWithText("教务账号").performClick()
-        composeRule.runOnIdle { assertEquals(1, loginCount) }
+        composeRule.onNodeWithText("切换账号").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(0, loginCount) }
     }
 
     @Test
@@ -208,7 +240,7 @@ class ProfileVisualParityTest {
             KeXiaoMiaoTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalManualSchoolLogin provides { username -> manualUsername = username }) {
                     LoginSheet(
-                        state = CampusLoginState(visible = true, username = "231401010101"),
+                        state = CampusLoginState(visible = true, username = "test-user"),
                         rememberPassword = true,
                         onSubmit = { _, _, _ -> error("Unexpected password submission") },
                         onDismiss = {},
@@ -222,6 +254,6 @@ class ProfileVisualParityTest {
         composeRule.onNodeWithContentDescription("显示密码").performClick()
         composeRule.onNodeWithContentDescription("隐藏密码").assertIsDisplayed()
         composeRule.onNodeWithText("手动统一认证（网页登录）").performClick()
-        composeRule.runOnIdle { assertEquals("231401010101", manualUsername) }
+        composeRule.runOnIdle { assertEquals("test-user", manualUsername) }
     }
 }
