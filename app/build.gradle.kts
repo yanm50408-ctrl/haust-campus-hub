@@ -59,13 +59,13 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = customVersionCode ?: when {
-            isHekehuiTestChannel -> 111
-            isTestPreviewBuild -> 111
+            isHekehuiTestChannel -> 112
+            isTestPreviewBuild -> 112
             else -> 102
         }
         versionName = customVersionName ?: when {
-            isHekehuiTestChannel -> "1.0.11"
-            isTestPreviewBuild -> "1.0.11"
+            isHekehuiTestChannel -> "1.0.12"
+            isTestPreviewBuild -> "1.0.12"
             else -> "1.1.0"
         }
         buildConfigField("boolean", "IS_TEST_PREVIEW", isTestPreviewBuild.toString())

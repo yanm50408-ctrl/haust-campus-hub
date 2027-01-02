@@ -1,23 +1,36 @@
 pluginManagement {
+    val isCi = System.getenv("CI").equals("true", ignoreCase = true)
     repositories {
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/public")
-        maven("https://maven.aliyun.com/repository/gradle-plugin")
-        maven("https://repo.huaweicloud.com/repository/maven/")
-        google()
-        mavenCentral()
-        gradlePluginPortal()
+        if (isCi) {
+            google()
+            mavenCentral()
+            gradlePluginPortal()
+        } else {
+            maven("https://maven.aliyun.com/repository/google")
+            maven("https://maven.aliyun.com/repository/public")
+            maven("https://maven.aliyun.com/repository/gradle-plugin")
+            maven("https://repo.huaweicloud.com/repository/maven/")
+            google()
+            mavenCentral()
+            gradlePluginPortal()
+        }
     }
 }
 
 dependencyResolutionManagement {
+    val isCi = System.getenv("CI").equals("true", ignoreCase = true)
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/public")
-        maven("https://repo.huaweicloud.com/repository/maven/")
-        google()
-        mavenCentral()
+        if (isCi) {
+            google()
+            mavenCentral()
+        } else {
+            maven("https://maven.aliyun.com/repository/google")
+            maven("https://maven.aliyun.com/repository/public")
+            maven("https://repo.huaweicloud.com/repository/maven/")
+            google()
+            mavenCentral()
+        }
     }
 }
 

@@ -7,13 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: '发布标签（如 v1.0.11）'
+        description: '发布标签（如 v1.0.12）'
         required: true
-        default: 'v1.0.11'
+        default: 'v1.0.12'
       version_code:
         description: 'Android versionCode（必须大于 110）'
         required: true
-        default: '111'
+        default: '112'
 
 permissions:
   contents: write
