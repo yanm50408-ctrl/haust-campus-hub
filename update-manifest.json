@@ -1,41 +1,58 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T17:45:19Z",
+  "updatedAt": "2027-01-02T14:49:13Z",
   "stable": {
     "channel": "stable",
-    "versionCode": 110,
-    "versionName": "1.0.10",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+    "versionCode": 112,
+    "versionName": "1.0.12",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk"
     ],
-    "size": 22959129,
-    "sizeBytes": 22959129,
-    "sha256": "63dbd423a628ab16f10e81a6d5b3d9f51166a1a926b2c181ec96c5680a910524",
-    "publishedAt": "2026-12-29T17:45:19Z",
-    "notes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。",
-    "releaseNotes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。"
+    "size": 23574349,
+    "sizeBytes": 23574349,
+    "sha256": "4c60e148cf3305f1040d4b9617754196a2b9a01a1c299185caa3a7b070a40810",
+    "publishedAt": "2027-01-02T14:49:13Z",
+    "notes": "1) 精简冬夜布局与去冗小字：去掉首页「河南科技大学」大字、收紧头图至 214dp、合并校园生活与常用工具重复入口，全面清理五页多余说明小字；\n2) 校园地图仅保留 3D 实景并修复开元屋顶：移除 2.5D/2D 切换按钮默认 3D 实景，完整同步开元公教 1–5 与 55 栋楼宇屋顶对齐修复；\n3) 新增 Wi-Fi 后台静默预下载与 0 秒缓存直装：非计费 Wi-Fi 下自动后台预下并 SHA-256 校验，点击「已就绪，立即安装」0 秒拉起安装，支持切回前台复查与强更保护；\n4) 新增首页可编辑小组件（8 款实况卡片、长按编辑/排序/宽小卡切换）并完整同步正式仓双风格切换、6 角色应天门跨年特效、按需授权清单、Android 16 动效与学习通账号隔离。",
+    "releaseNotes": "1) 精简冬夜布局与去冗小字：去掉首页「河南科技大学」大字、收紧头图至 214dp、合并校园生活与常用工具重复入口，全面清理五页多余说明小字；\n2) 校园地图仅保留 3D 实景并修复开元屋顶：移除 2.5D/2D 切换按钮默认 3D 实景，完整同步开元公教 1–5 与 55 栋楼宇屋顶对齐修复；\n3) 新增 Wi-Fi 后台静默预下载与 0 秒缓存直装：非计费 Wi-Fi 下自动后台预下并 SHA-256 校验，点击「已就绪，立即安装」0 秒拉起安装，支持切回前台复查与强更保护；\n4) 新增首页可编辑小组件（8 款实况卡片、长按编辑/排序/宽小卡切换）并完整同步正式仓双风格切换、6 角色应天门跨年特效、按需授权清单、Android 16 动效与学习通账号隔离。"
   },
   "beta": {
     "channel": "beta",
-    "versionCode": 110,
-    "versionName": "1.0.10",
-    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
+    "versionCode": 112,
+    "versionName": "1.0.12",
+    "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
     "mirrors": [
-      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
-      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk",
-      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.10/hekehui-v1.0.10.apk"
+      "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
+      "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
+      "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk"
     ],
-    "size": 22959129,
-    "sizeBytes": 22959129,
-    "sha256": "63dbd423a628ab16f10e81a6d5b3d9f51166a1a926b2c181ec96c5680a910524",
-    "publishedAt": "2026-12-29T17:45:19Z",
-    "notes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。",
-    "releaseNotes": "1) 新增「出分雷达」与「校园公告关键词订阅」：成绩页自动比对新出分科目并本地提醒；校园消息支持自定义/推荐关键词订阅、#标签高亮、一键筛查命中与新增命中提醒/午报置顶；\n2) 新增宿舍电费「耗电曲线 + 断电天数预测」：自动过滤充值跳升节点，绘制平滑耗电曲线并估算日均耗电与预计断电日，2 天内断电自动触发醒目预警；\n3) 新增本地「拼课表查共同空闲」与「课程单科笔记」：脱敏 84-bit 短口令（零隐私泄露）最多 8 人秒查共同空档热力网格，点击任意课程可记本机私有笔记；\n4) 新增「自习专注模式」：番茄钟/正计时、系统勿扰自动开启与还原、纯内存合成「冬夜细雨/落雪微风/图书馆」白噪音，专注足迹同步汇入「学期回顾」，可在首页「更多校园工具」直达或一键添加到首页。"
+    "size": 23574349,
+    "sizeBytes": 23574349,
+    "sha256": "4c60e148cf3305f1040d4b9617754196a2b9a01a1c299185caa3a7b070a40810",
+    "publishedAt": "2027-01-02T14:49:13Z",
+    "notes": "1) 精简冬夜布局与去冗小字：去掉首页「河南科技大学」大字、收紧头图至 214dp、合并校园生活与常用工具重复入口，全面清理五页多余说明小字；\n2) 校园地图仅保留 3D 实景并修复开元屋顶：移除 2.5D/2D 切换按钮默认 3D 实景，完整同步开元公教 1–5 与 55 栋楼宇屋顶对齐修复；\n3) 新增 Wi-Fi 后台静默预下载与 0 秒缓存直装：非计费 Wi-Fi 下自动后台预下并 SHA-256 校验，点击「已就绪，立即安装」0 秒拉起安装，支持切回前台复查与强更保护；\n4) 新增首页可编辑小组件（8 款实况卡片、长按编辑/排序/宽小卡切换）并完整同步正式仓双风格切换、6 角色应天门跨年特效、按需授权清单、Android 16 动效与学习通账号隔离。",
+    "releaseNotes": "1) 精简冬夜布局与去冗小字：去掉首页「河南科技大学」大字、收紧头图至 214dp、合并校园生活与常用工具重复入口，全面清理五页多余说明小字；\n2) 校园地图仅保留 3D 实景并修复开元屋顶：移除 2.5D/2D 切换按钮默认 3D 实景，完整同步开元公教 1–5 与 55 栋楼宇屋顶对齐修复；\n3) 新增 Wi-Fi 后台静默预下载与 0 秒缓存直装：非计费 Wi-Fi 下自动后台预下并 SHA-256 校验，点击「已就绪，立即安装」0 秒拉起安装，支持切回前台复查与强更保护；\n4) 新增首页可编辑小组件（8 款实况卡片、长按编辑/排序/宽小卡切换）并完整同步正式仓双风格切换、6 角色应天门跨年特效、按需授权清单、Android 16 动效与学习通账号隔离。"
   },
   "changelog": [
+    {
+      "channel": "stable",
+      "versionCode": 112,
+      "versionName": "1.0.12",
+      "apkUrl": "https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
+      "mirrors": [
+        "https://edgeone.gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
+        "https://gh-proxy.com/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk",
+        "https://ghfast.top/https://github.com/yanm50408-ctrl/haust-campus-hub/releases/download/v1.0.12/hekehui-v1.0.12.apk"
+      ],
+      "size": 23574349,
+      "sizeBytes": 23574349,
+      "sha256": "4c60e148cf3305f1040d4b9617754196a2b9a01a1c299185caa3a7b070a40810",
+      "publishedAt": "2027-01-02T14:49:13Z",
+      "notes": "1) 精简冬夜布局与去冗小字：去掉首页「河南科技大学」大字、收紧头图至 214dp、合并校园生活与常用工具重复入口，全面清理五页多余说明小字；\n2) 校园地图仅保留 3D 实景并修复开元屋顶：移除 2.5D/2D 切换按钮默认 3D 实景，完整同步开元公教 1–5 与 55 栋楼宇屋顶对齐修复；\n3) 新增 Wi-Fi 后台静默预下载与 0 秒缓存直装：非计费 Wi-Fi 下自动后台预下并 SHA-256 校验，点击「已就绪，立即安装」0 秒拉起安装，支持切回前台复查与强更保护；\n4) 新增首页可编辑小组件（8 款实况卡片、长按编辑/排序/宽小卡切换）并完整同步正式仓双风格切换、6 角色应天门跨年特效、按需授权清单、Android 16 动效与学习通账号隔离。",
+      "releaseNotes": "1) 精简冬夜布局与去冗小字：去掉首页「河南科技大学」大字、收紧头图至 214dp、合并校园生活与常用工具重复入口，全面清理五页多余说明小字；\n2) 校园地图仅保留 3D 实景并修复开元屋顶：移除 2.5D/2D 切换按钮默认 3D 实景，完整同步开元公教 1–5 与 55 栋楼宇屋顶对齐修复；\n3) 新增 Wi-Fi 后台静默预下载与 0 秒缓存直装：非计费 Wi-Fi 下自动后台预下并 SHA-256 校验，点击「已就绪，立即安装」0 秒拉起安装，支持切回前台复查与强更保护；\n4) 新增首页可编辑小组件（8 款实况卡片、长按编辑/排序/宽小卡切换）并完整同步正式仓双风格切换、6 角色应天门跨年特效、按需授权清单、Android 16 动效与学习通账号隔离。"
+    },
     {
       "channel": "stable",
       "versionCode": 110,
